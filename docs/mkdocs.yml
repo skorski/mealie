@@ -71,6 +71,7 @@ nav:
   - Getting Started:
       - Introduction: "documentation/getting-started/introduction.md"
       - Features: "documentation/getting-started/features.md"
+      - Recipe Blends and Discover: "documentation/getting-started/insights.md"
       - Updating: "documentation/getting-started/updating.md"
       - Version 1 Migration: "documentation/getting-started/migrating-to-mealie-v1.md"
       - FAQ: "documentation/getting-started/faq.md"

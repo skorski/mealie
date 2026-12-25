@@ -70,6 +70,11 @@ async def lifespan_fn(_: FastAPI) -> AsyncGenerator[None]:
 
     await start_scheduler()
 
+    if not settings.TESTING:
+        from mealie.services.insights.insights_service import start_background_sync
+
+        start_background_sync()
+
     logger.info("-----SYSTEM STARTUP-----")
     logger.info("------APP SETTINGS------")
     logger.info(

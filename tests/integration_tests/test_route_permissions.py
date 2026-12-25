@@ -61,6 +61,7 @@ EXPECTED_ROUTE_PERMISSIONS: dict[Perm, set[str]] = {
         "PUT     /api/groups/preferences",
         "GET     /api/households/members",
         "PUT     /api/households/permissions",
+        "PUT     /api/insights/labels",
     },
     Perm.GROUP_INVITE: {
         "POST    /api/households/invitations",

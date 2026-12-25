@@ -1,0 +1,193 @@
+import pytest
+
+from mealie.services.insights import blend, discover, rules
+from mealie.services.insights.features import IngredientFeature, RecipeFeatures
+from mealie.services.insights.fingerprint import fingerprint, ingredient_lines
+
+
+def make_recipe(
+    recipe_id: str,
+    lines: list[str],
+    *,
+    dish: str = "pizzelle",
+    family: str = "dessert",
+    kind: str = "cookie",
+    cuisine: str = "italian",
+    main: str = "flour-dough",
+    source: str = "rules",
+) -> RecipeFeatures:
+    parsed = rules.parse_lines(lines)
+    return RecipeFeatures(
+        recipe_id=recipe_id,
+        slug=recipe_id,
+        name=f"{dish} {recipe_id}",
+        image=None,
+        recipe_updated="",
+        fingerprint=fingerprint(dish, lines),
+        source=source,
+        dish=dish,
+        dish_key=rules.dish_key(dish),
+        variant="",
+        family=family,
+        kind=kind,
+        cuisine=cuisine,
+        main_ingredient=main,
+        vegetarian=True,
+        ingredients=[IngredientFeature(p.index, p.line, p.canonical, p.grams, p.optional, p.role) for p in parsed],
+    )
+
+
+PIZZELLE = [
+    make_recipe("a", ["2 cups all-purpose flour", "3 large eggs", "3/4 cup sugar", "1/2 cup butter, melted"]),
+    make_recipe("b", ["250 g flour", "150 g eggs", "200 g sugar", "100 g butter", "1 tsp anise extract"]),
+    make_recipe("c", ["4 cups flour", "6 eggs", "1 1/2 cups sugar", "1 cup vegetable oil"]),
+]
+
+
+@pytest.mark.parametrize(
+    "line, canonical, grams",
+    [
+        ("2 cups all-purpose flour", "flour", 240.0),
+        ("3 large eggs", "egg", 150.0),
+        ("1 (28 oz) can crushed tomatoes", "crushed tomato", 793.8),
+        ("1/2 cup (1 stick) butter, melted", "butter", 113.5),
+        ("1 lb ground beef", "ground beef", 453.6),
+    ],
+)
+def test_parse_line_weights(line: str, canonical: str, grams: float):
+    parsed = rules.parse_line(0, line)
+    assert parsed.canonical == canonical
+    assert parsed.grams == pytest.approx(grams, abs=0.1)
+
+
+def test_parse_line_marks_optional_garnish_without_weight():
+    parsed = rules.parse_line(0, "powdered sugar, for dusting (optional)")
+    assert parsed.optional
+    assert parsed.grams is None
+
+
+@pytest.mark.parametrize(
+    "name, dish",
+    [
+        ("Nonna's Pizzelle", "pizzelle"),
+        ("Chocolate Chip Cookies", "chocolate chip cookie"),
+        ("Easy Homemade Brownies", "brownie"),
+    ],
+)
+def test_dish_from_name(name: str, dish: str):
+    assert rules.dish_from_name(name) == dish
+
+
+def test_fingerprint_follows_name_and_ingredient_lines():
+    lines = ingredient_lines(["  2 cups flour ", "", None, "3 eggs"])
+    assert lines == ["2 cups flour", "3 eggs"]
+    assert fingerprint("Pizzelle", lines) == fingerprint("Pizzelle", list(lines))
+    assert fingerprint("Pizzelle", lines) != fingerprint("Pizzelle", [*lines, "1 cup sugar"])
+    assert fingerprint("Pizzelle", lines) != fingerprint("Waffles", lines)
+
+
+def test_blend_uses_flour_as_base_and_reports_bakers_percentages():
+    result = blend.blend(PIZZELLE)
+    assert result.base_ingredient == "flour"
+    stats = {s.canonical: s for s in result.ingredients}
+
+    assert stats["flour"].is_base
+    assert stats["flour"].percent_median == pytest.approx(100.0)
+    assert stats["egg"].percent_min == pytest.approx(60.0)
+    assert stats["egg"].percent_max == pytest.approx(62.5)
+    assert stats["sugar"].percent_min == pytest.approx(62.5)
+    assert stats["sugar"].percent_max == pytest.approx(80.0)
+
+    assert stats["egg"].tier == "core"
+    assert stats["butter"].recipe_count == 2
+    assert stats["butter"].tier == "common"
+    assert stats["anise extract"].tier == "occasional"
+    assert not stats["anise extract"].in_combined
+
+
+def test_blend_scales_combined_recipe_to_requested_base():
+    result = blend.blend(PIZZELLE, base_grams=500)
+    stats = {s.canonical: s for s in result.ingredients}
+    assert result.standard_base_grams == 500
+    assert stats["flour"].combined_grams == pytest.approx(500)
+    assert stats["egg"].combined_grams == pytest.approx(500 * stats["egg"].percent_median / 100, abs=0.1)
+
+
+def test_blend_excludes_versions():
+    result = blend.blend(PIZZELLE, exclude={"c"})
+    assert result.included == ["a", "b"]
+    assert "vegetable oil" not in {s.canonical for s in result.ingredients}
+
+
+def test_blend_uses_all_flours_as_base_when_versions_use_different_flours():
+    pancakes = [
+        make_recipe("a", ["200 g flour", "150 g milk", "50 g egg"], dish="pancake"),
+        make_recipe("b", ["100 g whole wheat flour", "100 g spelt flour", "140 g milk", "50 g egg"], dish="pancake"),
+        make_recipe("c", ["180 g self-rising flour", "135 g milk", "50 g egg"], dish="pancake"),
+    ]
+    result = blend.blend(pancakes)
+    assert result.base_is_group
+    assert result.base_ingredient == "flour-starch"
+    assert result.base_grams == {"a": 200, "b": 200, "c": 180}
+    milk = next(s for s in result.ingredients if s.canonical == "milk")
+    assert milk.percent_min == pytest.approx(70)
+    assert milk.percent_max == pytest.approx(75)
+
+
+def test_blend_never_uses_water_as_base():
+    breads = [
+        make_recipe("a", ["500 g bread flour", "650 g water", "10 g salt"], dish="bread"),
+        make_recipe("b", ["450 g bread flour", "600 g water", "9 g salt"], dish="bread"),
+    ]
+    result = blend.blend(breads)
+    assert result.base_ingredient == "bread flour"
+    assert not result.base_is_group
+
+
+def dessert_corpus() -> list[RecipeFeatures]:
+    recipes = []
+    for i in range(6):
+        cuisine = ("italian", "american", "french")[i % 3]
+        recipes.append(make_recipe(f"cookie{i}", ["1 cup flour"], dish=f"cookie {i}", cuisine=cuisine))
+        recipes.append(make_recipe(f"pie{i}", ["1 cup flour"], dish=f"pie {i}", kind="pie", cuisine=cuisine))
+        recipes.append(
+            make_recipe(
+                f"beef{i}",
+                ["1 lb ground beef"],
+                dish=f"beef {i}",
+                family="main",
+                kind="casserole",
+                cuisine=("italian", "american", "french")[i % 3],
+                main="beef",
+            )
+        )
+    return recipes
+
+
+def test_discover_learns_kind_within_a_course():
+    recipes = dessert_corpus()
+    swipes = [(f"cookie{i}", "like") for i in range(4)] + [(f"pie{i}", "dislike") for i in range(4)]
+    result = discover.evaluate("session", recipes, swipes)
+
+    status = {(t.facet, t.value): t.status for t in result.traits}
+    assert status[("kind", "cookie")] == "likes"
+    assert status[("kind", "pie")] == "dislikes"
+    assert result.predictions["cookie5"][0] > 0.5 > result.predictions["pie5"][0]
+
+    recommended = [r.recipe_id for r, _ in result.recommendations]
+    assert set(recommended[:2]) == {"cookie4", "cookie5"}
+    assert all(probability >= discover.RECOMMEND_MIN for _, probability in result.recommendations)
+    assert not discover.evaluate("session", recipes, []).recommendations
+
+
+def test_discover_never_offers_a_swiped_recipe_and_is_deterministic():
+    recipes = dessert_corpus()
+    swipes = [("cookie0", "like"), ("beef0", "skip")]
+    first = discover.evaluate("session", recipes, swipes)
+    second = discover.evaluate("session", recipes, swipes)
+
+    cards = [c.recipe.recipe_id for c in first.candidates]
+    assert cards == [c.recipe.recipe_id for c in second.candidates]
+    assert not {"cookie0", "beef0"} & set(cards)
+    assert len({c.recipe.dish_key for c in first.candidates}) == len(cards)
+    assert set(first.predictions) == {r.recipe_id for r in recipes}

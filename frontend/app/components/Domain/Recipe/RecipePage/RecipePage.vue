@@ -62,6 +62,7 @@
           <div>
             <RecipePageScale v-model="scale" :recipe="recipe" />
           </div>
+          <RecipePageBlendBanner v-if="!isEditForm && !isCookMode" :recipe="recipe" />
 
           <!--
             This section contains the 2 column layout for the recipe steps and other content.
@@ -236,6 +237,7 @@ import RecipePageInstructions from "./RecipePageParts/RecipePageInstructions.vue
 import RecipePageOrganizers from "./RecipePageParts/RecipePageOrganizers.vue";
 import RecipePageParseDialog from "./RecipePageParts/RecipeParseDialog/RecipePageParseDialog.vue";
 import RecipePageScale from "./RecipePageParts/RecipePageScale.vue";
+import RecipePageBlendBanner from "./RecipePageParts/RecipePageBlendBanner.vue";
 import RecipePageInfoEditor from "./RecipePageParts/RecipePageInfoEditor.vue";
 import RecipePageComments from "./RecipePageParts/RecipePageComments.vue";
 import RecipePrintContainer from "~/components/Domain/Recipe/RecipePrintContainer.vue";
