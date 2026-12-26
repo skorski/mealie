@@ -4,6 +4,7 @@ from . import (
     admin,
     app,
     auth,
+    baking,
     comments,
     explore,
     groups,
@@ -35,3 +36,4 @@ router.include_router(admin.router)
 router.include_router(validators.router)
 router.include_router(explore.router)
 router.include_router(insights.router)
+router.include_router(baking.router)

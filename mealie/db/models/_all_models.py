@@ -1,3 +1,4 @@
+from .baking import *
 from .group import *
 from .recipe import *
 from .server import *

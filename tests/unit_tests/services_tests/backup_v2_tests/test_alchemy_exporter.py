@@ -36,3 +36,21 @@ def test_every_datetime_column_survives_a_backup():
         f"datetime columns missing from AlchemyExporter.look_for_datetime: {sorted(unregistered)}. "
         "Add them, or they will restore as strings."
     )
+
+
+def test_convert_types_keeps_json_columns():
+    exporter = AlchemyExporter(get_app_settings().DB_URL)
+    row = {
+        "review_reasons": ["missing_grams:Flour", "no_flour_weight"],
+        "flour_mix": {"bread_flour": 0.8, "whole_wheat": 0.2},
+        "derived_at": "2026-01-02T03:04:05",
+        "strand_options": [3, 4],
+    }
+
+    converted = exporter.convert_types(row)
+    exporter.engine.dispose()
+
+    assert converted["review_reasons"] == ["missing_grams:Flour", "no_flour_weight"]
+    assert converted["flour_mix"] == {"bread_flour": 0.8, "whole_wheat": 0.2}
+    assert converted["strand_options"] == [3, 4]
+    assert converted["derived_at"].year == 2026

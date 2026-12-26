@@ -18,6 +18,7 @@ from mealie.schema.recipe.recipe_ingredient import (
 )
 from mealie.schema.response.pagination import PaginationQuery
 from mealie.schema.response.responses import SuccessResponse
+from mealie.services.baking.baking_service import BakingService
 
 router = APIRouter(prefix="/foods", tags=["Recipes: Foods"], route_class=MealieCrudRoute)
 
@@ -35,6 +36,13 @@ class IngredientFoodsController(BaseUserController):
             self.logger,
             self.registered_exceptions,
         )
+
+    def _mark_baking_stale(self, food_id: UUID4) -> None:
+        """Baking profiles that use this food get rebuilt by the next sync."""
+        try:
+            BakingService(self.session, self.group_id).mark_stale_for_foods([food_id])
+        except Exception as e:
+            self.logger.error(f"Failed to mark baking profiles stale for food {food_id}: {e}")
 
     @router.get("", response_model=IngredientFoodPagination)
     def get_all(self, q: PaginationQuery = Depends(PaginationQuery), search: str | None = None):
@@ -61,6 +69,7 @@ class IngredientFoodsController(BaseUserController):
     def merge_one(self, data: IngredientFoodMerge):
         try:
             self.repo.merge(data.from_food, data.to_food)
+            self._mark_baking_stale(data.to_food)
             return SuccessResponse.respond("Successfully merged foods")
         except Exception as e:
             self.logger.error(e)
@@ -73,7 +82,9 @@ class IngredientFoodsController(BaseUserController):
     @router.put("/{item_id}", response_model=IngredientFoodOut, dependencies=[require(Perm.GROUP_ORGANIZE)])
     def update_one(self, item_id: UUID4, data: IngredientFoodCreate):
         data = mapper.cast(data, IngredientFoodSave, group_id=self.group_id)
-        return self.mixins.update_one(data, item_id)
+        updated = self.mixins.update_one(data, item_id)
+        self._mark_baking_stale(item_id)
+        return updated
 
     @router.delete("/{item_id}", response_model=IngredientFoodOut, dependencies=[require(Perm.GROUP_ORGANIZE)])
     def delete_one(self, item_id: UUID4):

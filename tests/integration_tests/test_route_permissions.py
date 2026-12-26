@@ -16,7 +16,13 @@ from tests.utils.fixture_schemas import TestUser
 # route, so it should be deliberate and visible in review.
 EXPECTED_ROUTE_PERMISSIONS: dict[Perm, set[str]] = {
     Perm.GROUP_ORGANIZE: {
+        "POST    /api/baking/item-types",
+        "PUT     /api/baking/item-types/{item_id}",
+        "DELETE  /api/baking/item-types/{item_id}",
         "POST    /api/foods",
+        "PUT     /api/foods/{item_id}/affinities/{other_id}",
+        "DELETE  /api/foods/{item_id}/affinities/{other_id}",
+        "PUT     /api/foods/{item_id}/profile",
         "PUT     /api/foods/merge",
         "PUT     /api/foods/{item_id}",
         "DELETE  /api/foods/{item_id}",
@@ -24,6 +30,7 @@ EXPECTED_ROUTE_PERMISSIONS: dict[Perm, set[str]] = {
         "POST    /api/groups/labels/merge",
         "PUT     /api/groups/labels/{item_id}",
         "DELETE  /api/groups/labels/{item_id}",
+        "POST    /api/groups/seeders/baking",
         "POST    /api/groups/seeders/foods",
         "POST    /api/groups/seeders/units",
         "POST    /api/households/recipe-actions",

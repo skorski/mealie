@@ -57,6 +57,16 @@ auth_reverse_proxy = "/api/auth/reverse-proxy"
 """`/api/auth/reverse-proxy`"""
 auth_token = "/api/auth/token"
 """`/api/auth/token`"""
+baking_item_types = "/api/baking/item-types"
+"""`/api/baking/item-types`"""
+baking_recipes = "/api/baking/recipes"
+"""`/api/baking/recipes`"""
+baking_rescan = "/api/baking/rescan"
+"""`/api/baking/rescan`"""
+baking_review = "/api/baking/review"
+"""`/api/baking/review`"""
+baking_sources = "/api/baking/sources"
+"""`/api/baking/sources`"""
 comments = "/api/comments"
 """`/api/comments`"""
 foods = "/api/foods"
@@ -89,6 +99,8 @@ groups_preferences = "/api/groups/preferences"
 """`/api/groups/preferences`"""
 groups_reports = "/api/groups/reports"
 """`/api/groups/reports`"""
+groups_seeders_baking = "/api/groups/seeders/baking"
+"""`/api/groups/seeders/baking`"""
 groups_seeders_foods = "/api/groups/seeders/foods"
 """`/api/groups/seeders/foods`"""
 groups_seeders_units = "/api/groups/seeders/units"
@@ -297,6 +309,36 @@ def admin_users_item_id(item_id):
     return f"{prefix}/admin/users/{item_id}"
 
 
+def baking_item_types_item_id(item_id):
+    """`/api/baking/item-types/{item_id}`"""
+    return f"{prefix}/baking/item-types/{item_id}"
+
+
+def baking_recipes_slug(slug):
+    """`/api/baking/recipes/{slug}`"""
+    return f"{prefix}/baking/recipes/{slug}"
+
+
+def baking_recipes_slug_overrides(slug):
+    """`/api/baking/recipes/{slug}/overrides`"""
+    return f"{prefix}/baking/recipes/{slug}/overrides"
+
+
+def baking_recipes_slug_scale(slug):
+    """`/api/baking/recipes/{slug}/scale`"""
+    return f"{prefix}/baking/recipes/{slug}/scale"
+
+
+def baking_recipes_slug_similar(slug):
+    """`/api/baking/recipes/{slug}/similar`"""
+    return f"{prefix}/baking/recipes/{slug}/similar"
+
+
+def baking_sources_key_import(key):
+    """`/api/baking/sources/{key}/import`"""
+    return f"{prefix}/baking/sources/{key}/import"
+
+
 def comments_item_id(item_id):
     """`/api/comments/{item_id}`"""
     return f"{prefix}/comments/{item_id}"
@@ -390,6 +432,21 @@ def explore_groups_group_slug_recipes_suggestions(group_slug):
 def foods_item_id(item_id):
     """`/api/foods/{item_id}`"""
     return f"{prefix}/foods/{item_id}"
+
+
+def foods_item_id_affinities(item_id):
+    """`/api/foods/{item_id}/affinities`"""
+    return f"{prefix}/foods/{item_id}/affinities"
+
+
+def foods_item_id_affinities_other_id(item_id, other_id):
+    """`/api/foods/{item_id}/affinities/{other_id}`"""
+    return f"{prefix}/foods/{item_id}/affinities/{other_id}"
+
+
+def foods_item_id_profile(item_id):
+    """`/api/foods/{item_id}/profile`"""
+    return f"{prefix}/foods/{item_id}/profile"
 
 
 def groups_ai_providers_prompts_prompt_name(prompt_name):

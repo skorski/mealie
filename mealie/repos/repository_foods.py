@@ -4,6 +4,7 @@ from pydantic import UUID4
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import joinedload, with_expression
 
+from mealie.db.models.baking import BakingLineModel
 from mealie.db.models.household.shopping_list import ShoppingListItem
 from mealie.db.models.recipe.ingredient import (
     IngredientFoodModel,
@@ -42,7 +43,15 @@ class RepositoryFood(GroupRepositoryGeneric[IngredientFoodOut, IngredientFoodMod
         )
         stmt = (
             select(IngredientFoodModel)
-            .filter(~IngredientFoodModel.ingredients.any(), ~used_in_shopping_lists)
+            .filter(
+                ~IngredientFoodModel.ingredients.any(),
+                ~used_in_shopping_lists,
+                # flavor and baking data count as use, so cleaning up never drops them
+                ~IngredientFoodModel.food_profile.has(),
+                ~IngredientFoodModel.affinities_as_a.any(),
+                ~IngredientFoodModel.affinities_as_b.any(),
+                ~IngredientFoodModel.affinity_group_memberships.any(),
+            )
             .filter_by(**self._filter_builder())
         )
         return self.session.execute(stmt).scalars().all()
@@ -129,6 +138,45 @@ class RepositoryFood(GroupRepositoryGeneric[IngredientFoodOut, IngredientFoodMod
                 .values(substitute_food_id=to_food)
             )
 
+    def _merge_flavor_data(self, from_model: IngredientFoodModel, to_model: IngredientFoodModel) -> None:
+        """
+        Moves the merged-away food's profile, affinities and affinity group memberships onto the target.
+
+        The target keeps its own profile when it has one. Affinities that would pair the target with
+        itself, or repeat a pair and source it already has, go with the merged-away food.
+        """
+        if from_model.food_profile is not None and to_model.food_profile is None:
+            from_model.food_profile.food = to_model
+
+        existing = {
+            (row.food_a_id, row.food_b_id, row.source) for row in [*to_model.affinities_as_a, *to_model.affinities_as_b]
+        }
+        for row in [*from_model.affinities_as_a, *from_model.affinities_as_b]:
+            other = row.food_b if row.food_a_id == from_model.id else row.food_a
+            if other.id == to_model.id:
+                self.session.delete(row)
+                continue
+            first, second = (to_model, other) if to_model.id < other.id else (other, to_model)
+            key = (first.id, second.id, row.source)
+            if key in existing:
+                self.session.delete(row)
+                continue
+            existing.add(key)
+            row.food_a = first
+            row.food_b = second
+
+        member_groups = {m.affinity_group_id for m in to_model.affinity_group_memberships}
+        for membership in list(from_model.affinity_group_memberships):
+            if membership.affinity_group_id in member_groups:
+                self.session.delete(membership)
+                continue
+            member_groups.add(membership.affinity_group_id)
+            membership.food = to_model
+
+        self.session.execute(
+            update(BakingLineModel).where(BakingLineModel.food_id == from_model.id).values(food_id=to_model.id)
+        )
+
     def merge(self, from_food: UUID4, to_food: UUID4) -> IngredientFoodOut | None:
         from_model = self._get_food(from_food)
         to_model = self._get_food(to_food)
@@ -136,6 +184,7 @@ class RepositoryFood(GroupRepositoryGeneric[IngredientFoodOut, IngredientFoodMod
         to_model.ingredients += from_model.ingredients
         self._merge_substitutions(from_model, to_model)
         self._merge_recipe_substitutions(from_food, to_food)
+        self._merge_flavor_data(from_model, to_model)
 
         # Shopping list items reference the food directly rather than through the ingredients
         # relationship, so they have to be repointed explicitly. Without this the delete below

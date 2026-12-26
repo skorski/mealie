@@ -148,6 +148,7 @@ async def start_scheduler():
 
     SchedulerRegistry.register_minutely(
         tasks.post_group_webhooks,
+        tasks.backfill_baking_profiles,
     )
 
     SchedulerRegistry.register_hourly(

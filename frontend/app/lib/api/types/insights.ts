@@ -110,6 +110,19 @@ export interface CookRequest {
   baseGrams?: number | null;
   useAi?: boolean;
 }
+export interface DiscoverAskOptionOut {
+  facet: string;
+  value: string;
+  recipes: number;
+}
+export interface DiscoverAsksUpdate {
+  cravings?: PlanTraitIn[];
+  avoid?: PlanTraitIn[];
+}
+export interface PlanTraitIn {
+  facet: string;
+  value: string;
+}
 export interface DiscoverCardOut {
   recipeId: string;
   slug: string;
@@ -125,14 +138,17 @@ export interface DiscoverCardOut {
   learning: string;
   craved: boolean;
 }
-export interface DiscoverAskOptionOut {
+export interface DiscoverRateableOut {
   facet: string;
   value: string;
+  parent: string | null;
   recipes: number;
 }
-export interface DiscoverAsksUpdate {
-  cravings?: PlanTraitIn[];
-  avoid?: PlanTraitIn[];
+export interface DiscoverRatingUpdate {
+  facet: string;
+  value: string;
+  parent?: string | null;
+  rating?: number | null;
 }
 export interface DiscoverRecommendationOut {
   recipeId: string;
@@ -161,37 +177,6 @@ export interface DiscoverStateOut {
   askOptions: DiscoverAskOptionOut[];
   rateable: DiscoverRateableOut[];
   excludedRecipes: number;
-}
-export interface DiscoverRateableOut {
-  facet: string;
-  value: string;
-  parent: string | null;
-  recipes: number;
-}
-export interface DiscoverRatingUpdate {
-  facet: string;
-  value: string;
-  parent?: string | null;
-  rating?: number | null;
-}
-export interface RecipeWeightLineOut {
-  referenceId: string | null;
-  index: number;
-  canonical: string | null;
-  grams: number | null;
-  percent: number | null;
-  role: string;
-  isBase: boolean;
-}
-export interface RecipeWeightsOut {
-  available: boolean;
-  baseIngredient: string | null;
-  baseRole: string | null;
-  baseIsGroup: boolean;
-  baseGrams: number | null;
-  totalGrams: number | null;
-  weighedLines: number;
-  lines: RecipeWeightLineOut[];
 }
 export interface DiscoverTraitOut {
   facet: string;
@@ -335,10 +320,6 @@ export interface PlanSharedOut {
   ingredient: string;
   nights: number[];
 }
-export interface PlanTraitIn {
-  facet: string;
-  value: string;
-}
 export interface PlanRequest {
   nights?: number;
   startDate?: string | null;
@@ -367,6 +348,33 @@ export interface PlanRequest {
     | [string | null, string | null, string | null, string | null, string | null, string | null]
     | [string | null, string | null, string | null, string | null, string | null, string | null, string | null];
   exclude?: string[];
-  nightTerms?: string[][];
+  nightTerms?:
+    | []
+    | [string[]]
+    | [string[], string[]]
+    | [string[], string[], string[]]
+    | [string[], string[], string[], string[]]
+    | [string[], string[], string[], string[], string[]]
+    | [string[], string[], string[], string[], string[], string[]]
+    | [string[], string[], string[], string[], string[], string[], string[]];
+}
+export interface RecipeWeightLineOut {
+  referenceId: string | null;
+  index: number;
+  canonical: string | null;
+  grams: number | null;
+  percent: number | null;
+  role: string;
+  isBase: boolean;
+}
+export interface RecipeWeightsOut {
+  available: boolean;
+  baseIngredient: string | null;
+  baseRole: string | null;
+  baseIsGroup: boolean;
+  baseGrams: number | null;
+  totalGrams: number | null;
+  weighedLines: number;
+  lines: RecipeWeightLineOut[];
 }
 export interface MealieOutModel {}

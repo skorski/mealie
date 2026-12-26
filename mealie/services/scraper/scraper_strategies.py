@@ -28,7 +28,7 @@ from mealie.services.recipe.import_workflow import (
 )
 from mealie.services.scraper.scraped_extras import ScrapedExtras
 
-from . import cleaner
+from . import cleaner, fresh_loaf, ingredient_sections
 
 # Re-exported for backwards compatibility with existing importers (e.g. recipe route error handling).
 # safe_scrape_html lives in `fetch` so the import workflow can fetch pages without importing this module.
@@ -325,8 +325,28 @@ class RecipeScraperPackage(ABCScraperStrategy):
             org_url=url or try_get_default(None, "url", None, cleaner.clean_string),
             notes=get_notes(),
         )
+        self._apply_ingredient_sections(scraped_data, recipe)
 
         return recipe, extras
+
+    def _apply_ingredient_sections(self, scraped_data: SchemaScraperFactory.SchemaScraper, recipe: RecipeDraft) -> None:
+        """Keep ingredient sections such as Dough and Sauce. Without sections, keep the flat list."""
+        lines = [i.note or "" for i in recipe.recipe_ingredient]
+        if len(lines) < 2 or not all(lines):
+            return
+        try:
+            groups = scraped_data.ingredient_groups() if hasattr(scraped_data, "ingredient_groups") else None
+        except Exception:
+            groups = None
+        sections = ingredient_sections.from_scraper_groups(groups, lines)
+        if sections is None:
+            try:
+                sections = ingredient_sections.from_html(getattr(scraped_data, "soup", None) or self.raw_html, lines)
+            except Exception as e:
+                self.logger.debug(f"Could not read ingredient sections: {e}")
+                sections = None
+        if sections:
+            recipe.recipe_ingredient = ingredient_sections.to_ingredients(sections)
 
     async def scrape_url(self) -> SchemaScraperFactory.SchemaScraper | Any | None:
         from recipe_scrapers import NoSchemaFoundInWildMode, scrape_html
@@ -374,6 +394,27 @@ class RecipeScraperPackage(ABCScraperStrategy):
             return None
 
         return self.clean_scraper(scraped_data, self.url)
+
+
+class RecipeScraperFreshLoaf(ABCScraperStrategy):
+    """Reads a bread formula from one The Fresh Loaf forum post. The site has no recipe markup."""
+
+    def can_scrape(self) -> bool:
+        return fresh_loaf.is_fresh_loaf(self.resource_url) or fresh_loaf.is_fresh_loaf(self.url)
+
+    async def get_html(self, url: str) -> str:
+        return self.raw_html or await safe_scrape_html(url)
+
+    async def parse(self, on_progress: Callable[[str], Awaitable[None]] | None = None):
+        if on_progress:
+            await on_progress(self.translator.t("recipe.create-progress.extracting-recipe-data"))
+        html = await self.get_html(self.url)
+        try:
+            recipe = fresh_loaf.read_post(html, self.resource_url)
+        except fresh_loaf.NoFormulaFoundError:
+            self.logger.info(f"No bread formula found in {self.url}")
+            return None
+        return recipe, ScrapedExtras()
 
 
 class RecipeScraperOpenAI(ABCScraperStrategy):

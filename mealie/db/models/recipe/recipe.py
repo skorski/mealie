@@ -32,6 +32,7 @@ from .tag import recipes_to_tags
 from .tool import recipes_to_tools
 
 if TYPE_CHECKING:
+    from ..baking import BakingLineModel, BakingLineOverrideModel, BakingProfileModel
     from ..group import Group, GroupMealPlan
     from ..household import Household, ShoppingListItemRecipeReference, ShoppingListRecipeReference
     from ..users import User
@@ -164,6 +165,17 @@ class RecipeModel(SqlAlchemyBase, BaseMixins):
         cascade="all, delete-orphan",
     )
 
+    # Derived dough data; the baking service rebuilds it from the recipe
+    baking_profile: Mapped[BakingProfileModel | None] = orm.relationship(
+        "BakingProfileModel", back_populates="recipe", uselist=False, cascade="all, delete-orphan"
+    )
+    baking_lines: Mapped[list[BakingLineModel]] = orm.relationship(
+        "BakingLineModel", back_populates="recipe", cascade="all, delete-orphan"
+    )
+    baking_line_overrides: Mapped[list[BakingLineOverrideModel]] = orm.relationship(
+        "BakingLineOverrideModel", back_populates="recipe", cascade="all, delete-orphan"
+    )
+
     # Automatically updated by sqlalchemy event, do not write to this manually
     name_normalized: FilterableColumn[str] = mapped_column(sa.String, nullable=False, index=True)
     description_normalized: FilterableColumn[str | None] = mapped_column(sa.String, index=True)
@@ -178,6 +190,9 @@ class RecipeModel(SqlAlchemyBase, BaseMixins):
             "settings",
             "comments",
             "timeline_events",
+            "baking_profile",
+            "baking_lines",
+            "baking_line_overrides",
         },
     )
 
