@@ -1,3 +1,4 @@
+from datetime import date, datetime
 from enum import StrEnum
 
 from pydantic import UUID4, Field
@@ -61,6 +62,7 @@ class BlendRecipeOut(MealieOutModel):
     base_grams: float | None = None
     included: bool = True
     labeled: bool = False
+    weight: float = 1.0
 
 
 class BlendAmountOut(MealieOutModel):
@@ -84,6 +86,9 @@ class BlendIngredientOut(MealieOutModel):
     percent_max: float | None = None
     combined_grams: float | None = None
     in_combined: bool = False
+    weighted_presence: float = 0.0
+    required: bool = False
+    avoided: bool = False
     amounts: list[BlendAmountOut] = []
 
 
@@ -99,6 +104,40 @@ class BlendOut(MealieOutModel):
     median_base_grams: float | None = None
     recipes: list[BlendRecipeOut] = []
     ingredients: list[BlendIngredientOut] = []
+
+
+class NetworkNodeOut(MealieOutModel):
+    canonical: str
+    role: str
+    presence: float
+    recipe_count: int
+    corpus_count: int
+    cluster: int
+    staple: bool = False
+
+
+class NetworkEdgeOut(MealieOutModel):
+    source: str
+    target: str
+    strength: float
+    together: int
+    in_dish: int
+
+
+class IngredientGroupOut(MealieOutModel):
+    name: str
+    members: list[str]
+    missing: list[str] = []
+    named: bool = True
+    strength: float = 0.0
+
+
+class NetworkOut(MealieOutModel):
+    dish: str = ""
+    nodes: list[NetworkNodeOut] = []
+    edges: list[NetworkEdgeOut] = []
+    groups: list[IngredientGroupOut] = []
+    clusters: list[list[str]] = []
 
 
 class BlendDishOut(MealieOutModel):
@@ -161,6 +200,7 @@ class DiscoverRecommendationOut(MealieOutModel):
 
 
 class DiscoverStateOut(MealieOutModel):
+    session_started: datetime | None = None
     swipes: int = 0
     likes: int = 0
     dislikes: int = 0
@@ -170,3 +210,148 @@ class DiscoverStateOut(MealieOutModel):
     traits: list[DiscoverTraitOut] = []
     recommendations: list[DiscoverRecommendationOut] = []
     next_cards: list[DiscoverCardOut] = []
+
+
+# ---------------------------------------------------------------- elevate ---
+
+
+class FlavorElementOut(MealieOutModel):
+    element: str
+    score: float
+    typical: float
+    percentile: float
+    status: str
+
+
+class ElevateSuggestionOut(MealieOutModel):
+    ingredient: str
+    kind: str
+    score: float
+    element: str | None = None
+    partners: list[str] = []
+    shared_compounds: int = 0
+    compound_partner: str | None = None
+    kind_share: float = 0.0
+    tip: str = ""
+    amount: str = ""
+    category: str = "other"
+    in_season: bool = False
+
+
+class ElevateOut(MealieOutModel):
+    available: bool = False
+    family: str = ""
+    kind: str = ""
+    balance: list[FlavorElementOut] = []
+    suggestions: list[ElevateSuggestionOut] = []
+
+
+# ------------------------------------------------------------------- cook ---
+
+
+class CookRequest(MealieModel):
+    exclude: list[UUID4] = Field(default=[], max_length=500)
+    require: list[str] = Field(default=[], max_length=100)
+    avoid: list[str] = Field(default=[], max_length=100)
+    base_grams: float | None = Field(default=None, gt=0, le=100_000)
+    use_ai: bool = False
+
+
+class CookIngredientOut(MealieOutModel):
+    canonical: str
+    grams: float | None = None
+    percent: float | None = None
+    is_base: bool = False
+
+
+class CookTimerOut(MealieOutModel):
+    label: str
+    seconds: int
+
+
+class CookStepOut(MealieOutModel):
+    title: str = ""
+    text: str
+    ingredients: list[str] = []
+    timers: list[CookTimerOut] = []
+    temperatures: list[str] = []
+
+
+class CookRecipeOut(MealieOutModel):
+    id: UUID4
+    slug: str
+    name: str
+    image: str | None = None
+
+
+class CookOut(MealieOutModel):
+    available: bool = False
+    dish: str = ""
+    base_label: str | None = None
+    base_is_group: bool = False
+    base_grams: float | None = None
+    ingredients: list[CookIngredientOut] = []
+    steps: list[CookStepOut] = []
+    source: str = "version"
+    lead: CookRecipeOut | None = None
+    references: list[CookRecipeOut] = []
+    leave_out: list[str] = []
+    add: list[str] = []
+    ai_available: bool = False
+    ai_error: str | None = None
+
+
+# ------------------------------------------------------------------- plan ---
+
+
+class PlanTraitIn(MealieModel):
+    facet: str = Field(pattern="^(family|kind|cuisine|main|ingredient)$")
+    value: str = Field(min_length=1, max_length=80)
+
+
+class PlanRequest(MealieModel):
+    nights: int = Field(default=5, ge=1, le=7)
+    start_date: date | None = None
+    cravings: list[PlanTraitIn] = Field(default=[], max_length=50)
+    avoid: list[PlanTraitIn] = Field(default=[], max_length=50)
+    use_profile: bool = True
+    families: list[str] = Field(default=["main", "soup", "salad"], max_length=10)
+    slots: list[UUID4 | None] = Field(default=[], max_length=7)
+    exclude: list[UUID4] = Field(default=[], max_length=200)
+
+
+class PlanReasonOut(MealieOutModel):
+    kind: str
+    values: list[str] = []
+    number: float | None = None
+
+
+class PlanNightOut(MealieOutModel):
+    date: date
+    recipe_id: UUID4
+    slug: str
+    name: str
+    image: str | None = None
+    family: str
+    kind: str
+    cuisine: str
+    main_ingredient: str
+    predicted_like: float
+    reasons: list[PlanReasonOut] = []
+    perishables: list[str] = []
+    twist: ElevateSuggestionOut | None = None
+    locked: bool = False
+
+
+class PlanSharedOut(MealieOutModel):
+    ingredient: str
+    nights: list[int]
+
+
+class PlanOut(MealieOutModel):
+    nights: list[PlanNightOut] = []
+    shared: list[PlanSharedOut] = []
+    single_use: list[str] = []
+    cravings: list[PlanTraitIn] = []
+    avoid: list[PlanTraitIn] = []
+    candidates: int = 0

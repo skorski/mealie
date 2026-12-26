@@ -2,8 +2,9 @@ from fastapi.testclient import TestClient
 
 from mealie.schema.recipe.recipe import RecipeDraft, RecipeOut
 from mealie.schema.recipe.recipe_ingredient import IngredientFoodSave, RecipeIngredient
+from mealie.services.insights import rules
 from mealie.services.insights.fingerprint import fingerprint, ingredient_lines, ingredient_text
-from mealie.services.insights.insights_service import _group_locks
+from mealie.services.insights.insights_service import InsightsService, _group_locks
 from tests.utils import api_routes
 from tests.utils.factories import random_string
 from tests.utils.fixture_schemas import TestUser
@@ -167,3 +168,186 @@ def test_status_does_not_wait_for_a_running_sync(api_client: TestClient, unique_
         response = api_client.get(api_routes.insights_status, headers=unique_user.token)
     assert response.status_code == 200
     assert response.json()["syncing"] is True
+
+
+def parsed_label(api_client: TestClient, user: TestUser, slug: str, **overrides) -> dict:
+    """A label whose ingredient lines carry the canonical names, as a model label does."""
+    label = label_for(api_client, user, slug, **overrides)
+    parsed = rules.parse_lines([i["line"] for i in label["ingredients"]])
+    label["ingredients"] = [
+        i | {"canonical": p.canonical, "grams": p.grams, "role": p.role}
+        for i, p in zip(label["ingredients"], parsed, strict=True)
+    ]
+    return label
+
+
+def labeled_pizzelle(api_client: TestClient, user: TestUser) -> tuple[str, list[RecipeOut]]:
+    tag = random_string(6)
+    dish = f"pizzelle {tag}"
+    recipes = [create_recipe(user, f"Pizzelle {tag} {i}", lines) for i, lines in enumerate(PIZZELLE)]
+    labels = [parsed_label(api_client, user, r.slug, dish=dish) for r in recipes]
+    assert api_client.put(api_routes.insights_labels, json={"labels": labels}, headers=user.token).json()["stored"] == 3
+    return dish, recipes
+
+
+def test_blend_choices_network_and_elevate(api_client: TestClient, unique_user: TestUser):
+    dish, recipes = labeled_pizzelle(api_client, unique_user)
+
+    blend = api_client.get(
+        api_routes.insights_dishes_dish_blend(dish),
+        params={"require": ["anise extract"], "avoid": ["neutral oil"]},
+        headers=unique_user.token,
+    ).json()
+    anise = next(i for i in blend["ingredients"] if i["canonical"] == "anise extract")
+    assert anise["required"] and anise["inCombined"]
+    assert {r["slug"]: r["weight"] for r in blend["recipes"]}[recipes[1].slug] == 1.0
+
+    network = api_client.get(api_routes.insights_dishes_dish_network(dish), headers=unique_user.token).json()
+    assert {n["canonical"] for n in network["nodes"]} >= {"flour", "egg", "sugar"}
+
+    elevate = api_client.get(api_routes.insights_dishes_dish_elevate(dish), headers=unique_user.token).json()
+    assert elevate["available"]
+    assert elevate["family"] == "dessert"
+    assert {b["element"] for b in elevate["balance"]} >= {"sweet", "acid", "crunch"}
+
+    single = api_client.get(api_routes.insights_recipes_slug_elevate(recipes[0].slug), headers=unique_user.token)
+    assert single.status_code == 200 and single.json()["available"]
+
+    missing = api_client.get(api_routes.insights_dishes_dish_network("no such dish"), headers=unique_user.token)
+    assert missing.status_code == 200 and missing.json()["nodes"] == []
+
+
+def test_cook_uses_lead_version_steps_without_ai(api_client: TestClient, unique_user: TestUser):
+    dish, recipes = labeled_pizzelle(api_client, unique_user)
+    recipe = api_client.get(api_routes.recipes_slug(recipes[1].slug), headers=unique_user.token).json()
+    recipe["recipeInstructions"] = [
+        {
+            "title": "",
+            "summary": "",
+            "text": "Beat the eggs and sugar. Add the anise extract.",
+            "ingredientReferences": [],
+        },
+        {"title": "", "summary": "", "text": "Bake on the iron for 45 seconds.", "ingredientReferences": []},
+    ]
+    assert (
+        api_client.put(api_routes.recipes_slug(recipes[1].slug), json=recipe, headers=unique_user.token).status_code
+        == 200
+    )
+
+    response = api_client.post(
+        api_routes.insights_dishes_dish_cook(dish),
+        json={"require": ["anise extract"], "baseGrams": 500, "useAi": True},
+        headers=unique_user.token,
+    )
+    assert response.status_code == 200
+    cook = response.json()
+    assert cook["available"] and cook["source"] == "version"
+    assert not cook["aiAvailable"]
+    assert cook["lead"]["slug"] == recipes[1].slug
+    assert cook["baseGrams"] == 500
+    assert set(cook["steps"][0]["ingredients"]) == {"egg", "sugar", "anise extract"}
+    assert cook["steps"][1]["timers"] == [{"label": "45 seconds", "seconds": 45}]
+
+
+def test_cook_rewrites_steps_with_the_ai_provider(api_client: TestClient, unique_user: TestUser, monkeypatch):
+    dish, _ = labeled_pizzelle(api_client, unique_user)
+    sent: list[str] = []
+
+    class FakeAI:
+        async def get_response(self, prompt, message, *, response_schema):
+            sent.append(message)
+            return response_schema(steps=[{"title": "Mix", "text": "Beat the egg with the sugar for 2 minutes."}])
+
+    monkeypatch.setattr(InsightsService, "_ai_service", lambda self: FakeAI())
+    cook = api_client.post(
+        api_routes.insights_dishes_dish_cook(dish), json={"useAi": True}, headers=unique_user.token
+    ).json()
+    assert cook["aiAvailable"] and cook["source"] == "ai" and cook["aiError"] is None
+    assert cook["steps"] == [
+        {
+            "title": "Mix",
+            "text": "Beat the egg with the sugar for 2 minutes.",
+            "ingredients": ["egg", "sugar"],
+            "timers": [{"label": "2 minutes", "seconds": 120}],
+            "temperatures": [],
+        }
+    ]
+    assert "- flour:" in sent[0]
+
+    class BrokenAI:
+        async def get_response(self, prompt, message, *, response_schema):
+            raise RuntimeError("provider key sk-secret is invalid")
+
+    monkeypatch.setattr(InsightsService, "_ai_service", lambda self: BrokenAI())
+    cook = api_client.post(
+        api_routes.insights_dishes_dish_cook(dish), json={"useAi": True}, headers=unique_user.token
+    ).json()
+    assert cook["source"] == "version" and cook["aiError"] == "RuntimeError"
+
+
+def test_plan_follows_cravings_and_avoid(api_client: TestClient, unique_user: TestUser):
+    tag = random_string(6)
+    mains = {
+        "chicken": ["1 lb chicken thighs", "1 bunch cilantro", "2 limes"],
+        "beans": ["2 cans black beans", "1 bunch cilantro", "1 onion"],
+        "mushroom": ["1 lb mushrooms", "1 cup arborio rice", "1 onion"],
+    }
+    created = {}
+    for name, lines in mains.items():
+        created[name] = create_recipe(unique_user, f"Dinner {name} {tag}", lines)
+    traits = [
+        ("chicken", "tacos-wraps", "chicken"),
+        ("beans", "bowl", "beans-legumes"),
+        ("mushroom", "rice-dish", "mushrooms"),
+    ]
+    labels = [
+        parsed_label(
+            api_client,
+            unique_user,
+            created[name].slug,
+            dish=f"{name} {tag}",
+            family="main",
+            kind=kind,
+            cuisine="mexican",
+            mainIngredient=main,
+            vegetarian=name != "chicken",
+        )
+        for name, kind, main in traits
+    ]
+    assert (
+        api_client.put(api_routes.insights_labels, json={"labels": labels}, headers=unique_user.token).json()["stored"]
+        == 3
+    )
+
+    response = api_client.post(
+        api_routes.insights_plan,
+        json={
+            "nights": 2,
+            "startDate": "2027-01-04",
+            "cravings": [{"facet": "ingredient", "value": "cilantro"}],
+            "avoid": [{"facet": "main", "value": "mushrooms"}],
+        },
+        headers=unique_user.token,
+    )
+    assert response.status_code == 200
+    plan = response.json()
+    assert [n["date"] for n in plan["nights"]] == ["2027-01-04", "2027-01-05"]
+    assert {n["slug"] for n in plan["nights"]} == {created["chicken"].slug, created["beans"].slug}
+    assert {s["ingredient"] for s in plan["shared"]} >= {"cilantro"}
+    assert {"facet": "main", "value": "mushrooms"} in plan["avoid"]
+
+    kept = api_client.post(
+        api_routes.insights_plan,
+        json={"nights": 2, "slots": [None, str(created["mushroom"].id)], "useProfile": False},
+        headers=unique_user.token,
+    ).json()
+    assert kept["nights"][1]["slug"] == created["mushroom"].slug and kept["nights"][1]["locked"]
+
+
+def test_discover_reports_when_the_session_started(api_client: TestClient, unique_user: TestUser):
+    first = api_client.post(api_routes.insights_discover_reset, headers=unique_user.token).json()["sessionStarted"]
+    assert first is not None
+    create_recipe(unique_user, f"Swipe Soup {random_string(6)}", ["1 onion", "1 carrot"])
+    assert api_client.get(api_routes.insights_discover, headers=unique_user.token).json()["sessionStarted"] == first
+    second = api_client.post(api_routes.insights_discover_reset, headers=unique_user.token).json()["sessionStarted"]
+    assert second > first

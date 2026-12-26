@@ -309,6 +309,8 @@ def _normalize_fractions(text: str) -> str:
 
 
 def _singular(word: str) -> str:
+    if word in ("leaves", "loaves"):
+        return word[:-3] + "f"
     if word.endswith(("kies", "nies", "thies", "gies", "pies")):
         return word[:-1]
     if word.endswith("ies") and len(word) > 4:
@@ -318,6 +320,53 @@ def _singular(word: str) -> str:
     if word.endswith("s") and not word.endswith(("ss", "us")) and len(word) > 3:
         return word[:-1]
     return word
+
+
+# Exact names that mean the same ingredient. Dried herbs stay apart from fresh ones, and ground meat from cuts,
+# because they behave differently in a recipe.
+CANONICAL_ALIASES = {
+    "all purpose flour": "flour", "all-purpose flour": "flour", "plain flour": "flour", "unbleached flour": "flour",
+    "granulated sugar": "sugar", "white sugar": "sugar", "caster sugar": "sugar",
+    "confectioners sugar": "powdered sugar", "confectioners' sugar": "powdered sugar", "icing sugar": "powdered sugar",
+    "unsalted butter": "butter", "salted butter": "butter",
+    "kosher salt": "salt", "sea salt": "salt", "table salt": "salt", "fine salt": "salt", "fine sea salt": "salt",
+    "pure vanilla extract": "vanilla extract", "whole milk": "milk", "large egg": "egg",
+    "extra virgin olive oil": "olive oil",
+    "vegetable oil": "neutral oil", "canola oil": "neutral oil", "oil": "neutral oil", "sunflower oil": "neutral oil",
+    "garlic clove": "garlic", "clove garlic": "garlic", "clove of garlic": "garlic",
+    "yellow onion": "onion", "white onion": "onion", "brown onion": "onion",
+    "heavy whipping cream": "heavy cream", "whipping cream": "heavy cream",
+    "freshly ground black pepper": "black pepper", "ground black pepper": "black pepper",
+    "parmesan cheese": "parmesan", "parmigiano reggiano": "parmesan", "parmigiano-reggiano": "parmesan",
+    "cheddar cheese": "cheddar", "mozzarella cheese": "mozzarella", "ricotta cheese": "ricotta",
+    "gruyere cheese": "gruyere", "feta cheese": "feta", "provolone cheese": "provolone", "fontina cheese": "fontina",
+    "mascarpone cheese": "mascarpone", "pecorino cheese": "pecorino", "pecorino romano cheese": "pecorino romano",
+    "monterey jack cheese": "monterey jack", "cayenne pepper": "cayenne",
+    "green onion": "scallion", "spring onion": "scallion",
+    "ground cinnamon": "cinnamon", "ground nutmeg": "nutmeg", "ground cumin": "cumin", "ground coriander": "coriander",
+    "ground turmeric": "turmeric", "ground allspice": "allspice", "ground cardamom": "cardamom",
+    "ground clove": "clove",
+    "fresh ginger": "ginger", "fresh ginger root": "ginger", "ginger root": "ginger",
+    "chicken broth": "chicken stock", "beef broth": "beef stock", "vegetable broth": "vegetable stock",
+    "panko breadcrumb": "panko", "panko bread crumb": "panko", "bread crumb": "breadcrumb",
+    "oat": "oats", "rolled oat": "rolled oats", "old-fashioned oat": "rolled oats", "old fashioned oat": "rolled oats",
+}  # fmt: skip
+# Names whose usual form is plural, or that only look plural.
+PLURAL_FORMS = {"oats", "grits", "greens", "sprinkles", "molasses", "bitters", "schnapps", "citrus", "swiss"}
+
+
+def normalize_canonical(name: str | None) -> str | None:
+    """One name for one ingredient: lowercase, singular, and without synonyms."""
+    if not name:
+        return name
+    text = " ".join(name.lower().strip().split())
+    text = text.replace("semi-sweet", "semisweet").replace("gruyère", "gruyere").replace("extra-virgin", "extra virgin")
+    text = CANONICAL_ALIASES.get(text, text)
+    words = text.split(" ")
+    if words[-1] not in PLURAL_FORMS:
+        words[-1] = _singular(words[-1])
+    text = " ".join(words)
+    return CANONICAL_ALIASES.get(text, text) or None
 
 
 def canonical_name(text: str) -> str | None:

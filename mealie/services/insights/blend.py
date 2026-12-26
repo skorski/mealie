@@ -7,6 +7,12 @@ meats and proteins) when the versions use different kinds, as in bakers'
 percentages where all flours together are 100%. The blend reports the range of
 each percentage across versions and a combined recipe built from the median
 percentages.
+
+A cook can mark ingredients as wanted or avoided. Versions that agree with
+these choices then count more: a version that lacks a wanted ingredient, or
+uses an avoided one, counts as `MISS` of a version for each disagreement. The
+combined recipe uses the weighted presence and the weighted median, so the
+rest of the recipe follows the versions that are closest to the choices.
 """
 
 import statistics
@@ -21,6 +27,7 @@ GROUP_PREFIX = "role:"
 # A single ingredient is a clearer base than a group, so it wins when the scores are close.
 SINGLE_PREFERENCE = 1.02
 # Water and ice are often the heaviest ingredient, but they do not define a dish (bread is about flour).
+MISS = 0.15
 NOT_A_BASE = {"water", "ice", "ice water", "ice cube", "pasta water", "hot water", "warm water", "cold water"}
 
 
@@ -51,6 +58,9 @@ class IngredientStats:
     percent_max: float | None = None
     combined_grams: float | None = None
     in_combined: bool = False
+    weighted_presence: float = 0.0
+    required: bool = False
+    avoided: bool = False
 
 
 @dataclass
@@ -64,6 +74,7 @@ class BlendResult:
     median_base_grams: float | None
     standard_base_grams: float | None
     ingredients: list[IngredientStats]
+    weights: dict[str, float] = field(default_factory=dict)
 
 
 def amounts_for(recipe: RecipeFeatures) -> RecipeAmounts:
@@ -91,6 +102,38 @@ def quartiles(values: list[float]) -> tuple[float, float, float, float, float]:
         return v, v, v, v, v
     q1, median, q3 = statistics.quantiles(ordered, n=4, method="inclusive")
     return ordered[0], q1, median, q3, ordered[-1]
+
+
+def weighted_median(values: list[tuple[float, float]]) -> float:
+    """Median of (value, weight) pairs: the smallest value at which half of the total weight is reached."""
+    ordered = sorted(values)
+    total = sum(w for _, w in ordered)
+    if total <= 0:
+        return statistics.median(v for v, _ in ordered)
+    running = 0.0
+    for index, (value, weight) in enumerate(ordered):
+        running += weight
+        if abs(running - total / 2) < 1e-9 and index + 1 < len(ordered):
+            return (value + ordered[index + 1][0]) / 2
+        if running > total / 2:
+            return value
+    return ordered[-1][0]
+
+
+def version_weights(amounts: list[RecipeAmounts], require: set[str], avoid: set[str]) -> dict[str, float]:
+    """How much each version counts, from 0 to 1, given wanted and avoided ingredients."""
+    weights = {}
+    for a in amounts:
+        weight = 1.0
+        for name in require:
+            if name not in a.lines:
+                weight *= MISS
+        for name in avoid:
+            if name in a.lines:
+                weight *= MISS
+        weights[a.recipe.recipe_id] = weight
+    top = max(weights.values(), default=1.0)
+    return {k: round(v / top, 4) for k, v in weights.items()}
 
 
 def round_base(grams: float) -> float:
@@ -145,13 +188,21 @@ def choose_base(amounts: list[RecipeAmounts]) -> str | None:
 
 
 def blend(
-    recipes: list[RecipeFeatures], exclude: set[str] | None = None, base_grams: float | None = None
+    recipes: list[RecipeFeatures],
+    exclude: set[str] | None = None,
+    base_grams: float | None = None,
+    require: set[str] | None = None,
+    avoid: set[str] | None = None,
 ) -> BlendResult:
     exclude = exclude or set()
+    require = require or set()
+    avoid = (avoid or set()) - require
     ordered = sorted(recipes, key=lambda r: (r.name.lower(), r.recipe_id))
     included = [r for r in ordered if r.recipe_id not in exclude]
     amounts = [amounts_for(r) for r in included]
     base = choose_base(amounts)
+    weights = version_weights(amounts, require, avoid)
+    total_weight = sum(weights.values()) or 1.0
 
     clean_base = {a.recipe.recipe_id: grams for a in amounts if base and (grams := base_weight(a, base))}
     median_base = statistics.median(clean_base.values()) if clean_base else None
@@ -173,6 +224,7 @@ def blend(
             if a.grams.get(name) and a.recipe.recipe_id in clean_base
         }
         mostly_optional = sum(1 for a in users if a.optional.get(name)) > len(users) / 2
+        weighted = sum(weights[a.recipe.recipe_id] for a in users) / total_weight
         tier = "core" if presence >= CORE else "common" if presence >= COMMON else "occasional"
         item = IngredientStats(
             canonical=name,
@@ -184,14 +236,23 @@ def blend(
             percents={k: round(v, 2) for k, v in percents.items()},
             grams={a.recipe.recipe_id: a.grams.get(name) for a in users},
             lines={a.recipe.recipe_id: a.lines[name] for a in users},
+            weighted_presence=round(weighted, 4),
+            required=name in require,
+            avoided=name in avoid,
         )
         if percents:
             low, q1, median, q3, high = quartiles(list(percents.values()))
             item.percent_min, item.percent_q1, item.percent_median = round(low, 2), round(q1, 2), round(median, 2)
             item.percent_q3, item.percent_max = round(q3, 2), round(high, 2)
-            item.in_combined = presence >= COMMON and not mostly_optional
+            chosen = weighted_median([(v, weights[k]) for k, v in percents.items()]) if require or avoid else median
+            if item.required:
+                item.in_combined = True
+            elif item.avoided:
+                item.in_combined = False
+            else:
+                item.in_combined = weighted >= COMMON and not mostly_optional
             if item.in_combined and standard:
-                item.combined_grams = round(median * standard / 100, 1)
+                item.combined_grams = round(chosen * standard / 100, 1)
         stats.append(item)
 
     stats.sort(key=lambda s: (not s.is_base, -s.presence, -(s.percent_median or 0), s.canonical))
@@ -205,4 +266,5 @@ def blend(
         median_base_grams=round(median_base, 1) if median_base else None,
         standard_base_grams=standard,
         ingredients=stats,
+        weights=weights,
     )

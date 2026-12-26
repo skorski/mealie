@@ -1,6 +1,7 @@
 import hashlib
 import threading
 from collections import Counter, defaultdict
+from datetime import UTC, date, datetime, timedelta
 from functools import cache
 from pathlib import Path
 from typing import Any
@@ -16,25 +17,69 @@ from mealie.schema.insights.insights import (
     BlendIngredientOut,
     BlendOut,
     BlendRecipeOut,
+    CookIngredientOut,
+    CookOut,
+    CookRecipeOut,
+    CookRequest,
+    CookStepOut,
+    CookTimerOut,
     DiscoverCardOut,
     DiscoverChoice,
     DiscoverRecommendationOut,
     DiscoverStateOut,
     DiscoverTraitOut,
+    ElevateOut,
+    ElevateSuggestionOut,
+    FlavorElementOut,
+    IngredientGroupOut,
     InsightLabelCreate,
     InsightLabelsResultOut,
     InsightStatusOut,
+    NetworkEdgeOut,
+    NetworkNodeOut,
+    NetworkOut,
+    PlanNightOut,
+    PlanOut,
+    PlanReasonOut,
+    PlanRequest,
+    PlanSharedOut,
+    PlanTraitIn,
 )
+from mealie.schema.openai._base import OpenAIBase
 from mealie.schema.recipe.recipe import RecipeOut
 from mealie.schema.response.pagination import PaginationQuery
 from mealie.services._base_service import BaseService
 from mealie.services.insights import blend as blend_math
-from mealie.services.insights import discover, rules
+from mealie.services.insights import cook as cook_math
+from mealie.services.insights import discover, network, planner, rules
+from mealie.services.insights import elevate as elevate_math
 from mealie.services.insights import fingerprint as fingerprint_module
 from mealie.services.insights.features import IngredientFeature, RecipeFeatures
 from mealie.services.insights.fingerprint import fingerprint, ingredient_lines, ingredient_text, vocabulary
+from mealie.services.openai import OpenAIService
 
 _group_locks: defaultdict[str, threading.Lock] = defaultdict(threading.Lock)
+_contexts: dict[str, tuple[tuple[int, float], elevate_math.FlavorContext]] = {}
+_context_lock = threading.Lock()
+
+PLAN_FACETS = {"kind", "cuisine", "main"}
+TWIST_ORDER = ("balance", "texture", "wild-card", "classic")
+COOK_PROMPT = (
+    "You are a recipe developer. Write the method for one recipe that uses exactly the given ingredients and "
+    "amounts. Base the technique on the reference versions: keep their order of work, temperatures, and times, "
+    "and merge them where they agree. Do not add or remove ingredients. Name the amount in grams the first time "
+    "an ingredient is used. Each step is one action a home cook can do without reading ahead; give a short "
+    "title for each step. Use plain, direct English."
+)
+
+
+class CookStepAI(OpenAIBase):
+    title: str
+    text: str
+
+
+class CookStepsAI(OpenAIBase):
+    steps: list[CookStepAI]
 
 
 @cache
@@ -45,6 +90,10 @@ def features_version() -> str:
         digest.update(Path(module.__file__ or "").read_bytes())
     digest.update((Path(fingerprint_module.__file__ or "").parent / "vocabulary.json").read_bytes())
     return digest.hexdigest()[:16]
+
+
+def _today() -> date:
+    return datetime.now(UTC).date()
 
 
 class InsightsService(BaseService):
@@ -134,7 +183,7 @@ class InsightsService(BaseService):
                 IngredientFeature(
                     index=index,
                     line=line,
-                    canonical=(by_index.get(index) or {}).get("canonical"),
+                    canonical=rules.normalize_canonical((by_index.get(index) or {}).get("canonical")),
                     grams=(by_index.get(index) or {}).get("grams"),
                     optional=bool((by_index.get(index) or {}).get("optional")),
                     role=(by_index.get(index) or {}).get("role") or "other",
@@ -174,7 +223,10 @@ class InsightsService(BaseService):
             cuisine=str(traits["cuisine"]),
             main_ingredient=str(traits["main_ingredient"]),
             vegetarian=bool(traits["vegetarian"]),
-            ingredients=[IngredientFeature(p.index, p.line, p.canonical, p.grams, p.optional, p.role) for p in parsed],
+            ingredients=[
+                IngredientFeature(p.index, p.line, rules.normalize_canonical(p.canonical), p.grams, p.optional, p.role)
+                for p in parsed
+            ],
         )
 
     # ------------------------------------------------------------ labels ---
@@ -258,24 +310,61 @@ class InsightsService(BaseService):
         return out
 
     def blend_for_recipe(
-        self, slug: str, exclude: list[str] | None = None, base_grams: float | None = None
+        self,
+        slug: str,
+        exclude: list[str] | None = None,
+        base_grams: float | None = None,
+        require: list[str] | None = None,
+        avoid: list[str] | None = None,
     ) -> BlendOut:
         self.sync()
         record = self.store.feature_by_slug(slug)
         if record is None:
             return BlendOut()
-        return self._blend(record.dish_key, exclude, base_grams)
+        return self._blend(record.dish_key, exclude, base_grams, require, avoid)
 
-    def blend_for_dish(self, dish: str, exclude: list[str] | None = None, base_grams: float | None = None) -> BlendOut:
+    def blend_for_dish(
+        self,
+        dish: str,
+        exclude: list[str] | None = None,
+        base_grams: float | None = None,
+        require: list[str] | None = None,
+        avoid: list[str] | None = None,
+    ) -> BlendOut:
         self.sync()
-        return self._blend(rules.dish_key(dish), exclude, base_grams)
+        return self._blend(rules.dish_key(dish), exclude, base_grams, require, avoid)
 
-    def _blend(self, dish_key: str, exclude: list[str] | None, base_grams: float | None) -> BlendOut:
+    def _blend_result(
+        self,
+        dish_key: str,
+        exclude: list[str] | None,
+        base_grams: float | None,
+        require: list[str] | None = None,
+        avoid: list[str] | None = None,
+    ) -> tuple[list[RecipeFeatures], blend_math.BlendResult | None]:
         members = self.store.features(dish_key)
         if len(members) < 2:
+            return members, None
+        clean = {rules.normalize_canonical(n) or "" for n in require or []} - {""}
+        unwanted = {rules.normalize_canonical(n) or "" for n in avoid or []} - {""}
+        return members, blend_math.blend(members, set(exclude or []), base_grams, clean, unwanted)
+
+    @staticmethod
+    def _dish_identity(members: list[RecipeFeatures]) -> tuple[str, str, str]:
+        return Counter((m.dish, m.family, m.kind) for m in members).most_common(1)[0][0]
+
+    def _blend(
+        self,
+        dish_key: str,
+        exclude: list[str] | None,
+        base_grams: float | None,
+        require: list[str] | None = None,
+        avoid: list[str] | None = None,
+    ) -> BlendOut:
+        members, result = self._blend_result(dish_key, exclude, base_grams, require, avoid)
+        if result is None:
             return BlendOut(dish=members[0].dish if members else "")
-        result = blend_math.blend(members, set(exclude or []), base_grams)
-        dish, family, kind = Counter((m.dish, m.family, m.kind) for m in members).most_common(1)[0][0]
+        dish, family, kind = self._dish_identity(members)
         return BlendOut(
             available=True,
             dish=dish,
@@ -296,6 +385,7 @@ class InsightsService(BaseService):
                     base_grams=result.base_grams.get(r.recipe_id),
                     included=r.recipe_id in result.included,
                     labeled=r.labeled,
+                    weight=result.weights.get(r.recipe_id, 0.0),
                 )
                 for r in result.recipes
             ],
@@ -314,6 +404,9 @@ class InsightsService(BaseService):
                     percent_max=s.percent_max,
                     combined_grams=s.combined_grams,
                     in_combined=s.in_combined,
+                    weighted_presence=s.weighted_presence,
+                    required=s.required,
+                    avoided=s.avoided,
                     amounts=[
                         BlendAmountOut(
                             recipe_id=recipe_id,
@@ -326,6 +419,272 @@ class InsightsService(BaseService):
                 )
                 for s in result.ingredients
             ],
+        )
+
+    # ----------------------------------------------------------- flavor ---
+
+    def flavor_context(self) -> elevate_math.FlavorContext:
+        """Corpus facts for the network, Elevate, and the planner; rebuilt only when stored features change."""
+        revision = self.store.features_revision()
+        key = str(self.group_id)
+        with _context_lock:
+            cached = _contexts.get(key)
+        if cached and cached[0] == revision:
+            return cached[1]
+        context = elevate_math.build_context(self.store.features())
+        with _context_lock:
+            _contexts[key] = (revision, context)
+        return context
+
+    def network_for_dish(self, dish: str) -> NetworkOut:
+        self.sync()
+        members = self.store.features(rules.dish_key(dish))
+        if len(members) < 2:
+            return NetworkOut(dish=members[0].dish if members else "")
+        result = network.dish_network(members, self.flavor_context().corpus)
+        return NetworkOut(
+            dish=self._dish_identity(members)[0],
+            nodes=[NetworkNodeOut(**vars(n)) for n in result.nodes],
+            edges=[NetworkEdgeOut(**vars(e)) for e in result.edges],
+            groups=[IngredientGroupOut(**vars(g)) for g in result.groups],
+            clusters=result.clusters,
+        )
+
+    @staticmethod
+    def _elevate_out(result: elevate_math.ElevateResult, family: str, kind: str) -> ElevateOut:
+        return ElevateOut(
+            available=True,
+            family=family,
+            kind=kind,
+            balance=[FlavorElementOut(**vars(b)) for b in result.balance],
+            suggestions=[ElevateSuggestionOut(**vars(x)) for x in result.suggestions],
+        )
+
+    def elevate_recipe(self, slug: str, avoid: list[str] | None = None) -> ElevateOut:
+        self.sync()
+        record = self.store.feature_by_slug(slug)
+        if record is None:
+            return ElevateOut()
+        result = elevate_math.elevate(
+            self.flavor_context(),
+            elevate_math.recipe_ingredients(record),
+            record.family,
+            record.kind,
+            record.cuisine,
+            avoid=set(avoid or []),
+            month=_today().month,
+        )
+        return self._elevate_out(result, record.family, record.kind)
+
+    def elevate_dish(
+        self,
+        dish: str,
+        exclude: list[str] | None = None,
+        require: list[str] | None = None,
+        avoid: list[str] | None = None,
+    ) -> ElevateOut:
+        """Elevate for the combined recipe of a blend."""
+        self.sync()
+        members, result = self._blend_result(rules.dish_key(dish), exclude, None, require, avoid)
+        if result is None:
+            return ElevateOut()
+        _, family, kind = self._dish_identity(members)
+        cuisine = Counter(m.cuisine for m in members).most_common(1)[0][0]
+        ingredients = [(s.canonical, s.role, False) for s in result.ingredients if s.in_combined]
+        found = elevate_math.elevate(
+            self.flavor_context(),
+            ingredients,
+            family,
+            kind,
+            cuisine,
+            avoid=set(avoid or []),
+            month=_today().month,
+        )
+        return self._elevate_out(found, family, kind)
+
+    # ------------------------------------------------------------- cook ---
+
+    def _recipe(self, recipe_id: str) -> RecipeOut | None:
+        return self.group_repos.recipes.get_one(recipe_id, "id")
+
+    @staticmethod
+    def _recipe_card(recipe: RecipeFeatures) -> CookRecipeOut:
+        return CookRecipeOut(id=recipe.recipe_id, slug=recipe.slug, name=recipe.name, image=recipe.image)
+
+    def _ai_service(self) -> OpenAIService | None:
+        try:
+            service = OpenAIService(self.group_repos)
+        except Exception:
+            return None
+        return service if service.default_provider is not None else None
+
+    async def cook(self, dish: str, request: CookRequest) -> CookOut:
+        self.sync()
+        members, result = self._blend_result(
+            rules.dish_key(dish),
+            [str(x) for x in request.exclude],
+            request.base_grams,
+            request.require,
+            request.avoid,
+        )
+        if result is None:
+            return CookOut(dish=members[0].dish if members else "")
+        dish_name = self._dish_identity(members)[0]
+        combined = sorted(
+            (s for s in result.ingredients if s.in_combined and s.combined_grams),
+            key=lambda s: (not s.is_base, -(s.combined_grams or 0.0), s.canonical),
+        )
+        names = [s.canonical for s in combined]
+        lead_id = cook_math.lead_version(result)
+        by_id = {r.recipe_id: r for r in result.recipes}
+        lead = by_id.get(lead_id) if lead_id else None
+        lead_recipe = self._recipe(lead_id) if lead_id else None
+        raw = (
+            [(step.title or "", step.text or "") for step in (lead_recipe.recipe_instructions or [])]
+            if lead_recipe
+            else []
+        )
+        notes = cook_math.adaptation_notes(result, lead_id)
+        ai = self._ai_service()
+        out = CookOut(
+            available=True,
+            dish=dish_name,
+            base_label=result.base_ingredient,
+            base_is_group=result.base_is_group,
+            base_grams=result.standard_base_grams,
+            ingredients=[
+                CookIngredientOut(
+                    canonical=s.canonical, grams=s.combined_grams, percent=s.percent_median, is_base=s.is_base
+                )
+                for s in combined
+            ],
+            steps=[CookStepOut(**self._step_dict(step)) for step in cook_math.build_steps(raw, names)],
+            lead=self._recipe_card(lead) if lead else None,
+            leave_out=next((n.split(":", 1)[1].split(", ") for n in notes if n.startswith("leave-out:")), []),
+            add=next((n.split(":", 1)[1].split(", ") for n in notes if n.startswith("add:")), []),
+            ai_available=ai is not None,
+        )
+        if not request.use_ai or ai is None:
+            return out
+        references = sorted(
+            (r for r in result.recipes if r.recipe_id in result.included),
+            key=lambda r: (r.recipe_id != lead_id, -result.weights.get(r.recipe_id, 0.0), r.name),
+        )[:3]
+        sources = []
+        for reference in references:
+            full = self._recipe(reference.recipe_id)
+            if full and full.recipe_instructions:
+                steps = "\n".join(f"- {step.text}" for step in full.recipe_instructions if step.text)
+                sources.append(f"Version: {reference.name}\n{steps}")
+        message = (
+            f"Dish: {dish_name}\nIngredients of the blend (grams):\n"
+            + "\n".join(f"- {s.canonical}: {s.combined_grams:g} g" for s in combined)
+            + "\n\nSteps of reference versions:\n\n"
+            + "\n\n".join(sources)
+        )
+        try:
+            written = await ai.get_response(COOK_PROMPT, message, response_schema=CookStepsAI)
+        except Exception as error:
+            self.logger.warning(f"insights: AI cook steps failed for {dish_name!r}: {error}")
+            out.ai_error = error.__class__.__name__
+            return out
+        if written and written.steps:
+            pairs = [(step.title, step.text) for step in written.steps]
+            out.steps = [CookStepOut(**self._step_dict(step)) for step in cook_math.build_steps(pairs, names)]
+            out.source = "ai"
+            out.references = [self._recipe_card(r) for r in references]
+            out.leave_out, out.add = [], []
+        else:
+            out.ai_error = "empty"
+        return out
+
+    @staticmethod
+    def _step_dict(step: cook_math.CookStep) -> dict[str, Any]:
+        return {
+            "title": step.title,
+            "text": step.text,
+            "ingredients": step.ingredients,
+            "timers": [CookTimerOut(label=t.label, seconds=t.seconds) for t in step.timers],
+            "temperatures": step.temperatures,
+        }
+
+    # ------------------------------------------------------------- plan ---
+
+    def plan(self, user_id: UUID4, request: PlanRequest) -> PlanOut:
+        self.sync()
+        recipes = self.store.features()
+        session_id = self._session(user_id)
+        swipes = [(s.recipe_id, s.choice) for s in self.store.swipes(session_id)]
+        cravings = [planner.Craving(c.facet, c.value.strip().lower()) for c in request.cravings]
+        avoid = [planner.Craving(c.facet, c.value.strip().lower()) for c in request.avoid]
+        predictions: dict[str, float] = {}
+        if swipes:
+            result = discover.evaluate(session_id, recipes, swipes, count=1)
+            predictions = {rid: p for rid, (p, _) in result.predictions.items()}
+            if request.use_profile:
+                known = {(c.facet, c.value) for c in cravings + avoid}
+                for trait in result.traits:
+                    if trait.facet not in PLAN_FACETS or (trait.facet, trait.value) in known:
+                        continue
+                    if trait.status == "likes":
+                        cravings.append(planner.Craving(trait.facet, trait.value))
+                    elif trait.status == "dislikes":
+                        avoid.append(planner.Craving(trait.facet, trait.value))
+        start = request.start_date or _today()
+        planned = planner.plan_week(
+            recipes,
+            predictions,
+            request.nights,
+            cravings,
+            avoid,
+            start.month,
+            families=tuple(request.families) or planner.DEFAULT_FAMILIES,
+            slots=[str(s) if s else None for s in request.slots],
+            exclude={str(x) for x in request.exclude},
+        )
+        context = self.flavor_context()
+        avoid_terms = {c.value for c in avoid if c.facet == "ingredient"}
+        nights = []
+        for index, night in enumerate(planned.nights):
+            recipe = night.recipe
+            found = elevate_math.elevate(
+                context,
+                elevate_math.recipe_ingredients(recipe),
+                recipe.family,
+                recipe.kind,
+                recipe.cuisine,
+                avoid=avoid_terms,
+                month=start.month,
+            )
+            twist = next(
+                (x for kind in TWIST_ORDER for x in found.suggestions if x.kind == kind),
+                None,
+            )
+            nights.append(
+                PlanNightOut(
+                    date=start + timedelta(days=index),
+                    recipe_id=recipe.recipe_id,
+                    slug=recipe.slug,
+                    name=recipe.name,
+                    image=recipe.image,
+                    family=recipe.family,
+                    kind=recipe.kind,
+                    cuisine=recipe.cuisine,
+                    main_ingredient=recipe.main_ingredient,
+                    predicted_like=night.predicted_like,
+                    reasons=[PlanReasonOut(kind=r.kind, values=r.values, number=r.number) for r in night.reasons],
+                    perishables=night.perishables,
+                    twist=ElevateSuggestionOut(**vars(twist)) if twist else None,
+                    locked=night.locked,
+                )
+            )
+        return PlanOut(
+            nights=nights,
+            shared=[PlanSharedOut(ingredient=k, nights=v) for k, v in planned.shared.items()],
+            single_use=planned.single_use,
+            cravings=[PlanTraitIn(facet=c.facet, value=c.value) for c in cravings],
+            avoid=[PlanTraitIn(facet=c.facet, value=c.value) for c in avoid],
+            candidates=planned.candidates,
         )
 
     # ---------------------------------------------------------- discover ---
@@ -341,7 +700,9 @@ class InsightsService(BaseService):
         result = discover.evaluate(session_id, recipes, swipes, count=cards)
         self.store.save_predictions(session_id, [(recipe_id, p, i) for recipe_id, (p, i) in result.predictions.items()])
         choices = Counter(choice for _, choice in swipes)
+        started = self.store.session_started(session_id)
         return DiscoverStateOut(
+            session_started=datetime.fromtimestamp(started, tz=UTC) if started else None,
             swipes=len(swipes),
             likes=choices[DiscoverChoice.like.value],
             dislikes=choices[DiscoverChoice.dislike.value],

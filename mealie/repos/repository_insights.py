@@ -258,6 +258,16 @@ class RepositoryInsights:
             rows = conn.execute(query).all()
         return [self._to_features(r) for r in rows]
 
+    def features_revision(self) -> tuple[int, float]:
+        """Changes whenever stored features change: their number and the time of the last rebuild."""
+        with self.engine.connect() as conn:
+            count, latest = conn.execute(
+                sa.select(sa.func.count(), sa.func.max(features_table.c.computed_at)).where(
+                    features_table.c.group_id == self.group_id
+                )
+            ).one()
+        return int(count or 0), float(latest or 0.0)
+
     def feature_by_slug(self, slug: str) -> RecipeFeatures | None:
         with self.engine.connect() as conn:
             row = conn.execute(
@@ -309,6 +319,12 @@ class RepositoryInsights:
                 .where(sessions_table.c.group_id == self.group_id)
                 .where(sessions_table.c.active.is_(True))
                 .order_by(sessions_table.c.created_at.desc())
+            ).scalar()
+
+    def session_started(self, session_id: str) -> float | None:
+        with self.engine.connect() as conn:
+            return conn.execute(
+                sa.select(sessions_table.c.created_at).where(sessions_table.c.id == session_id)
             ).scalar()
 
     def start_session(self, user_id: UUID) -> str:

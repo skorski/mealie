@@ -9,11 +9,17 @@ from mealie.routes._base.permissions import Perm, not_found, require
 from mealie.schema.insights.insights import (
     BlendDishOut,
     BlendOut,
+    CookOut,
+    CookRequest,
     DiscoverStateOut,
     DiscoverSwipeCreate,
+    ElevateOut,
     InsightLabelsResultOut,
     InsightLabelsUpdate,
     InsightStatusOut,
+    NetworkOut,
+    PlanOut,
+    PlanRequest,
 )
 from mealie.services.insights.insights_service import InsightsService
 
@@ -21,6 +27,8 @@ router = APIRouter(prefix="/insights", tags=["Recipe Insights"])
 
 BASE_GRAMS = Query(None, gt=0, le=100_000, alias="baseGrams")
 EXCLUDE = Query(None)
+REQUIRE = Query(None)
+AVOID = Query(None)
 
 
 @controller(router)
@@ -43,12 +51,52 @@ class InsightsController(BaseUserController):
         return self.service.dishes()
 
     @router.get("/dishes/{dish}/blend", response_model=BlendOut)
-    def get_dish_blend(self, dish: str, base_grams: float | None = BASE_GRAMS, exclude: list[str] | None = EXCLUDE):
-        return self.service.blend_for_dish(dish, exclude, base_grams)
+    def get_dish_blend(
+        self,
+        dish: str,
+        base_grams: float | None = BASE_GRAMS,
+        exclude: list[str] | None = EXCLUDE,
+        require: list[str] | None = REQUIRE,
+        avoid: list[str] | None = AVOID,
+    ):
+        return self.service.blend_for_dish(dish, exclude, base_grams, require, avoid)
+
+    @router.get("/dishes/{dish}/network", response_model=NetworkOut)
+    def get_dish_network(self, dish: str):
+        return self.service.network_for_dish(dish)
+
+    @router.get("/dishes/{dish}/elevate", response_model=ElevateOut)
+    def get_dish_elevate(
+        self,
+        dish: str,
+        exclude: list[str] | None = EXCLUDE,
+        require: list[str] | None = REQUIRE,
+        avoid: list[str] | None = AVOID,
+    ):
+        return self.service.elevate_dish(dish, exclude, require, avoid)
+
+    @router.post("/dishes/{dish}/cook", response_model=CookOut)
+    async def create_dish_cook(self, dish: str, data: CookRequest):
+        return await self.service.cook(dish, data)
 
     @router.get("/recipes/{slug}/blend", response_model=BlendOut)
-    def get_recipe_blend(self, slug: str, base_grams: float | None = BASE_GRAMS, exclude: list[str] | None = EXCLUDE):
-        return self.service.blend_for_recipe(slug, exclude, base_grams)
+    def get_recipe_blend(
+        self,
+        slug: str,
+        base_grams: float | None = BASE_GRAMS,
+        exclude: list[str] | None = EXCLUDE,
+        require: list[str] | None = REQUIRE,
+        avoid: list[str] | None = AVOID,
+    ):
+        return self.service.blend_for_recipe(slug, exclude, base_grams, require, avoid)
+
+    @router.get("/recipes/{slug}/elevate", response_model=ElevateOut)
+    def get_recipe_elevate(self, slug: str, avoid: list[str] | None = AVOID):
+        return self.service.elevate_recipe(slug, avoid)
+
+    @router.post("/plan", response_model=PlanOut)
+    def create_plan(self, data: PlanRequest):
+        return self.service.plan(self.user.id, data)
 
     @router.get("/discover", response_model=DiscoverStateOut)
     def get_discover(self):
