@@ -63,47 +63,54 @@ class InsightsService(BaseService):
 
     # -------------------------------------------------------------- sync ---
 
-    def sync(self, relabeled: set[str] | None = None) -> None:
+    def sync(self, relabeled: set[str] | None = None, wait: bool = True) -> bool:
         """Bring stored features in line with the group's recipes.
 
         A recipe is rebuilt when it is new, its update time changed, or it is in `relabeled`. All recipes are
         rebuilt when the code or vocabulary that builds features changed since the last sync.
+
+        With `wait=False`, return False at once when another sync is in progress.
         """
-        relabeled = relabeled or set()
-        with _group_locks[str(self.group_id)]:
-            markers = self.store.recipe_markers()
-            stored = self.store.feature_markers()
-            outdated = self.store.meta("features_version") != features_version()
-            rebuild = [
-                m
-                for m in markers
-                if outdated
-                or m.recipe_id in relabeled
-                or m.recipe_id not in stored
-                or stored[m.recipe_id][0] != m.updated
-            ]
+        lock = _group_locks[str(self.group_id)]
+        if not lock.acquire(blocking=wait):
+            return False
+        try:
+            self._sync(relabeled or set())
+        finally:
+            lock.release()
+        return True
 
-            current = {m.recipe_id for m in markers}
-            removed = [recipe_id for recipe_id in stored if recipe_id not in current]
-            if not rebuild and not removed:
-                return
-            labels = self.store.labels() if rebuild else {}
+    def _sync(self, relabeled: set[str]) -> None:
+        markers = self.store.recipe_markers()
+        stored = self.store.feature_markers()
+        outdated = self.store.meta("features_version") != features_version()
+        rebuild = [
+            m
+            for m in markers
+            if outdated or m.recipe_id in relabeled or m.recipe_id not in stored or stored[m.recipe_id][0] != m.updated
+        ]
 
-            records: list[RecipeFeatures] = []
-            for marker in rebuild:
-                recipe = self.group_repos.recipes.get_one(marker.recipe_id, "id")
-                if recipe is not None:
-                    records.append(self.build_features(recipe, marker, labels.get(marker.recipe_id)))
-            information = discover.prior_information(records)
-            for record in records:
-                record.prior_information = information[record.recipe_id]
+        current = {m.recipe_id for m in markers}
+        removed = [recipe_id for recipe_id in stored if recipe_id not in current]
+        if not rebuild and not removed:
+            return
+        labels = self.store.labels() if rebuild else {}
 
-            self.store.upsert_features(records)
-            self.store.delete_features(removed)
-            if outdated:
-                self.store.set_meta("features_version", features_version())
-            if records:
-                self.logger.info(f"insights: rebuilt features for {len(records)} recipes")
+        records: list[RecipeFeatures] = []
+        for marker in rebuild:
+            recipe = self.group_repos.recipes.get_one(marker.recipe_id, "id")
+            if recipe is not None:
+                records.append(self.build_features(recipe, marker, labels.get(marker.recipe_id)))
+        information = discover.prior_information(records)
+        for record in records:
+            record.prior_information = information[record.recipe_id]
+
+        self.store.upsert_features(records)
+        self.store.delete_features(removed)
+        if outdated:
+            self.store.set_meta("features_version", features_version())
+        if records:
+            self.logger.info(f"insights: rebuilt features for {len(records)} recipes")
 
     @staticmethod
     def recipe_lines(recipe: RecipeOut) -> list[str]:
@@ -213,7 +220,7 @@ class InsightsService(BaseService):
         return result
 
     def status(self) -> InsightStatusOut:
-        self.sync()
+        syncing = not self.sync(wait=False)
         features = self.store.features()
         dishes = Counter(f.dish_key for f in features)
         labeled = sum(1 for f in features if f.labeled)
@@ -222,6 +229,7 @@ class InsightsService(BaseService):
             labeled=labeled,
             rule_based=len(features) - labeled,
             dishes_with_versions=sum(1 for n in dishes.values() if n >= 2),
+            syncing=syncing,
         )
 
     # ------------------------------------------------------------- blend ---

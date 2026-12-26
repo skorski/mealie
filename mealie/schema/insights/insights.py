@@ -46,6 +46,7 @@ class InsightStatusOut(MealieOutModel):
     labeled: int = 0
     rule_based: int = 0
     dishes_with_versions: int = 0
+    syncing: bool = False
 
 
 # ----------------------------------------------------------------- blend ---

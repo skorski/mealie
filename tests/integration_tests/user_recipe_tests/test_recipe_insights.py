@@ -3,6 +3,7 @@ from fastapi.testclient import TestClient
 from mealie.schema.recipe.recipe import RecipeDraft, RecipeOut
 from mealie.schema.recipe.recipe_ingredient import RecipeIngredient
 from mealie.services.insights.fingerprint import fingerprint, ingredient_lines
+from mealie.services.insights.insights_service import _group_locks
 from tests.utils import api_routes
 from tests.utils.factories import random_string
 from tests.utils.fixture_schemas import TestUser
@@ -127,3 +128,13 @@ def test_discover_swipe_undo_and_reset(api_client: TestClient, unique_user: Test
         headers=unique_user.token,
     )
     assert response.status_code == 404
+
+
+def test_status_does_not_wait_for_a_running_sync(api_client: TestClient, unique_user: TestUser):
+    assert api_client.get(api_routes.insights_status, headers=unique_user.token).json()["syncing"] is False
+
+    lock = _group_locks[str(unique_user.group_id)]
+    with lock:
+        response = api_client.get(api_routes.insights_status, headers=unique_user.token)
+    assert response.status_code == 200
+    assert response.json()["syncing"] is True

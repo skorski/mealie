@@ -143,5 +143,6 @@ export interface InsightStatusOut {
   labeled: number;
   ruleBased: number;
   dishesWithVersions: number;
+  syncing: boolean;
 }
 export interface MealieOutModel {}
