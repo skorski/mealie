@@ -1380,6 +1380,7 @@
     "modernist-description": "A Modernist Cuisine table: each step next to its ingredients, in grams, with scaling to the base ingredient.",
     "parametric-recipe": "Parametric recipe",
     "scaling-base": "Scaling: {ingredient} = 100%",
+    "scaling-base-group": "Scaling: all {ingredient} together (bold) = 100%",
     "ingredient": "Ingredient",
     "quantity": "Quantity",
     "scaling": "Scaling",

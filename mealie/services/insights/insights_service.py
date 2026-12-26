@@ -348,8 +348,13 @@ class InsightsService(BaseService):
             if fingerprint_module.clean_line(ingredient_text(i.original_text, i.display, i.note))
         ]
         amounts = blend_math.amounts_for(record)
-        base = blend_math.choose_base([amounts])
+        # The same base as the blend of the dish (protein for bolognese), when the recipe has it.
+        versions = [blend_math.amounts_for(f) for f in self.store.features() if f.dish_key == record.dish_key]
+        base = blend_math.choose_base(versions) if len(versions) > 1 else None
         base_grams = blend_math.base_weight(amounts, base) if base else None
+        if not base_grams:
+            base = blend_math.choose_base([amounts])
+            base_grams = blend_math.base_weight(amounts, base) if base else None
         group_role = (
             base.removeprefix(blend_math.GROUP_PREFIX) if base and base.startswith(blend_math.GROUP_PREFIX) else None
         )

@@ -5,7 +5,7 @@
         {{ $t("recipe-layout.parametric-recipe") }}
       </div>
       <div v-if="weights?.available && weights.baseIngredient" class="modernist__base">
-        {{ $t("recipe-layout.scaling-base", { ingredient: weights.baseIngredient }) }}
+        {{ $t(weights.baseIsGroup ? "recipe-layout.scaling-base-group" : "recipe-layout.scaling-base", { ingredient: weights.baseIngredient }) }}
       </div>
     </header>
 

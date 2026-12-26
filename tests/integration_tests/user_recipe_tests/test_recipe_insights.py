@@ -1,3 +1,4 @@
+import pytest
 from fastapi.testclient import TestClient
 
 from mealie.schema.recipe.recipe import RecipeDraft, RecipeOut
@@ -460,3 +461,16 @@ def test_recipe_weights_give_grams_and_bakers_percentages(api_client: TestClient
 
     missing = api_client.get(api_routes.insights_recipes_slug_weights("no-such-recipe"), headers=unique_user.token)
     assert missing.status_code == 200 and not missing.json()["available"]
+
+
+def test_recipe_weights_use_the_base_of_the_dish_blend(api_client: TestClient, unique_user_fn_scoped: TestUser):
+    user = unique_user_fn_scoped
+    lines = ["1 lb ground beef", "1/2 lb ground pork", "4 cups beef stock", "1 onion"]
+    first = create_recipe(user, "Bolognese", lines)
+    create_recipe(user, "Bolognese", ["2 lb ground beef", "1 carrot"])
+    weights = api_client.get(api_routes.insights_recipes_slug_weights(first.slug), headers=user.token).json()
+    # The stock is the heaviest line, but the blend of the dish uses the meat (protein) as the base.
+    assert weights["baseIsGroup"] and weights["baseIngredient"] == "protein"
+    base_lines = [line["canonical"] for line in weights["lines"] if line["isBase"]]
+    assert sorted(base_lines) == ["ground beef", "pork"]
+    assert weights["baseGrams"] == pytest.approx(sum(line["grams"] for line in weights["lines"] if line["isBase"]))

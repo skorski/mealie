@@ -153,7 +153,9 @@ The Modernist layout shows the recipe as a parametric table, as in *Modernist
 Cuisine*: each numbered step is next to the ingredients it uses, in the order
 they are used. Each ingredient shows its weight in grams (with the recipe's own
 measure below it) and its *scaling*, the weight as a percentage of the base
-ingredient (for example flour = 100%). The base is chosen as in Recipe Blends.
+ingredient (for example flour = 100%). The base is the base of the dish's blend
+when the dish has other versions (for example all the meat together for
+bolognese, shown in bold), else the largest ingredient of the recipe.
 The grams change with the recipe scale; the percentages do not. An ingredient
 goes to the step that is linked to it, else to the step that names it. Grams
 are estimates from the recipe's measures; an ingredient without a known weight
