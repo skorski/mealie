@@ -12,6 +12,7 @@ from mealie.schema.insights.insights import (
     CookOut,
     CookRequest,
     DiscoverAsksUpdate,
+    DiscoverRatingUpdate,
     DiscoverStateOut,
     DiscoverSwipeCreate,
     ElevateOut,
@@ -21,6 +22,7 @@ from mealie.schema.insights.insights import (
     NetworkOut,
     PlanOut,
     PlanRequest,
+    RecipeWeightsOut,
 )
 from mealie.services.insights.insights_service import InsightsService
 
@@ -91,6 +93,10 @@ class InsightsController(BaseUserController):
     ):
         return self.service.blend_for_recipe(slug, exclude, base_grams, require, avoid)
 
+    @router.get("/recipes/{slug}/weights", response_model=RecipeWeightsOut)
+    def get_recipe_weights(self, slug: str):
+        return self.service.recipe_weights(slug)
+
     @router.get("/recipes/{slug}/elevate", response_model=ElevateOut)
     def get_recipe_elevate(self, slug: str, avoid: list[str] | None = AVOID):
         return self.service.elevate_recipe(slug, avoid)
@@ -113,6 +119,13 @@ class InsightsController(BaseUserController):
     @router.put("/discover/asks", response_model=DiscoverStateOut)
     def update_discover_asks(self, data: DiscoverAsksUpdate):
         return self.service.set_asks(self.user.id, data)
+
+    @router.put("/discover/ratings", response_model=DiscoverStateOut)
+    def update_discover_rating(self, data: DiscoverRatingUpdate):
+        try:
+            return self.service.set_rating(self.user.id, data)
+        except ValueError as e:
+            raise not_found() from e
 
     @router.post("/discover/undo", response_model=DiscoverStateOut)
     def undo_swipe(self):

@@ -211,3 +211,30 @@ def test_discover_cravings_lead_the_deck_and_left_out_recipes_never_show():
     assert {r.recipe_id for r, _ in result.recommendations} <= set(craved)
     assert result.recommendations and result.craved == set(craved)
     assert result.predictions == plain.predictions
+
+
+def test_discover_ratings_settle_traits_without_swipes():
+    recipes = dessert_corpus()
+    ratings = {"kind:dessert/cookie": 2, "main:beef": -2}
+    result = discover.evaluate("session", recipes, [], ratings=ratings)
+
+    rated = {(t.facet, t.value): t for t in result.traits}
+    assert rated[("kind", "cookie")].rating == 2 and rated[("kind", "cookie")].status == "likes"
+    assert rated[("main", "beef")].rating == -2 and rated[("main", "beef")].status == "dislikes"
+    assert result.predictions["cookie0"][0] > 0.75 > 0.25 > result.predictions["beef0"][0]
+    recommended = [r.recipe_id for r, _ in result.recommendations]
+    assert len(recommended) == discover.PER_KIND and all(r.startswith("cookie") for r in recommended)
+    assert result.progress > discover.evaluate("session", recipes, []).progress
+    assert ("kind", "pie", "dessert") in {t[:3] for t in result.rateable}
+
+    # Swipes still count after a rating: disliking cookies pulls the rated trait down.
+    swipes = [(f"cookie{i}", "dislike") for i in range(6)]
+    after = discover.evaluate("session", recipes, swipes, ratings=ratings)
+    assert after.predictions["cookie0"][0] < result.predictions["cookie0"][0]
+
+
+def test_trait_key_round_trips_trait_label():
+    for trait in ("family:dessert", "kind:dessert/cookie", "cuisine:thai", "main:beef"):
+        assert discover.trait_key(*discover.trait_label(trait)) == trait
+    assert discover.trait_key("kind", "cookie") is None
+    assert discover.trait_key("ingredient", "salmon") is None

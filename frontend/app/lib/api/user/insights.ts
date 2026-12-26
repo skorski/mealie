@@ -7,12 +7,14 @@ import type {
   CookRequest,
   DiscoverAsksUpdate,
   DiscoverChoice,
+  DiscoverRatingUpdate,
   DiscoverStateOut,
   ElevateOut,
   InsightStatusOut,
   NetworkOut,
   PlanOut,
   PlanRequest,
+  RecipeWeightsOut,
 } from "~/lib/api/types/insights";
 
 const prefix = "/api/insights";
@@ -26,12 +28,14 @@ const routes = {
   dishCook: (dish: string) => `${prefix}/dishes/${encodeURIComponent(dish)}/cook`,
   recipeBlend: (slug: string) => `${prefix}/recipes/${encodeURIComponent(slug)}/blend`,
   recipeElevate: (slug: string) => `${prefix}/recipes/${encodeURIComponent(slug)}/elevate`,
+  recipeWeights: (slug: string) => `${prefix}/recipes/${encodeURIComponent(slug)}/weights`,
   plan: `${prefix}/plan`,
   discover: `${prefix}/discover`,
   swipes: `${prefix}/discover/swipes`,
   undo: `${prefix}/discover/undo`,
   reset: `${prefix}/discover/reset`,
   asks: `${prefix}/discover/asks`,
+  ratings: `${prefix}/discover/ratings`,
 };
 
 export interface BlendQuery {
@@ -84,6 +88,10 @@ export class InsightsAPI extends BaseAPI {
     return await this.requests.get<ElevateOut>(route(routes.recipeElevate(slug), blendParams({ avoid })));
   }
 
+  async getRecipeWeights(slug: string) {
+    return await this.requests.get<RecipeWeightsOut>(route(routes.recipeWeights(slug)));
+  }
+
   async cook(dish: string, request: CookRequest) {
     return await this.requests.post<CookOut>(route(routes.dishCook(dish)), request);
   }
@@ -106,6 +114,10 @@ export class InsightsAPI extends BaseAPI {
 
   async reset() {
     return await this.requests.post<DiscoverStateOut>(route(routes.reset), {});
+  }
+
+  async setRating(rating: DiscoverRatingUpdate) {
+    return await this.requests.put<DiscoverStateOut, DiscoverRatingUpdate>(route(routes.ratings), rating);
   }
 
   async setAsks(asks: DiscoverAsksUpdate) {

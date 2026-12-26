@@ -143,6 +143,8 @@ insights_discover = "/api/insights/discover"
 """`/api/insights/discover`"""
 insights_discover_asks = "/api/insights/discover/asks"
 """`/api/insights/discover/asks`"""
+insights_discover_ratings = "/api/insights/discover/ratings"
+"""`/api/insights/discover/ratings`"""
 insights_discover_reset = "/api/insights/discover/reset"
 """`/api/insights/discover/reset`"""
 insights_discover_swipes = "/api/insights/discover/swipes"
@@ -543,6 +545,11 @@ def insights_recipes_slug_blend(slug):
 def insights_recipes_slug_elevate(slug):
     """`/api/insights/recipes/{slug}/elevate`"""
     return f"{prefix}/insights/recipes/{slug}/elevate"
+
+
+def insights_recipes_slug_weights(slug):
+    """`/api/insights/recipes/{slug}/weights`"""
+    return f"{prefix}/insights/recipes/{slug}/weights"
 
 
 def media_recipes_recipe_id_assets_file_name(recipe_id, file_name):

@@ -246,11 +246,44 @@
       </div>
     </section>
 
-    <section v-if="state?.traits.length" class="profile">
+    <section v-if="state?.traits.length || state?.rateable.length" class="profile">
       <button type="button" class="profile__toggle" @click="profileOpen = !profileOpen">
         <span>{{ $t("recipe-insights.your-profile") }}</span>
         <v-icon :icon="profileOpen ? $globals.icons.chevronUp : $globals.icons.chevronDown" size="18" />
       </button>
+      <div v-if="profileOpen" class="rate-taste">
+        <div class="rate-taste__copy">
+          <div class="rate-taste__title">
+            {{ $t("recipe-insights.rate-taste") }}
+          </div>
+          <div class="rate-taste__hint">
+            {{ $t("recipe-insights.rate-taste-hint") }}
+          </div>
+        </div>
+        <v-autocomplete
+          v-model="rateTarget"
+          :items="rateItems"
+          item-title="label"
+          return-object
+          :placeholder="$t('recipe-insights.rate-taste-placeholder')"
+          density="compact"
+          variant="outlined"
+          hide-details
+          clearable
+          class="rate-taste__pick"
+        >
+          <template #item="{ props: itemProps, item }">
+            <v-list-item v-bind="itemProps" :subtitle="item.subtitle" />
+          </template>
+        </v-autocomplete>
+        <TasteRating
+          :model-value="rateTarget ? ratingOf(rateTarget) : null"
+          :label="$t('recipe-insights.rate-taste')"
+          :disabled="!rateTarget || rating"
+          show-label
+          @update:model-value="value => rateTarget && rate(rateTarget, value)"
+        />
+      </div>
       <div v-if="profileOpen" class="profile__grid">
         <div v-for="group in traitGroups" :key="group.facet" class="profile__group">
           <div class="section-title">
@@ -267,6 +300,13 @@
             <span class="trait-status" :class="`trait-status--${trait.status}`">
               {{ $t(`recipe-insights.status-${trait.status}`) }}
             </span>
+            <TasteRating
+              small
+              :model-value="trait.rating"
+              :label="$t('recipe-insights.rate-trait', { name: humanize(trait.value) })"
+              :disabled="rating"
+              @update:model-value="value => rate(trait, value)"
+            />
           </div>
           <v-btn
             v-if="group.traits.length > TRAITS_SHOWN"
@@ -286,7 +326,8 @@
 
 <script setup lang="ts">
 import { useStaticRoutes, useUserApi } from "~/composables/api";
-import type { DiscoverAskOptionOut, DiscoverChoice, DiscoverStateOut, DiscoverTraitOut, PlanTraitIn } from "~/lib/api/types/insights";
+import TasteRating from "~/components/Domain/Recipe/RecipeBlend/TasteRating.vue";
+import type { DiscoverAskOptionOut, DiscoverChoice, DiscoverRateableOut, DiscoverStateOut, DiscoverTraitOut, PlanTraitIn } from "~/lib/api/types/insights";
 
 definePageMeta({
   middleware: ["auth", "group-only"],
@@ -336,7 +377,51 @@ const likeOpacity = computed(() => (leaving.value === "like" ? 1 : Math.max(0, M
 const dislikeOpacity = computed(() => (leaving.value === "dislike" ? 1 : Math.max(0, Math.min(1, -drag.x / SWIPE_DISTANCE))));
 
 const expanded = ref<string[]>([]);
-const profileOpen = ref(false);
+const profileOpen = ref(true);
+
+// A rating is a strong, direct answer: it moves the profile at once, without swipes.
+type RateItem = DiscoverRateableOut & { label: string; subtitle: string };
+const rating = ref(false);
+const rateTarget = ref<RateItem | null>(null);
+
+function rateKey(trait: { facet: string; value: string; parent?: string | null }) {
+  return `${trait.facet}:${trait.parent ?? ""}/${trait.value}`;
+}
+
+const ratings = computed(() => {
+  const out = new Map<string, number>();
+  for (const trait of state.value?.traits ?? []) {
+    if (trait.rating !== null && trait.rating !== undefined) {
+      out.set(rateKey(trait), trait.rating);
+    }
+  }
+  return out;
+});
+
+const rateItems = computed<RateItem[]>(() =>
+  (state.value?.rateable ?? []).filter(item => item.value !== "other").map(item => ({
+    ...item,
+    label: item.parent ? `${humanize(item.value)} (${humanize(item.parent)})` : humanize(item.value),
+    subtitle: `${i18n.t(`recipe-insights.facet-${item.facet}`)} · ${i18n.t("recipe-insights.rateable-recipes", { count: item.recipes })}`,
+  })),
+);
+
+function ratingOf(trait: { facet: string; value: string; parent?: string | null }) {
+  return ratings.value.get(rateKey(trait)) ?? null;
+}
+
+async function rate(trait: { facet: string; value: string; parent?: string | null }, value: number | null) {
+  if (rating.value) {
+    return;
+  }
+  rating.value = true;
+  try {
+    await apply(api.insights.setRating({ facet: trait.facet, value: trait.value, parent: trait.parent ?? null, rating: value }));
+  }
+  finally {
+    rating.value = false;
+  }
+}
 
 const startedAt = computed(() => (state.value?.sessionStarted ? new Date(state.value.sessionStarted) : null));
 const sessionLabel = computed(() =>
@@ -1189,14 +1274,36 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown));
 
 .profile__grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(400px, 1fr));
   gap: 24px;
   margin-top: 12px;
 }
 
+.rate-taste {
+  display: grid;
+  grid-template-columns: minmax(180px, 1fr) minmax(220px, 320px) auto;
+  gap: 16px;
+  align-items: center;
+  margin-top: 12px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: rgba(var(--v-theme-on-surface), 0.035);
+  border: 1px solid rgba(var(--v-theme-on-surface), 0.06);
+}
+
+.rate-taste__title {
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.rate-taste__hint {
+  font-size: 12px;
+  color: rgba(var(--v-theme-on-surface), 0.6);
+}
+
 .trait-row {
   display: grid;
-  grid-template-columns: minmax(110px, 1fr) 80px 38px 84px;
+  grid-template-columns: minmax(110px, 1fr) 70px 38px 72px auto;
   gap: 10px;
   align-items: center;
   padding: 4px 0;
@@ -1232,6 +1339,10 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown));
 }
 
 @media (max-width: 900px) {
+  .rate-taste {
+    grid-template-columns: 1fr;
+  }
+
   .stage {
     grid-template-columns: 1fr;
   }

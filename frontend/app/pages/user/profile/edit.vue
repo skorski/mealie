@@ -184,6 +184,51 @@
             validate-on="blur"
             persistent-hint
           />
+          <div class="recipe-layout mt-6">
+            <div class="text-subtitle-1">
+              {{ $t("recipe-layout.title") }}
+            </div>
+            <div class="text-caption text-medium-emphasis mb-3">
+              {{ $t("recipe-layout.description") }}
+            </div>
+            <div class="recipe-layout__options" role="radiogroup" :aria-label="$t('recipe-layout.title')">
+              <button
+                v-for="option in layoutOptions"
+                :key="option.value"
+                type="button"
+                role="radio"
+                class="layout-card"
+                :class="{ 'layout-card--active': recipeLayout.layout === option.value }"
+                :aria-checked="recipeLayout.layout === option.value"
+                @click="recipeLayout.layout = option.value"
+              >
+                <div class="layout-card__preview" :class="`layout-card__preview--${option.value}`" aria-hidden="true">
+                  <template v-if="option.value === 'classic'">
+                    <div class="pv-col pv-col--narrow">
+                      <span v-for="n in 5" :key="n" class="pv-line" />
+                    </div>
+                    <div class="pv-col">
+                      <span v-for="n in 3" :key="n" class="pv-block" />
+                    </div>
+                  </template>
+                  <template v-else>
+                    <div v-for="n in 3" :key="n" class="pv-row">
+                      <span class="pv-cell pv-cell--name" />
+                      <span class="pv-cell pv-cell--num" />
+                      <span class="pv-cell pv-cell--num" />
+                      <span class="pv-cell pv-cell--step" />
+                    </div>
+                  </template>
+                </div>
+                <div class="layout-card__title">
+                  {{ option.title }}
+                </div>
+                <div class="layout-card__text">
+                  {{ option.text }}
+                </div>
+              </button>
+            </div>
+          </div>
           <v-checkbox
             v-model="userCopy.showAnnouncements"
             hide-details
@@ -228,7 +273,7 @@ import { useUserApi } from "~/composables/api";
 import UserAvatar from "~/components/Domain/User/UserAvatar.vue";
 import UserPasswordStrength from "~/components/Domain/User/UserPasswordStrength.vue";
 import { validators } from "~/composables/use-validators";
-import { useUserActivityPreferences } from "~/composables/use-users/preferences";
+import { type RecipeLayout, useRecipeLayoutPreferences, useUserActivityPreferences } from "~/composables/use-users/preferences";
 import useDefaultActivity from "~/composables/use-default-activity";
 import { ActivityKey } from "~/lib/api/types/activity";
 import type { UserBase } from "~/lib/api/types/user";
@@ -246,6 +291,12 @@ const user = computed(() => auth.user.value);
 useSeoMeta({
   title: i18n.t("settings.profile"),
 });
+
+const recipeLayout = useRecipeLayoutPreferences();
+const layoutOptions = computed<{ value: RecipeLayout; title: string; text: string }[]>(() => [
+  { value: "classic", title: i18n.t("recipe-layout.classic"), text: i18n.t("recipe-layout.classic-description") },
+  { value: "modernist", title: i18n.t("recipe-layout.modernist"), text: i18n.t("recipe-layout.modernist-description") },
+]);
 
 const activityPreferences = useUserActivityPreferences();
 const activityOptions = getDefaultActivityLabels(i18n);
@@ -317,3 +368,110 @@ async function updatePassword() {
   }
 }
 </script>
+
+<style scoped>
+.recipe-layout__options {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
+}
+
+.layout-card {
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  padding: 12px;
+  border-radius: 14px;
+  background: transparent;
+  border: 1px solid rgba(var(--v-theme-on-surface), 0.12);
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.layout-card:hover {
+  border-color: rgba(var(--v-theme-on-surface), 0.3);
+}
+
+.layout-card:focus-visible {
+  outline: 2px solid rgb(var(--v-theme-primary));
+  outline-offset: 2px;
+}
+
+.layout-card--active {
+  border-color: rgb(var(--v-theme-primary));
+  box-shadow: 0 0 0 1px rgb(var(--v-theme-primary));
+}
+
+.layout-card__preview {
+  height: 84px;
+  margin-bottom: 10px;
+  padding: 10px;
+  border-radius: 10px;
+  background: rgba(var(--v-theme-on-surface), 0.04);
+}
+
+.layout-card__preview--classic {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: 10px;
+}
+
+.pv-col {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.pv-line,
+.pv-block,
+.pv-cell {
+  display: block;
+  border-radius: 3px;
+  background: rgba(var(--v-theme-on-surface), 0.16);
+}
+
+.pv-line {
+  height: 6px;
+}
+
+.pv-block {
+  flex: 1;
+}
+
+.layout-card__preview--modernist {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border-top: 3px solid rgba(var(--v-theme-on-surface), 0.6);
+}
+
+.pv-row {
+  display: grid;
+  grid-template-columns: 3fr 1fr 1fr 4fr;
+  gap: 6px;
+  flex: 1;
+  padding-bottom: 5px;
+  border-bottom: 1px solid rgba(var(--v-theme-on-surface), 0.12);
+}
+
+.pv-cell--num {
+  background: rgba(var(--v-theme-primary), 0.35);
+}
+
+.pv-cell--step {
+  background: rgba(var(--v-theme-on-surface), 0.08);
+}
+
+.layout-card__title {
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.layout-card__text {
+  margin-top: 2px;
+  font-size: 12px;
+  color: rgba(var(--v-theme-on-surface), 0.6);
+}
+</style>

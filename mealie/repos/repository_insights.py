@@ -100,6 +100,15 @@ asks_table = sa.Table(
     sa.Column("updated_at", sa.Float, nullable=False),
 )
 
+ratings_table = sa.Table(
+    "discover_ratings",
+    metadata,
+    sa.Column("session_id", sa.String, primary_key=True),
+    sa.Column("trait", sa.String, primary_key=True),
+    sa.Column("rating", sa.Integer, nullable=False),
+    sa.Column("updated_at", sa.Float, nullable=False),
+)
+
 meta_table = sa.Table(
     "insight_meta",
     metadata,
@@ -411,6 +420,26 @@ class RepositoryInsights:
                     session_id=session_id, cravings=json.dumps(cravings), avoid=json.dumps(avoid), updated_at=now
                 )
             )
+            conn.execute(sa.update(sessions_table).where(sessions_table.c.id == session_id).values(updated_at=now))
+
+    def ratings(self, session_id: str) -> dict[str, int]:
+        with self.engine.connect() as conn:
+            rows = conn.execute(sa.select(ratings_table).where(ratings_table.c.session_id == session_id)).all()
+        return {r.trait: r.rating for r in rows}
+
+    def set_rating(self, session_id: str, trait: str, rating: int | None) -> None:
+        """Rate a trait from -2 to 2; None removes the rating."""
+        now = time.time()
+        with self.engine.begin() as conn:
+            conn.execute(
+                sa.delete(ratings_table)
+                .where(ratings_table.c.session_id == session_id)
+                .where(ratings_table.c.trait == trait)
+            )
+            if rating is not None:
+                conn.execute(
+                    sa.insert(ratings_table).values(session_id=session_id, trait=trait, rating=rating, updated_at=now)
+                )
             conn.execute(sa.update(sessions_table).where(sessions_table.c.id == session_id).values(updated_at=now))
 
     def save_predictions(self, session_id: str, values: list[tuple[str, float, float]]) -> None:

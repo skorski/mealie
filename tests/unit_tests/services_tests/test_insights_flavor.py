@@ -220,3 +220,87 @@ def test_plan_reuses_perishables_avoids_and_keeps_slots():
     kept = planner.plan_week(recipes, {}, 2, [], [], month=6, slots=[None, "d"], exclude={"a"})
     assert kept.nights[1].recipe.recipe_id == "d" and kept.nights[1].locked
     assert kept.nights[0].recipe.recipe_id != "a"
+
+
+def week_corpus() -> list[RecipeFeatures]:
+    recipes = [
+        features(f"salmon{i}", [("salmon", 500, "protein")], dish=f"salmon {i}", kind="roast", main="fish")
+        for i in range(4)
+    ]
+    recipes += [
+        features("pizza", [("mozzarella", 200, "cheese")], dish="margherita pizza", kind="pizza", cuisine="italian"),
+        features("salad", [("lettuce", 200, "vegetable")], dish="caesar", family="salad", kind="green-salad"),
+        features("curry", [("chickpea", 400, "protein")], dish="chana masala", kind="curry", cuisine="indian"),
+        features("stew", [("beef chuck", 800, "protein")], dish="beef stew"),
+    ]  # fmt: skip
+    recipes[-2].vegetarian = True
+    return recipes
+
+
+def test_plan_craving_shapes_a_night_or_two_not_the_whole_week():
+    salmon = planner.Craving("ingredient", "salmon")
+    result = planner.plan_week(week_corpus(), {}, 4, [salmon], [], month=6)
+    craved = [n for n in result.nights if n.recipe.main_ingredient == "fish"]
+    assert 1 <= len(craved) <= 2
+    assert any(r.kind == "craving" for r in craved[0].reasons)
+
+
+def test_plan_night_terms_steer_only_their_night_and_keep_dates():
+    recipes = week_corpus()
+    result = planner.plan_week(recipes, {}, 4, [], [], month=6, terms=[["pizza"], [], ["vegetarian"], ["salad"]])
+    nights = {n.position: n for n in result.nights}
+    assert nights[0].recipe.recipe_id == "pizza" and nights[0].reasons[0] == planner.Reason("night", ["pizza"])
+    assert nights[2].recipe.recipe_id == "curry"
+    # A night term may pick a course outside the planned families.
+    assert nights[3].recipe.recipe_id == "salad"
+    assert nights[1].recipe.recipe_id not in {"pizza", "curry", "salad"}
+
+    # Nothing matches: the night still gets a dinner, without the "night" reason.
+    fallback = planner.plan_week(recipes, {}, 2, [], [], month=6, terms=[["sushi"], []])
+    assert len(fallback.nights) == 2 and all(r.kind != "night" for r in fallback.nights[0].reasons)
+
+    # Swapping a night (its recipe excluded) stays on that night's terms.
+    first = planner.plan_week(recipes, {}, 1, [], [], month=6, terms=[["salmon"]])
+    swap = planner.plan_week(
+        recipes, {}, 1, [], [], month=6, terms=[["salmon"]], exclude={first.nights[0].recipe.recipe_id}
+    )
+    assert swap.nights[0].recipe.main_ingredient == "fish"
+    assert swap.nights[0].recipe.recipe_id != first.nights[0].recipe.recipe_id
+
+
+def test_plan_keeps_a_picked_dessert_and_ignores_unknown_slots():
+    dessert = features("cake", [("flour", 300, "flour")], dish="olive oil cake", family="dessert", kind="cake")
+    recipes = [*week_corpus(), dessert]
+    result = planner.plan_week(recipes, {}, 3, [], [], month=6, slots=[None, dessert.recipe_id, "gone"])
+    nights = {n.position: n for n in result.nights}
+    assert nights[1].recipe.recipe_id == dessert.recipe_id and nights[1].locked
+    assert len(nights) == 3 and not nights[2].locked
+
+    # A fixed night still reports the terms it meets.
+    kept = planner.plan_week(recipes, {}, 2, [], [], month=6, slots=["pizza", None], terms=[["pizza", "vegan"], []])
+    assert kept.nights[0].reasons[0] == planner.Reason("night", ["pizza"])
+
+
+def test_term_matches_recipe():
+    pizza, salad, curry = week_corpus()[4:7]
+    names = network.ingredient_set
+    assert planner.term_matches_recipe("Italian", pizza, names(pizza))
+    assert planner.term_matches_recipe("mozzarella", pizza, names(pizza))
+    assert planner.term_matches_recipe("salads", salad, names(salad))
+    assert planner.term_matches_recipe("salad", salad, names(salad))
+    assert planner.term_matches_recipe("veggie", curry, names(curry))
+    assert not planner.term_matches_recipe("vegetarian", pizza, names(pizza))
+
+
+def test_night_term_prefers_the_dish_type_to_a_word_of_the_name():
+    pizza = features("pizza", [("mozzarella", 200, "cheese")], dish="margherita pizza", kind="pizza")
+    sandwich = features("sandwich", [("mortadella", 150, "protein")], dish="mortadella sandwich", kind="sandwich")
+    sandwich.name = "Mortadella Pizza Sandwich"
+    names = network.ingredient_set
+    assert planner.term_strength("pizza", pizza, names(pizza)) == 1.0
+    assert planner.term_strength("pizza", sandwich, names(sandwich)) == 0.5
+    # The sandwich is liked more, but the night asked for pizza.
+    result = planner.plan_week(
+        [sandwich, pizza], {"sandwich": 0.95, "pizza": 0.4}, 1, [], [], month=6, terms=[["pizza"]]
+    )
+    assert result.nights[0].recipe.recipe_id == "pizza"

@@ -117,6 +117,45 @@
       </aside>
 
       <main class="nights">
+        <div class="quick">
+          <v-autocomplete
+            v-model="quickPick"
+            v-model:search="quickQuery"
+            :items="quickResults"
+            item-title="name"
+            item-value="id"
+            return-object
+            no-filter
+            hide-no-data
+            :loading="quickLoading"
+            :placeholder="$t('recipe-insights.week-quick-placeholder')"
+            :prepend-inner-icon="$globals.icons.search"
+            density="comfortable"
+            variant="solo-filled"
+            flat
+            rounded="lg"
+            hide-details
+            clearable
+            class="quick__search"
+            @update:model-value="placeRecipe"
+          >
+            <template #item="{ props: itemProps, item }">
+              <v-list-item v-bind="itemProps" :title="item.name">
+                <template #prepend>
+                  <img :src="recipeSmallImage(item.id ?? '', item.image ?? '')" alt="" class="quick__thumb" loading="lazy">
+                </template>
+              </v-list-item>
+            </template>
+          </v-autocomplete>
+          <div class="quick__target">
+            <span class="quick__label">{{ $t("recipe-insights.week-quick-on") }}</span>
+            <select v-model.number="quickNight" class="quick__select" :aria-label="$t('recipe-insights.week-quick-on')">
+              <option v-for="option in nightChoices" :key="option.position" :value="option.position">
+                {{ option.label }}
+              </option>
+            </select>
+          </div>
+        </div>
         <v-progress-linear v-if="loading" indeterminate color="primary" rounded class="mb-3" />
         <v-alert
           v-if="saved"
@@ -160,6 +199,40 @@
                 {{ reasonLabel(reason, i) }}
               </span>
             </div>
+            <div class="terms">
+              <button
+                v-for="term in termsFor(positionOf(night))"
+                :key="term"
+                type="button"
+                class="term"
+                :class="{ 'term--miss': !matchedTerms(night).includes(term) }"
+                :title="matchedTerms(night).includes(term) ? $t('recipe-insights.week-term-remove') : $t('recipe-insights.week-term-missed')"
+                @click="removeTerm(positionOf(night), term)"
+              >
+                {{ term }} <v-icon size="12" :icon="$globals.icons.close" />
+              </button>
+              <input
+                v-if="termEditing === positionOf(night)"
+                v-model="termDraft"
+                class="term-input"
+                list="night-terms"
+                :placeholder="$t('recipe-insights.week-term-placeholder')"
+                autofocus
+                @keydown.enter.prevent="addTerm(positionOf(night))"
+                @keydown.esc="termEditing = null"
+                @change="addTerm(positionOf(night))"
+                @blur="addTerm(positionOf(night)); termEditing = null"
+              >
+              <button
+                v-else-if="termsFor(positionOf(night)).length < MAX_TERMS"
+                type="button"
+                class="term term--add"
+                @click="termEditing = positionOf(night); termDraft = ''"
+              >
+                <v-icon size="12" :icon="$globals.icons.createAlt" />
+                {{ termsFor(positionOf(night)).length ? $t("recipe-insights.week-term-more") : $t("recipe-insights.week-term-add") }}
+              </button>
+            </div>
             <div v-if="night.twist" class="twist">
               <v-icon size="16" :icon="$globals.icons.sparkles" class="twist__icon" />
               <div>
@@ -192,7 +265,7 @@
               :aria-label="$t('recipe-insights.week-swap')"
               :title="$t('recipe-insights.week-swap')"
               :disabled="loading"
-              @click="swap(i)"
+              @click="swap(positionOf(night))"
             >
               <v-icon :icon="$globals.icons.swapHorizontal" />
             </v-btn>
@@ -224,6 +297,9 @@
         </InsightPanel>
       </main>
     </div>
+    <datalist id="night-terms">
+      <option v-for="term in TERM_SUGGESTIONS" :key="term" :value="term" />
+    </datalist>
   </v-container>
 </template>
 
@@ -232,7 +308,8 @@ import { watchDebounced } from "@vueuse/core";
 import { useStaticRoutes, useUserApi } from "~/composables/api";
 import InsightPanel from "~/components/Domain/Recipe/RecipeBlend/InsightPanel.vue";
 import InsightSegmented, { type SegmentedOption } from "~/components/Domain/Recipe/RecipeBlend/InsightSegmented.vue";
-import type { DiscoverTraitOut, PlanOut, PlanReasonOut, PlanRequest, PlanTraitIn } from "~/lib/api/types/insights";
+import type { DiscoverTraitOut, PlanNightOut, PlanOut, PlanReasonOut, PlanRequest, PlanTraitIn } from "~/lib/api/types/insights";
+import type { RecipeSummary } from "~/lib/api/types/recipe";
 
 definePageMeta({
   middleware: ["auth", "group-only"],
@@ -270,6 +347,25 @@ const saving = ref(false);
 const saved = ref(false);
 const locked = ref(new Set<string>());
 const excluded = ref<string[]>([]);
+
+const MAX_TERMS = 5;
+const TERM_SUGGESTIONS = [
+  "vegetarian", "vegan", "pizza", "pasta", "salad", "soup", "tacos", "curry", "stir fry", "sandwich", "breakfast",
+  "italian", "mexican", "indian", "thai", "chinese", "japanese", "korean", "french", "greek", "mediterranean",
+  "chicken", "beef", "pork", "fish", "shrimp", "beans", "tofu", "eggs", "mushroom", "potato", "rice", "noodles",
+];
+// Search terms for each night, by position from the start date: "vegetarian", "pizza", "italian".
+const nightTerms = ref<string[][]>([]);
+const termEditing = ref<number | null>(null);
+const termDraft = ref("");
+// A recipe chosen by the quick search, fixed on its night for the next plan.
+const placed = ref(new Map<number, string>());
+
+const quickQuery = ref("");
+const quickPick = ref<RecipeSummary | null>(null);
+const quickResults = ref<RecipeSummary[]>([]);
+const quickLoading = ref(false);
+const quickNight = ref(0);
 
 function key(trait: PlanTraitIn) {
   return `${trait.facet}:${trait.value}`;
@@ -335,6 +431,8 @@ function reasonLabel(reason: PlanReasonOut, index: number) {
       });
       return i18n.t("recipe-insights.reason-reuse", { values: others.join(", ") });
     }
+    case "night":
+      return i18n.t("recipe-insights.reason-night", { values: reason.values.join(", ") });
     case "use-first":
       return i18n.t("recipe-insights.reason-use-first", { value: reason.values[0] ?? "", days: reason.number ?? 0 });
     default:
@@ -342,8 +440,65 @@ function reasonLabel(reason: PlanReasonOut, index: number) {
   }
 }
 
+function positionOf(night: PlanNightOut) {
+  const start = new Date(`${startDate.value || isoDay(new Date())}T12:00:00`);
+  return Math.round((new Date(`${night.date}T12:00:00`).getTime() - start.getTime()) / 86_400_000);
+}
+
+const nightChoices = computed(() => {
+  const start = new Date(`${startDate.value || isoDay(new Date())}T12:00:00`);
+  return Array.from({ length: Number(nightsText.value) }, (_, position) => {
+    const date = new Date(start.getTime() + position * 86_400_000);
+    const night = result.value?.nights.find(n => positionOf(n) === position);
+    const day = date.toLocaleDateString(i18n.locale.value, { weekday: "short", month: "short", day: "numeric" });
+    return { position, label: night && locked.value.has(night.recipeId) ? `${day} · ${night.name}` : day };
+  });
+});
+
+function termsFor(position: number) {
+  return nightTerms.value[position] ?? [];
+}
+
+function matchedTerms(night: PlanNightOut) {
+  return night.reasons.find(reason => reason.kind === "night")?.values ?? [];
+}
+
+function setTerms(position: number, terms: string[]) {
+  const next = Array.from({ length: Math.max(nightTerms.value.length, position + 1) }, (_, i) => [...termsFor(i)]);
+  next[position] = terms;
+  nightTerms.value = next;
+  // New directions re-pick only this night; every other night stays.
+  replan(position, false);
+}
+
+function addTerm(position: number) {
+  const term = termDraft.value.trim().toLowerCase();
+  termDraft.value = "";
+  const current = termsFor(position);
+  if (term && !current.includes(term) && current.length < MAX_TERMS) {
+    setTerms(position, [...current, term]);
+  }
+}
+
+function removeTerm(position: number, term: string) {
+  setTerms(position, termsFor(position).filter(item => item !== term));
+}
+
 function slots() {
-  return (result.value?.nights ?? []).map(night => (locked.value.has(night.recipeId) ? night.recipeId : null));
+  const nights = Number(nightsText.value);
+  const out: (string | null)[] = Array.from({ length: nights }, () => null);
+  for (const night of result.value?.nights ?? []) {
+    const position = positionOf(night);
+    if (position >= 0 && position < nights && locked.value.has(night.recipeId)) {
+      out[position] = night.recipeId;
+    }
+  }
+  for (const [position, recipeId] of placed.value) {
+    if (position < nights) {
+      out[position] = recipeId;
+    }
+  }
+  return out;
 }
 
 let request = 0;
@@ -362,8 +517,9 @@ async function plan(reshuffle = false) {
     cravings: cravings.value,
     avoid: avoid.value,
     useProfile: useProfile.value,
-    slots: slots().slice(0, nights) as PlanRequest["slots"],
+    slots: slots() as PlanRequest["slots"],
     exclude: excluded.value.slice(-200),
+    nightTerms: Array.from({ length: nights }, (_, i) => termsFor(i)),
   });
   if (id === request) {
     result.value = data;
@@ -382,21 +538,72 @@ function toggleLock(recipeId: string) {
   locked.value = next;
 }
 
-async function swap(index: number) {
-  const night = result.value?.nights[index];
-  if (!night) {
+// Re-pick one night and keep every other night where it is. A swap also excludes the current recipe;
+// the night's search terms still apply, so the new dinner goes the same direction.
+async function replan(position: number, exclude: boolean) {
+  const night = result.value?.nights.find(n => positionOf(n) === position);
+  const keep = new Set(locked.value);
+  result.value?.nights.forEach(other => other !== night && keep.add(other.recipeId));
+  const before = locked.value;
+  if (night) {
+    keep.delete(night.recipeId);
+    if (exclude) {
+      excluded.value = [...new Set([...excluded.value, night.recipeId])];
+    }
+  }
+  locked.value = keep;
+  await plan();
+  locked.value = new Set([...before].filter(id => id !== night?.recipeId));
+}
+
+function swap(position: number) {
+  return replan(position, true);
+}
+
+async function placeRecipe(recipe: RecipeSummary | null) {
+  if (!recipe?.id) {
     return;
   }
-  // Keep every other night where it is, so only this one changes.
+  const position = quickNight.value;
+  const current = result.value?.nights.find(n => positionOf(n) === position);
   const keep = new Set(locked.value);
-  result.value?.nights.forEach((other, i) => i !== index && keep.add(other.recipeId));
-  keep.delete(night.recipeId);
-  const before = locked.value;
+  result.value?.nights.forEach(other => other !== current && keep.add(other.recipeId));
+  if (current) {
+    keep.delete(current.recipeId);
+  }
+  const before = new Set([...locked.value].filter(id => id !== current?.recipeId));
   locked.value = keep;
-  excluded.value = [...new Set([...excluded.value, night.recipeId])];
-  await plan();
-  locked.value = new Set([...before].filter(id => id !== night.recipeId));
+  placed.value = new Map([[position, recipe.id]]);
+  try {
+    await plan();
+  }
+  finally {
+    placed.value = new Map();
+    before.add(recipe.id);
+    locked.value = before;
+    quickPick.value = null;
+    quickQuery.value = "";
+    quickResults.value = [];
+    // The next pick goes on the next night that is not fixed.
+    const free = nightChoices.value.find(choice => choice.position > position && !slots()[choice.position]);
+    quickNight.value = free?.position ?? position;
+  }
 }
+
+let quickRequest = 0;
+watchDebounced(quickQuery, async (query) => {
+  const id = ++quickRequest;
+  if (!query || query.trim().length < 2 || query === quickPick.value?.name) {
+    quickResults.value = [];
+    return;
+  }
+  quickLoading.value = true;
+  const { data } = await api.recipes.search({ search: query.trim(), page: 1, perPage: 8 });
+  if (id === quickRequest) {
+    quickResults.value = data?.items ?? [];
+    quickLoading.value = false;
+  }
+}, { debounce: 250 });
 
 async function addToMealPlan() {
   if (!result.value) {
@@ -462,6 +669,103 @@ onMounted(async () => {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
+}
+
+.quick {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.quick__search {
+  flex: 1;
+}
+
+.quick__thumb {
+  width: 36px;
+  height: 36px;
+  margin-right: 12px;
+  border-radius: 8px;
+  object-fit: cover;
+}
+
+.quick__target {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.quick__label {
+  font-size: 13px;
+  color: rgba(var(--v-theme-on-surface), 0.6);
+}
+
+.quick__select {
+  height: 40px;
+  max-width: 240px;
+  padding: 0 10px;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 13px;
+  color: inherit;
+  background: rgba(var(--v-theme-on-surface), 0.06);
+  border: 1px solid rgba(var(--v-theme-on-surface), 0.08);
+}
+
+.terms {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.term {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 999px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  color: rgb(var(--v-theme-primary));
+  background: rgba(var(--v-theme-primary), 0.12);
+}
+
+.term--miss {
+  color: rgba(var(--v-theme-on-surface), 0.55);
+  background: rgba(var(--v-theme-on-surface), 0.06);
+  text-decoration: line-through;
+}
+
+.term--add {
+  color: rgba(var(--v-theme-on-surface), 0.6);
+  background: transparent;
+  border: 1px dashed rgba(var(--v-theme-on-surface), 0.2);
+}
+
+.term--add:hover {
+  color: rgb(var(--v-theme-on-surface));
+  border-color: rgba(var(--v-theme-on-surface), 0.4);
+}
+
+.term-input {
+  height: 24px;
+  width: 160px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 12px;
+  color: inherit;
+  outline: none;
+  border: 1px solid rgb(var(--v-theme-primary));
+  background: rgb(var(--v-theme-surface));
 }
 
 .planner__layout {

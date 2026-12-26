@@ -416,3 +416,47 @@ def test_discover_asks_steer_cards_recommendations_and_the_week(
 
     state = api_client.post(api_routes.insights_discover_reset, headers=unique_user.token).json()
     assert state["cravings"] == [] and state["avoid"] == [] and state["excludedRecipes"] == 0
+
+
+def test_discover_ratings_are_stored_for_the_week(api_client: TestClient, unique_user_fn_scoped: TestUser):
+    user = unique_user_fn_scoped
+    create_recipe(user, f"Rated Cookie {random_string(6)}", ["2 cups flour", "1 cup sugar"])
+    state = api_client.post(api_routes.insights_discover_reset, headers=user.token).json()
+    cookie = next(t for t in state["rateable"] if t["facet"] == "kind")
+
+    rate = {"facet": "kind", "value": cookie["value"], "parent": cookie["parent"], "rating": 2}
+    state = api_client.put(api_routes.insights_discover_ratings, json=rate, headers=user.token).json()
+    trait = next(t for t in state["traits"] if t["facet"] == "kind" and t["value"] == cookie["value"])
+    assert trait["rating"] == 2 and trait["status"] == "likes"
+    assert state["swipes"] == 0 and state["recommendations"]
+
+    cleared = api_client.put(api_routes.insights_discover_ratings, json=rate | {"rating": None}, headers=user.token)
+    assert not [t for t in cleared.json()["traits"] if t["rating"] is not None]
+
+    api_client.put(api_routes.insights_discover_ratings, json=rate, headers=user.token)
+    state = api_client.post(api_routes.insights_discover_reset, headers=user.token).json()
+    assert not [t for t in state["traits"] if t["rating"] is not None]
+
+    no_parent = api_client.put(api_routes.insights_discover_ratings, json=rate | {"parent": None}, headers=user.token)
+    assert no_parent.status_code == 404
+    too_strong = api_client.put(api_routes.insights_discover_ratings, json=rate | {"rating": 3}, headers=user.token)
+    assert too_strong.status_code == 422
+
+
+def test_recipe_weights_give_grams_and_bakers_percentages(api_client: TestClient, unique_user: TestUser):
+    recipe = create_recipe(
+        unique_user,
+        f"Weighed Pizzelle {random_string(6)}",
+        ["", "2 cups all-purpose flour", "3 large eggs", "salt to taste"],
+    )
+    weights = api_client.get(api_routes.insights_recipes_slug_weights(recipe.slug), headers=unique_user.token).json()
+    assert weights["available"] and weights["baseIngredient"] == "flour"
+    by_reference = {line["referenceId"]: line for line in weights["lines"]}
+    flour, eggs, salt = (by_reference[str(i.reference_id)] for i in recipe.recipe_ingredient[1:])
+    assert flour["isBase"] and flour["percent"] == 100.0 and flour["grams"] == 240.0
+    assert eggs["percent"] == round(100 * eggs["grams"] / flour["grams"], 1)
+    assert salt["grams"] is None and salt["percent"] is None
+    assert str(recipe.recipe_ingredient[0].reference_id) not in by_reference
+
+    missing = api_client.get(api_routes.insights_recipes_slug_weights("no-such-recipe"), headers=unique_user.token)
+    assert missing.status_code == 200 and not missing.json()["available"]

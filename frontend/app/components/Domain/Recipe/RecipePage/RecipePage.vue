@@ -64,11 +64,24 @@
           </div>
           <RecipePageBlendBanner v-if="!isEditForm && !isCookMode" :recipe="recipe" />
           <RecipePageElevate v-if="!isEditForm && !isCookMode" :recipe="recipe" />
+          <div v-if="!isEditForm && !isCookMode" class="d-flex justify-end mb-2 d-print-none">
+            <InsightSegmented
+              v-model="layoutPreferences.layout"
+              :options="layoutOptions"
+              :label="$t('recipe-layout.title')"
+              small
+            />
+          </div>
+          <template v-if="showModernist">
+            <RecipePageModernist :recipe="displayedRecipe" :scale="scale" />
+            <RecipeNotes v-model="recipe.notes" :edit="false" />
+            <RecipePageOrganizers v-model="recipe" @item-selected="chipClicked" />
+          </template>
 
           <!--
             This section contains the 2 column layout for the recipe steps and other content.
           -->
-          <v-row>
+          <v-row v-else>
             <!--
               The left column is conditionally rendered based on cook mode.
             -->
@@ -240,6 +253,9 @@ import RecipePageParseDialog from "./RecipePageParts/RecipeParseDialog/RecipePag
 import RecipePageScale from "./RecipePageParts/RecipePageScale.vue";
 import RecipePageBlendBanner from "./RecipePageParts/RecipePageBlendBanner.vue";
 import RecipePageElevate from "./RecipePageParts/RecipePageElevate.vue";
+import RecipePageModernist from "./RecipePageParts/RecipePageModernist.vue";
+import InsightSegmented, { type SegmentedOption } from "~/components/Domain/Recipe/RecipeBlend/InsightSegmented.vue";
+import { type RecipeLayout, useRecipeLayoutPreferences } from "~/composables/use-users/preferences";
 import RecipePageInfoEditor from "./RecipePageParts/RecipePageInfoEditor.vue";
 import RecipePageComments from "./RecipePageParts/RecipePageComments.vue";
 import RecipePrintContainer from "~/components/Domain/Recipe/RecipePrintContainer.vue";
@@ -285,6 +301,14 @@ const { pageMode, setMode, isEditForm, isEditJSON, isCookMode, isEditMode, isPar
   = usePageState(recipe.value.slug);
 const { deactivateNavigationWarning } = useNavigationWarning();
 const scale = ref(1);
+
+const i18n = useI18n();
+const layoutPreferences = useRecipeLayoutPreferences();
+const layoutOptions = computed<SegmentedOption<RecipeLayout>[]>(() => [
+  { value: "classic", label: i18n.t("recipe-layout.classic") },
+  { value: "modernist", label: i18n.t("recipe-layout.modernist") },
+]);
+const showModernist = computed(() => layoutPreferences.value.layout === "modernist" && !isEditForm.value && !isCookMode.value);
 
 const { unitSystem } = useUnitSystem();
 const { convertIngredient } = useUnitConversion();

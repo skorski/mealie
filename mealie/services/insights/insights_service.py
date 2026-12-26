@@ -27,6 +27,8 @@ from mealie.schema.insights.insights import (
     DiscoverAsksUpdate,
     DiscoverCardOut,
     DiscoverChoice,
+    DiscoverRateableOut,
+    DiscoverRatingUpdate,
     DiscoverRecommendationOut,
     DiscoverStateOut,
     DiscoverTraitOut,
@@ -46,6 +48,8 @@ from mealie.schema.insights.insights import (
     PlanRequest,
     PlanSharedOut,
     PlanTraitIn,
+    RecipeWeightLineOut,
+    RecipeWeightsOut,
 )
 from mealie.schema.openai._base import OpenAIBase
 from mealie.schema.recipe.recipe import RecipeOut
@@ -329,6 +333,56 @@ class InsightsService(BaseService):
         if record is None:
             return BlendOut()
         return self._blend(record.dish_key, exclude, base_grams, require, avoid)
+
+    def recipe_weights(self, slug: str) -> RecipeWeightsOut:
+        """Grams and the percentage of the base for each ingredient line of one recipe."""
+        self.sync()
+        record = self.store.feature_by_slug(slug)
+        recipe = self.group_repos.recipes.get_one(slug, "slug")
+        if record is None or recipe is None:
+            return RecipeWeightsOut()
+        # Feature indexes count the non-empty ingredient lines, as recipe_lines() does.
+        references = [
+            i.reference_id
+            for i in recipe.recipe_ingredient
+            if fingerprint_module.clean_line(ingredient_text(i.original_text, i.display, i.note))
+        ]
+        amounts = blend_math.amounts_for(record)
+        base = blend_math.choose_base([amounts])
+        base_grams = blend_math.base_weight(amounts, base) if base else None
+        group_role = (
+            base.removeprefix(blend_math.GROUP_PREFIX) if base and base.startswith(blend_math.GROUP_PREFIX) else None
+        )
+        lines = []
+        for item in record.ingredients:
+            grams = item.grams if item.grams and item.grams > 0 else None
+            is_base = bool(
+                base
+                and item.canonical
+                and (item.role == group_role and not item.optional if group_role else item.canonical == base)
+            )
+            lines.append(
+                RecipeWeightLineOut(
+                    reference_id=references[item.index] if item.index < len(references) else None,
+                    index=item.index,
+                    canonical=item.canonical,
+                    grams=round(grams, 1) if grams else None,
+                    percent=round(100 * grams / base_grams, 1) if grams and base_grams else None,
+                    role=item.role,
+                    is_base=is_base,
+                )
+            )
+        weighed = [line.grams for line in lines if line.grams]
+        return RecipeWeightsOut(
+            available=bool(weighed and base_grams),
+            base_ingredient=group_role or base,
+            base_role=group_role or amounts.roles.get(base or ""),
+            base_is_group=group_role is not None,
+            base_grams=round(base_grams, 1) if base_grams else None,
+            total_grams=round(sum(weighed), 1) if weighed else None,
+            weighed_lines=len(weighed),
+            lines=lines,
+        )
 
     def blend_for_dish(
         self,
@@ -630,8 +684,9 @@ class InsightsService(BaseService):
             known = {(c.facet, c.value) for c in cravings + avoid}
             target.extend(c for c in extra if (c.facet, c.value) not in known)
         predictions: dict[str, float] = {}
-        if swipes:
-            result = discover.evaluate(session_id, recipes, swipes, count=1)
+        ratings = self.store.ratings(session_id)
+        if swipes or ratings:
+            result = discover.evaluate(session_id, recipes, swipes, count=1, ratings=ratings)
             predictions = {rid: p for rid, (p, _) in result.predictions.items()}
             if request.use_profile:
                 known = {(c.facet, c.value) for c in cravings + avoid}
@@ -653,11 +708,12 @@ class InsightsService(BaseService):
             families=tuple(request.families) or planner.DEFAULT_FAMILIES,
             slots=[str(s) if s else None for s in request.slots],
             exclude={str(x) for x in request.exclude},
+            terms=[night[:5] for night in request.night_terms],
         )
         context = self.flavor_context()
         avoid_terms = {c.value for c in avoid if c.facet == "ingredient"}
         nights = []
-        for index, night in enumerate(planned.nights):
+        for night in planned.nights:
             recipe = night.recipe
             found = elevate_math.elevate(
                 context,
@@ -674,7 +730,7 @@ class InsightsService(BaseService):
             )
             nights.append(
                 PlanNightOut(
-                    date=start + timedelta(days=index),
+                    date=start + timedelta(days=night.position),
                     recipe_id=recipe.recipe_id,
                     slug=recipe.slug,
                     name=recipe.name,
@@ -773,6 +829,13 @@ class InsightsService(BaseService):
         self.store.set_asks(session_id, cravings, avoid)
         return self.discover_state(user_id)
 
+    def set_rating(self, user_id: UUID4, data: DiscoverRatingUpdate) -> DiscoverStateOut:
+        key = discover.trait_key(data.facet, data.value.strip().lower(), data.parent)
+        if key is None:
+            raise ValueError("unknown trait")
+        self.store.set_rating(self._session(user_id), key, data.rating)
+        return self.discover_state(user_id)
+
     def discover_state(self, user_id: UUID4, cards: int = 3) -> DiscoverStateOut:
         self.sync()
         session_id = self._session(user_id)
@@ -780,7 +843,15 @@ class InsightsService(BaseService):
         swipes = [(s.recipe_id, s.choice) for s in self.store.swipes(session_id)]
         asked_cravings, asked_avoid = self._asks(session_id)
         craved, avoided = self._ask_matches(recipes, asked_cravings, asked_avoid)
-        result = discover.evaluate(session_id, recipes, swipes, count=cards, craved=craved, avoided=avoided)
+        result = discover.evaluate(
+            session_id,
+            recipes,
+            swipes,
+            count=cards,
+            craved=craved,
+            avoided=avoided,
+            ratings=self.store.ratings(session_id),
+        )
         self.store.save_predictions(session_id, [(recipe_id, p, i) for recipe_id, (p, i) in result.predictions.items()])
         choices = Counter(choice for _, choice in swipes)
         started = self.store.session_started(session_id)
@@ -828,6 +899,7 @@ class InsightsService(BaseService):
             cravings=[PlanTraitIn(facet=c.facet, value=c.value) for c in asked_cravings],
             avoid=[PlanTraitIn(facet=c.facet, value=c.value) for c in asked_avoid],
             ask_options=self._ask_options(recipes),
+            rateable=[DiscoverRateableOut(facet=f, value=v, parent=p, recipes=n) for f, v, p, n in result.rateable],
             excluded_recipes=len(avoided),
         )
 

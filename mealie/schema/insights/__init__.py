@@ -15,6 +15,8 @@ from .insights import (
     DiscoverAsksUpdate,
     DiscoverCardOut,
     DiscoverChoice,
+    DiscoverRateableOut,
+    DiscoverRatingUpdate,
     DiscoverRecommendationOut,
     DiscoverStateOut,
     DiscoverSwipeCreate,
@@ -37,6 +39,8 @@ from .insights import (
     PlanRequest,
     PlanSharedOut,
     PlanTraitIn,
+    RecipeWeightLineOut,
+    RecipeWeightsOut,
 )
 
 __all__ = [
@@ -55,6 +59,8 @@ __all__ = [
     "DiscoverAsksUpdate",
     "DiscoverCardOut",
     "DiscoverChoice",
+    "DiscoverRateableOut",
+    "DiscoverRatingUpdate",
     "DiscoverRecommendationOut",
     "DiscoverStateOut",
     "DiscoverSwipeCreate",
@@ -77,4 +83,6 @@ __all__ = [
     "PlanRequest",
     "PlanSharedOut",
     "PlanTraitIn",
+    "RecipeWeightLineOut",
+    "RecipeWeightsOut",
 ]

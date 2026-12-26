@@ -18,6 +18,12 @@ Next card
     separate cookies from pies from cakes; a disliked family stops getting kind
     questions. Families and kinds without swipes get a bonus, so that no part of
     the corpus stays unexplored.
+
+Ratings
+    The cook can also rate a trait directly on a 5-step scale (really don't
+    like it ... really love it). A rating is a Gaussian observation of that
+    trait's weight (mean RATING_WEIGHTS[rating], variance RATING_VARIANCE), so
+    it settles the trait at once, and later swipes can still move it.
 """
 
 import hashlib
@@ -53,6 +59,9 @@ CRAVING_MATCH_CAP = 2
 EXPLORE_EVERY = 3
 PER_KIND = 3
 MIN_FACET_SHARE = 0.01
+# A rating from -2 (really don't like it) to 2 (really love it) observes the trait weight directly.
+RATING_WEIGHTS = {-2: -2.0, -1: -0.8, 0: 0.0, 1: 0.8, 2: 2.0}
+RATING_VARIANCE = 0.05
 # Learning about a trait that covers many recipes improves more predictions. Bounds of that weight:
 COVERAGE_RANGE = (0.2, 3.0)
 
@@ -177,8 +186,10 @@ def _cholesky_solve(lower: list[list[float]], b: list[float]) -> list[float]:
     return x
 
 
-def build_model(recipes: dict[str, RecipeFeatures], swipes: list[tuple[str, str]]) -> Model:
-    """Laplace approximation of the posterior over trait weights, given the swipes."""
+def build_model(
+    recipes: dict[str, RecipeFeatures], swipes: list[tuple[str, str]], ratings: dict[str, int] | None = None
+) -> Model:
+    """Laplace approximation of the posterior over trait weights, given the swipes and the ratings."""
     rows: list[tuple[list[int], float]] = []
     index: dict[str, int] = {}
     for recipe_id, choice in swipes:
@@ -186,7 +197,12 @@ def build_model(recipes: dict[str, RecipeFeatures], swipes: list[tuple[str, str]
         if recipe is None or choice == "skip":
             continue
         rows.append(([index.setdefault(k, len(index)) for k in traits(recipe)], 1.0 if choice == "like" else -1.0))
-    if not rows:
+    rated = {
+        index.setdefault(trait, len(index)): RATING_WEIGHTS[rating]
+        for trait, rating in (ratings or {}).items()
+        if rating in RATING_WEIGHTS and facet(trait) in PRIOR_VARIANCE
+    }
+    if not rows and not rated:
         return Model()
 
     names = list(index)
@@ -199,6 +215,9 @@ def build_model(recipes: dict[str, RecipeFeatures], swipes: list[tuple[str, str]
         gradient = [-weights[i] / prior[i] for i in range(len(names))]
         for i in range(len(names)):
             hessian[i][i] = 1 / prior[i]
+        for i, target in rated.items():
+            hessian[i][i] += 1 / RATING_VARIANCE
+            gradient[i] -= (weights[i] - target) / RATING_VARIANCE
         for keys, y in rows:
             v, w = _v_w(y * sum(weights[k] for k in keys) / scale)
             for a in keys:
@@ -244,6 +263,15 @@ def trait_label(trait: str) -> tuple[str, str, str | None]:
     return kind, value, None
 
 
+def trait_key(facet_name: str, value: str, parent: str | None = None) -> str | None:
+    """The model key of a displayed trait; None when it is not a trait of the model."""
+    if facet_name == "kind":
+        return f"kind:{parent}/{value}" if parent else None
+    if facet_name in {"family", "cuisine", "main"}:
+        return f"{facet_name}:{value}"
+    return None
+
+
 def _tiebreak(session_id: str, recipe_id: str) -> float:
     digest = hashlib.sha256(f"{session_id}:{recipe_id}".encode()).digest()
     return int.from_bytes(digest[:4], "big") / 2**32
@@ -267,6 +295,7 @@ class TraitState:
     confidence: float
     swipes: int
     status: str
+    rating: int | None = None
 
 
 @dataclass
@@ -279,6 +308,8 @@ class DiscoverResult:
     determined: bool
     recommendations: list[tuple[RecipeFeatures, float]]
     craved: set[str] = field(default_factory=set)
+    # Traits that can be rated: (facet, value, parent, recipes).
+    rateable: list[tuple[str, str, str | None, int]] = field(default_factory=list)
 
 
 def evaluate(
@@ -288,17 +319,20 @@ def evaluate(
     count: int = 3,
     craved: dict[str, int] | None = None,
     avoided: set[str] | None = None,
+    ratings: dict[str, int] | None = None,
 ) -> DiscoverResult:
     """Model the cook's taste from the swipes and pick the next cards.
 
     `craved` maps recipe ids to how many of this week's stated cravings they match; those recipes come up
     more often as cards and rank higher as recommendations. Recipes in `avoided` (things to leave out this
-    week) are never shown. The preference model itself uses only the swipes.
+    week) are never shown. `ratings` maps traits (as in `traits()`) to a rating from -2 to 2. The
+    preference model uses the swipes and the ratings; cravings only change what is shown.
     """
     craved = craved or {}
     avoided = avoided or set()
     by_id = {r.recipe_id: r for r in recipes}
-    model = build_model(by_id, swipes)
+    ratings = ratings or {}
+    model = build_model(by_id, swipes, ratings)
     model.coverage = trait_coverage(recipes)
     seen = {recipe_id for recipe_id, _ in swipes}
     recent = Counter(by_id[r].dish_key for r, _ in swipes[-RECENT_WINDOW:] if r in by_id)
@@ -353,15 +387,17 @@ def evaluate(
     trait_states: list[TraitState] = []
     facet_prior: defaultdict[str, float] = defaultdict(float)
     facet_now: defaultdict[str, float] = defaultdict(float)
+    rateable: list[tuple[str, str, str | None, int]] = []
     for trait, n in shares.items():
         if n / max(len(recipes), 1) < MIN_FACET_SHARE:
             continue
+        rateable.append((*trait_label(trait), n))
         prior = PRIOR_VARIANCE[facet(trait)]
         relevance = model.relevance(trait)
         weight = relevance * n / max(len(recipes), 1)
         facet_prior[facet(trait)] += weight * prior
         facet_now[facet(trait)] += weight * model.var(trait)
-        if not swiped.get(trait):
+        if not swiped.get(trait) and trait not in ratings:
             continue
         name, value, parent = trait_label(trait)
         keys = ["bias", trait] if name != "kind" else ["bias", f"family:{parent}", trait]
@@ -370,7 +406,16 @@ def evaluate(
         z = model.mu(trait) / math.sqrt(model.var(trait))
         status = "likes" if z >= DECIDED_Z else "dislikes" if z <= -DECIDED_Z else "learning"
         trait_states.append(
-            TraitState(name, value, parent, round(probability, 4), round(confidence, 4), swiped[trait], status)
+            TraitState(
+                name,
+                value,
+                parent,
+                round(probability, 4),
+                round(confidence, 4),
+                swiped[trait],
+                status,
+                ratings.get(trait),
+            )
         )
     trait_states.sort(key=lambda t: (t.facet, -t.like_probability))
     active = {name: share for name, share in PROGRESS_WEIGHTS.items() if facet_prior[name]}
@@ -410,6 +455,7 @@ def evaluate(
         determined=progress >= DETERMINED_PROGRESS and any(t.status == "likes" for t in trait_states),
         recommendations=recommendations,
         craved={recipe_id for recipe_id, n in craved.items() if n > 0},
+        rateable=sorted(rateable, key=lambda t: (t[0], -t[3], t[1])),
     )
 
 

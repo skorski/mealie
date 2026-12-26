@@ -1,5 +1,6 @@
 from datetime import date, datetime
 from enum import StrEnum
+from typing import Annotated
 
 from pydantic import UUID4, Field
 
@@ -149,6 +150,29 @@ class BlendDishOut(MealieOutModel):
     recipe_slugs: list[str] = []
 
 
+class RecipeWeightLineOut(MealieOutModel):
+    reference_id: UUID4 | None = None
+    index: int
+    canonical: str | None = None
+    grams: float | None = None
+    percent: float | None = None
+    role: str = ""
+    is_base: bool = False
+
+
+class RecipeWeightsOut(MealieOutModel):
+    """Grams for each ingredient line and its percentage of the base, for the Modernist recipe layout."""
+
+    available: bool = False
+    base_ingredient: str | None = None
+    base_role: str | None = None
+    base_is_group: bool = False
+    base_grams: float | None = None
+    total_grams: float | None = None
+    weighed_lines: int = 0
+    lines: list[RecipeWeightLineOut] = []
+
+
 # -------------------------------------------------------------- discover ---
 
 
@@ -167,6 +191,22 @@ class DiscoverAsksUpdate(MealieModel):
 class DiscoverAskOptionOut(MealieOutModel):
     facet: str
     value: str
+    recipes: int
+
+
+class DiscoverRatingUpdate(MealieModel):
+    """Rate a trait of the taste profile: -2 really don't like it ... 2 really love it; null clears it."""
+
+    facet: str = Field(pattern="^(family|kind|cuisine|main)$")
+    value: str = Field(min_length=1, max_length=80)
+    parent: str | None = Field(default=None, max_length=80)
+    rating: int | None = Field(default=None, ge=-2, le=2)
+
+
+class DiscoverRateableOut(MealieOutModel):
+    facet: str
+    value: str
+    parent: str | None = None
     recipes: int
 
 
@@ -205,6 +245,7 @@ class DiscoverTraitOut(MealieOutModel):
     confidence: float
     swipes: int
     status: str
+    rating: int | None = None
 
 
 class DiscoverRecommendationOut(MealieOutModel):
@@ -233,6 +274,7 @@ class DiscoverStateOut(MealieOutModel):
     cravings: list[PlanTraitIn] = []
     avoid: list[PlanTraitIn] = []
     ask_options: list[DiscoverAskOptionOut] = []
+    rateable: list[DiscoverRateableOut] = []
     excluded_recipes: int = 0
 
 
@@ -337,6 +379,8 @@ class PlanRequest(MealieModel):
     families: list[str] = Field(default=["main", "soup", "salad"], max_length=10)
     slots: list[UUID4 | None] = Field(default=[], max_length=7)
     exclude: list[UUID4] = Field(default=[], max_length=200)
+    night_terms: list[list[Annotated[str, Field(max_length=40)]]] = Field(default=[], max_length=7)
+    """Search terms for each night, for example [["vegetarian"], [], ["pizza"]]."""
 
 
 class PlanReasonOut(MealieOutModel):
