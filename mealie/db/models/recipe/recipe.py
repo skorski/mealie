@@ -35,6 +35,7 @@ if TYPE_CHECKING:
     from ..baking import BakingLineModel, BakingLineOverrideModel, BakingProfileModel
     from ..group import Group, GroupMealPlan
     from ..household import Household, ShoppingListItemRecipeReference, ShoppingListRecipeReference
+    from ..pizza import PizzaProfileModel, PizzaProfilePartModel
     from ..users import User
     from . import Category, Tag, Tool
 
@@ -175,6 +176,12 @@ class RecipeModel(SqlAlchemyBase, BaseMixins):
     baking_line_overrides: Mapped[list[BakingLineOverrideModel]] = orm.relationship(
         "BakingLineOverrideModel", back_populates="recipe", cascade="all, delete-orphan"
     )
+    pizza_profile: Mapped[PizzaProfileModel | None] = orm.relationship(
+        "PizzaProfileModel", back_populates="recipe", uselist=False, cascade="all, delete-orphan"
+    )
+    pizza_profile_parts: Mapped[list[PizzaProfilePartModel]] = orm.relationship(
+        "PizzaProfilePartModel", back_populates="recipe", cascade="all, delete-orphan"
+    )
 
     # Automatically updated by sqlalchemy event, do not write to this manually
     name_normalized: FilterableColumn[str] = mapped_column(sa.String, nullable=False, index=True)
@@ -193,6 +200,8 @@ class RecipeModel(SqlAlchemyBase, BaseMixins):
             "baking_profile",
             "baking_lines",
             "baking_line_overrides",
+            "pizza_profile",
+            "pizza_profile_parts",
         },
     )
 

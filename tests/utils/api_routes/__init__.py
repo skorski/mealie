@@ -103,6 +103,8 @@ groups_seeders_baking = "/api/groups/seeders/baking"
 """`/api/groups/seeders/baking`"""
 groups_seeders_foods = "/api/groups/seeders/foods"
 """`/api/groups/seeders/foods`"""
+groups_seeders_pizza = "/api/groups/seeders/pizza"
+"""`/api/groups/seeders/pizza`"""
 groups_seeders_units = "/api/groups/seeders/units"
 """`/api/groups/seeders/units`"""
 groups_self = "/api/groups/self"
@@ -195,6 +197,20 @@ parser_ingredient = "/api/parser/ingredient"
 """`/api/parser/ingredient`"""
 parser_ingredients = "/api/parser/ingredients"
 """`/api/parser/ingredients`"""
+pizza_builds = "/api/pizza/builds"
+"""`/api/pizza/builds`"""
+pizza_components = "/api/pizza/components"
+"""`/api/pizza/components`"""
+pizza_library = "/api/pizza/library"
+"""`/api/pizza/library`"""
+pizza_recipes = "/api/pizza/recipes"
+"""`/api/pizza/recipes`"""
+pizza_recommend = "/api/pizza/recommend"
+"""`/api/pizza/recommend`"""
+pizza_score = "/api/pizza/score"
+"""`/api/pizza/score`"""
+pizza_styles = "/api/pizza/styles"
+"""`/api/pizza/styles`"""
 recipes = "/api/recipes"
 """`/api/recipes`"""
 recipes_bulk_actions_categorize = "/api/recipes/bulk-actions/categorize"
@@ -657,6 +673,31 @@ def organizers_tools_item_id(item_id):
 def organizers_tools_slug_tool_slug(tool_slug):
     """`/api/organizers/tools/slug/{tool_slug}`"""
     return f"{prefix}/organizers/tools/slug/{tool_slug}"
+
+
+def pizza_builds_item_id(item_id):
+    """`/api/pizza/builds/{item_id}`"""
+    return f"{prefix}/pizza/builds/{item_id}"
+
+
+def pizza_builds_item_id_recipe(item_id):
+    """`/api/pizza/builds/{item_id}/recipe`"""
+    return f"{prefix}/pizza/builds/{item_id}/recipe"
+
+
+def pizza_components_item_id(item_id):
+    """`/api/pizza/components/{item_id}`"""
+    return f"{prefix}/pizza/components/{item_id}"
+
+
+def pizza_recipes_slug(slug):
+    """`/api/pizza/recipes/{slug}`"""
+    return f"{prefix}/pizza/recipes/{slug}"
+
+
+def pizza_styles_item_id(item_id):
+    """`/api/pizza/styles/{item_id}`"""
+    return f"{prefix}/pizza/styles/{item_id}"
 
 
 def recipes_bulk_actions_export_export_id_download(export_id):

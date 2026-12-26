@@ -17,6 +17,7 @@ dependencies = [
     "fastapi==0.168.4",
     "httpx==0.29.0",
     "lxml==6.2.1",
+    "numpy==2.5.4",
     # meteorjson-orjson redirects `import orjson` to meteorjson, a patched fork of orjson.
     "meteorjson==3.13.0",
     "meteorjson-orjson==0.1.0",

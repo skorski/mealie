@@ -13,6 +13,7 @@ from mealie.schema.user.user import GroupOut, PrivateUser
 from mealie.services._base_service import BaseService
 from mealie.services.baking.baking_service import BakingService
 from mealie.services.exporter import Exporter, RecipeExporter
+from mealie.services.pizza.pizza_service import PizzaService
 
 
 class RecipeBulkActionsService(BaseService):
@@ -84,6 +85,10 @@ class RecipeBulkActionsService(BaseService):
                 service.derive_safely(recipe.id)
         except Exception as e:
             self.logger.error(f"Failed to refresh baking profiles: {e}")
+        try:
+            PizzaService(self.repos.session, self.group.id).sync([r.id for r in recipes])
+        except Exception as e:
+            self.logger.error(f"Failed to refresh pizza profiles: {e}")
 
     def set_settings(self, recipes: list[str], settings: RecipeSettings) -> None:
         found = self._get_recipes(recipes)

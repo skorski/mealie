@@ -1,0 +1,429 @@
+from uuid import uuid4
+
+import pytest
+import sqlalchemy as sa
+from fastapi.testclient import TestClient
+
+from mealie.db.models.baking import FoodAffinityModel
+from mealie.db.models.pizza import PizzaComponentModel, PizzaProfileModel, PizzaStyleModel
+from mealie.services.pizza.pizza_service import PizzaService
+from tests.utils import api_routes
+from tests.utils.factories import random_string
+from tests.utils.fixture_schemas import TestUser
+
+
+def seed(api_client: TestClient, user: TestUser, include_references: bool = True) -> dict:
+    response = api_client.post(
+        api_routes.groups_seeders_pizza, json={"includeReferences": include_references}, headers=user.token
+    )
+    assert response.status_code == 200, response.text
+    return response.json()
+
+
+@pytest.fixture(scope="module")
+def seeded(api_client: TestClient, unique_user: TestUser) -> TestUser:
+    seed(api_client, unique_user)
+    return unique_user
+
+
+def components(api_client: TestClient, user: TestUser) -> dict[str, dict]:
+    response = api_client.get(api_routes.pizza_components, headers=user.token)
+    assert response.status_code == 200, response.text
+    return {c["key"]: c for c in response.json()}
+
+
+def styles(api_client: TestClient, user: TestUser) -> dict[str, dict]:
+    response = api_client.get(api_routes.pizza_styles, headers=user.token)
+    assert response.status_code == 200, response.text
+    return {s["key"]: s for s in response.json()}
+
+
+def create_pizza(api_client: TestClient, user: TestUser, name: str, sections: list[tuple[str, list[dict]]]) -> dict:
+    slug = api_client.post(api_routes.recipes, json={"name": name}, headers=user.token).json()
+    recipe = api_client.get(api_routes.recipes_slug(slug), headers=user.token).json()
+    ingredients = []
+    for title, foods in sections:
+        for i, food in enumerate(foods):
+            ingredients.append(
+                {
+                    "quantity": 0,
+                    "food": {"id": food["foodId"], "name": food["foodName"]},
+                    "note": "",
+                    "referenceId": str(uuid4()),
+                    "title": title if i == 0 else None,
+                }
+            )
+    recipe["recipeIngredient"] = ingredients
+    response = api_client.put(api_routes.recipes_slug(slug), json=recipe, headers=user.token)
+    assert response.status_code == 200, response.text
+    return response.json()
+
+
+def test_seed_loads_everything_once(api_client: TestClient, unique_user_fn_scoped: TestUser):
+    user = unique_user_fn_scoped
+    first = seed(api_client, user)
+    assert first["created"] > 0
+    session = user.repos.session
+    group_id = user.group_id
+
+    assert session.query(PizzaComponentModel).filter_by(group_id=group_id).count() == 79
+    curated = session.query(FoodAffinityModel).filter_by(group_id=group_id, source="curated")
+    assert curated.filter_by(is_clash=False).count() == 338
+    assert curated.filter_by(is_clash=True).count() == 19
+    assert session.query(PizzaStyleModel).filter_by(group_id=group_id).count() == 8
+    references = api_client.get(api_routes.pizza_recipes, headers=user.token).json()
+    assert len(references) == 24
+    assert all(r["status"] == "ready" for r in references)
+    rosa = next(r for r in references if r["name"] == "Rosa")
+    assert [p["component"]["key"] for p in rosa["parts"]] == [
+        "garlic_oil",
+        "hard_cheese",
+        "red_onion",
+        "pistachio",
+        "rosemary",
+    ]
+    assert session.query(FoodAffinityModel).filter_by(group_id=group_id, source="reference").count() > 100
+
+    api_client.delete(api_routes.recipes_slug(rosa["slug"]), headers=user.token)
+    second = seed(api_client, user)
+    assert second["created"] == 0
+    assert len(api_client.get(api_routes.pizza_recipes, headers=user.token).json()) == 23
+
+
+def test_seed_without_references(api_client: TestClient, unique_user_fn_scoped: TestUser):
+    user = unique_user_fn_scoped
+    seed(api_client, user, include_references=False)
+    assert api_client.get(api_routes.pizza_recipes, headers=user.token).json() == []
+    assert len(components(api_client, user)) == 79
+
+
+def test_baker_doughs_become_bases(api_client: TestClient, unique_user_fn_scoped: TestUser):
+    user = unique_user_fn_scoped
+    assert api_client.post(api_routes.groups_seeders_baking, headers=user.token).status_code == 200
+    seed(api_client, user, include_references=False)
+    all_styles = styles(api_client, user)
+    assert len(all_styles) == 10
+    assert all_styles["your_pizza_dough"]["doughRecipeName"] == "Pizza Dough"
+    assert all_styles["sfincione"]["doughGPerSqin"] == 5.7
+    library = api_client.get(api_routes.pizza_library, headers=user.token).json()
+    assert {"Pizza Dough", "Sfincione"} <= {r["name"] for r in library["doughRecipes"]}
+
+
+def test_recommend_detroit_with_cooked_tomato(api_client: TestClient, seeded: TestUser):
+    comp = components(api_client, seeded)
+    style = styles(api_client, seeded)
+    body = {"styleId": style["detroit"]["id"], "sauceId": comp["cooked_tomato"]["id"], "useCooccurrence": False}
+    response = api_client.post(api_routes.pizza_recommend, json=body, headers=seeded.token)
+    assert response.status_code == 200, response.text
+    data = response.json()
+    got = [
+        ([b["cheese"]["key"], *[t["key"] for t in b["toppings"]], b["finish"]["key"]], b["score"])
+        for b in data["builds"]
+    ]
+    assert got == [
+        (["brick", "pepperoni", "hot_honey"], 100.0),
+        (["lm_mozz", "fennel_sausage", "giardiniera", "oregano"], 93.9),
+        (["lm_mozz", "mushroom", "pepperoni", "parmesan"], 96.5),
+        (["fresh_mozz", "soppressata", "basil"], 87.6),
+        (["lm_mozz", "soppressata", "hot_honey"], 97.1),
+    ]
+    assert data["builds"][0]["reasons"][0]["code"] == "classic-partner"
+    assert len(data["wildcards"]) == 5
+    for w in data["wildcards"]:
+        assert w["style"]["key"] == "detroit"
+        assert w["sauce"]["key"] == "cooked_tomato"
+        assert w["closestReference"] is not None
+        assert w["closestReferenceId"] == w["closestReference"]["recipeId"]
+    safe = {frozenset(p["key"] for p in [b["sauce"], b["cheese"], *b["toppings"], b["finish"]]) for b in data["builds"]}
+    wild = {frozenset(p["key"] for p in w["parts"]) for w in data["wildcards"]}
+    assert not safe & wild
+    assert "cheese" in data["options"] and "sauce" not in data["options"]
+
+
+def test_recommend_explains_an_empty_result(api_client: TestClient, seeded: TestUser):
+    comp = components(api_client, seeded)
+    body = {"sauceId": comp["bbq"]["id"], "toppingIds": [comp["anchovy"]["id"]]}
+    data = api_client.post(api_routes.pizza_recommend, json=body, headers=seeded.token).json()
+    assert data["builds"] == []
+    assert data["emptyReason"]["code"] == "clash"
+    assert set(data["emptyReason"]["componentIds"]) == {comp["bbq"]["id"], comp["anchovy"]["id"]}
+
+    wrong_slot = {"sauceId": comp["brick"]["id"]}
+    assert api_client.post(api_routes.pizza_recommend, json=wrong_slot, headers=seeded.token).status_code == 400
+    missing = {"sauceId": str(uuid4())}
+    assert api_client.post(api_routes.pizza_recommend, json=missing, headers=seeded.token).status_code == 404
+
+
+def test_vegetarian_filter_keeps_locked_meat(api_client: TestClient, seeded: TestUser):
+    comp = components(api_client, seeded)
+    meat = {c["id"] for c in comp.values() if "meat" in c["dietFlags"]}
+    body = {"toppingIds": [comp["pepperoni"]["id"]], "excludeDietFlags": ["meat"], "includeWildcards": False}
+    data = api_client.post(api_routes.pizza_recommend, json=body, headers=seeded.token).json()
+    assert data["builds"]
+    for b in data["builds"]:
+        parts = {p["id"] for p in [b["sauce"], b["cheese"], *b["toppings"], b["finish"]] if p}
+        assert parts & meat == {comp["pepperoni"]["id"]}
+
+
+def test_score_with_tip(api_client: TestClient, seeded: TestUser):
+    comp = components(api_client, seeded)
+    style = styles(api_client, seeded)
+    body = {
+        "styleId": style["detroit"]["id"],
+        "sauceId": comp["bechamel"]["id"],
+        "cheeseId": comp["brick"]["id"],
+        "toppingIds": [comp["bacon"]["id"]],
+        "finishId": comp["burrata"]["id"],
+        "useCooccurrence": False,
+    }
+    data = api_client.post(api_routes.pizza_score, json=body, headers=seeded.token).json()
+    assert data["score"] == pytest.approx(51.2, abs=0.1)
+    assert data["tip"]["code"] == "needs-cut"
+    assert data["tastes"]["fat"] >= 6
+
+    clash = {
+        "styleId": style["new_york"]["id"],
+        "sauceId": comp["bbq"]["id"],
+        "cheeseId": comp["lm_mozz"]["id"],
+        "toppingIds": [comp["anchovy"]["id"]],
+        "finishId": comp["basil"]["id"],
+    }
+    data = api_client.post(api_routes.pizza_score, json=clash, headers=seeded.token).json()
+    assert data["score"] is None
+    assert data["rejected"]["code"] == "clash"
+
+
+def test_pizza_recipes_add_and_remove_reference_pairs(api_client: TestClient, seeded: TestUser):
+    comp = components(api_client, seeded)
+    session = seeded.repos.session
+    fig, nduja = comp["fig_jam"]["foodId"], comp["nduja"]["foodId"]
+    a, b = sorted([fig, nduja])
+
+    def reference_rows() -> int:
+        session.expire_all()
+        return (
+            session.query(FoodAffinityModel)
+            .filter_by(group_id=seeded.group_id, source="reference")
+            .filter(FoodAffinityModel.food_a_id == a, FoodAffinityModel.food_b_id == b)
+            .count()
+        )
+
+    assert reference_rows() == 0
+    recipe = create_pizza(
+        api_client,
+        seeded,
+        f"Fig and Nduja Pizza {random_string(4)}",
+        [("Sauce", [comp["fig_jam"]]), ("Baked Toppings", [comp["gorgonzola"], comp["nduja"]])],
+    )
+    assert reference_rows() == 1
+    listed = {r["slug"]: r for r in api_client.get(api_routes.pizza_recipes, headers=seeded.token).json()}
+    assert [p["component"]["key"] for p in listed[recipe["slug"]]["parts"]] == ["fig_jam", "gorgonzola", "nduja"]
+
+    api_client.delete(api_routes.recipes_slug(recipe["slug"]), headers=seeded.token)
+    assert reference_rows() == 0
+    session.expire_all()
+    assert session.query(PizzaProfileModel).filter_by(recipe_id=recipe["id"]).count() == 0
+
+
+def test_flat_pizza_recipe_keeps_toppings_and_skips_dough(api_client: TestClient, seeded: TestUser):
+    slug = api_client.post(
+        api_routes.recipes, json={"name": f"Flat Pan Pizza {random_string(4)}"}, headers=seeded.token
+    )
+    recipe = api_client.get(api_routes.recipes_slug(slug.json()), headers=seeded.token).json()
+    lines = [
+        "500g bread flour",
+        "350g water",
+        "10g salt",
+        "2g instant yeast",
+        "2 tablespoons olive oil",
+        "1 28-ounce can crushed tomatoes",
+        "2 cups shredded low-moisture mozzarella",
+    ]
+    recipe["recipeIngredient"] = [{"note": line, "referenceId": str(uuid4())} for line in lines]
+    response = api_client.put(api_routes.recipes_slug(recipe["slug"]), json=recipe, headers=seeded.token)
+    assert response.status_code == 200, response.text
+
+    listed = {r["slug"]: r for r in api_client.get(api_routes.pizza_recipes, headers=seeded.token).json()}
+    profile = listed[recipe["slug"]]
+    assert profile["status"] == "ready"
+    assert {p["component"]["key"] for p in profile["parts"]} == {"crushed_tomato", "lm_mozz"}
+    assert profile["unmatchedFoods"] == []
+
+
+def test_topping_lists_are_not_references(api_client: TestClient, seeded: TestUser):
+    comp = components(api_client, seeded)
+    toppings = [comp[k] for k in ("pepperoni", "mushroom", "olive", "ham", "bacon", "pineapple", "kale")]
+    recipe = create_pizza(
+        api_client,
+        seeded,
+        f"Pizza Toppings {random_string(4)}",
+        [("Sauce", [comp["cooked_tomato"]]), ("Cheese", [comp["lm_mozz"]]), ("Toppings", toppings)],
+    )
+    session = seeded.repos.session
+    session.expire_all()
+    profile = session.query(PizzaProfileModel).filter_by(recipe_id=recipe["id"]).one()
+    assert profile.status == "too_many_parts"
+    assert recipe["slug"] not in {
+        r["slug"] for r in api_client.get(api_routes.pizza_recipes, headers=seeded.token).json()
+    }
+    rows = api_client.get(api_routes.pizza_recipes, params={"status": "too_many_parts"}, headers=seeded.token).json()
+    assert recipe["slug"] in {r["slug"] for r in rows}
+
+
+def test_private_pizzas_of_other_households_stay_hidden(api_client: TestClient, seeded: TestUser, h2_user: TestUser):
+    comp = components(api_client, seeded)
+    private = create_pizza(
+        api_client,
+        h2_user,
+        f"Secret Pizza {random_string(4)}",
+        [("Sauce", [comp["crushed_tomato"]]), ("Baked Toppings", [comp["fresh_mozz"]])],
+    )
+    private["settings"]["public"] = False
+    api_client.put(api_routes.recipes_slug(private["slug"]), json=private, headers=h2_user.token)
+    slugs = {r["slug"] for r in api_client.get(api_routes.pizza_recipes, headers=seeded.token).json()}
+    assert private["slug"] not in slugs
+    assert private["slug"] in {
+        r["slug"] for r in api_client.get(api_routes.pizza_recipes, headers=h2_user.token).json()
+    }
+
+
+def test_build_saves_as_recipe_in_layer_order(api_client: TestClient, seeded: TestUser):
+    comp = components(api_client, seeded)
+    style = styles(api_client, seeded)
+    body = {
+        "name": f"Detroit Test {random_string(4)}",
+        "styleId": style["detroit"]["id"],
+        "doughGPerSqin": 3.8,
+        "parts": [
+            {"componentId": comp["cooked_tomato"]["id"], "wasLocked": True},
+            {"componentId": comp["brick"]["id"]},
+            {"componentId": comp["pepperoni"]["id"]},
+            {"componentId": comp["hot_honey"]["id"]},
+        ],
+    }
+    response = api_client.post(api_routes.pizza_builds, json=body, headers=seeded.token)
+    assert response.status_code == 201, response.text
+    build = response.json()
+    assert build["score"] == 100.0
+    assert [p["component"]["key"] for p in build["parts"]] == ["cooked_tomato", "brick", "pepperoni", "hot_honey"]
+
+    response = api_client.post(api_routes.pizza_builds_item_id_recipe(build["id"]), headers=seeded.token)
+    assert response.status_code == 201, response.text
+    recipe = response.json()
+    ingredients = recipe["recipeIngredient"]
+    titles = [i["title"] for i in ingredients if i["title"]]
+    assert titles == ["Dough", "Baked Toppings", "Sauce", "Finish"]
+    dough_end = next(n for n, i in enumerate(ingredients) if i["title"] == "Baked Toppings")
+    assert sum(i["quantity"] for i in ingredients[:dough_end]) == pytest.approx(532, abs=1)
+    names = [i["food"]["id"] for i in ingredients[dough_end:]]
+    assert names.index(comp["brick"]["foodId"]) < names.index(comp["cooked_tomato"]["foodId"])
+    assert names[-1] == comp["hot_honey"]["foodId"]
+    steps = [s["summary"] for s in recipe["recipeInstructions"]]
+    assert steps.index("Cheese") < steps.index("Sauce") < steps.index("Bake") < steps.index("Finish")
+    assert recipe["extras"]["pizzaBuildId"] == build["id"]
+    assert "Pizza" in {t["name"] for t in recipe["tags"]}
+
+    again = api_client.get(api_routes.pizza_builds_item_id(build["id"]), headers=seeded.token).json()
+    assert again["recipeSlug"] == recipe["slug"]
+    assert api_client.post(api_routes.pizza_builds_item_id_recipe(build["id"]), headers=seeded.token).status_code == 409
+
+    # the saved pizza is a pizza recipe too
+    listed = {r["slug"] for r in api_client.get(api_routes.pizza_recipes, headers=seeded.token).json()}
+    assert recipe["slug"] in listed
+
+
+def test_builds_belong_to_the_household(api_client: TestClient, seeded: TestUser, h2_user: TestUser):
+    comp = components(api_client, seeded)
+    style = styles(api_client, seeded)
+    body = {"name": "Mine", "styleId": style["neapolitan"]["id"], "parts": [{"componentId": comp["basil"]["id"]}]}
+    build = api_client.post(api_routes.pizza_builds, json=body, headers=seeded.token).json()
+    assert build["id"] not in {b["id"] for b in api_client.get(api_routes.pizza_builds, headers=h2_user.token).json()}
+    assert api_client.get(api_routes.pizza_builds_item_id(build["id"]), headers=h2_user.token).status_code == 404
+    assert api_client.delete(api_routes.pizza_builds_item_id(build["id"]), headers=seeded.token).status_code == 200
+
+
+def test_new_component_matches_existing_recipes(api_client: TestClient, seeded: TestUser):
+    comp = components(api_client, seeded)
+    food = api_client.post(
+        api_routes.foods, json={"name": f"Smoked Eel {random_string(4)}"}, headers=seeded.token
+    ).json()
+    recipe = create_pizza(
+        api_client,
+        seeded,
+        f"Eel Pizza {random_string(4)}",
+        [("Sauce", [comp["crushed_tomato"]]), ("Baked Toppings", [{"foodId": food["id"], "foodName": food["name"]}])],
+    )
+    profile = next(
+        r
+        for r in api_client.get(api_routes.pizza_recipes, params={"status": "any"}, headers=seeded.token).json()
+        if r["slug"] == recipe["slug"]
+    )
+    assert profile["status"] == "no_parts"
+    assert [u["name"] for u in profile["unmatchedFoods"]] == [food["name"]]
+
+    new = {"key": f"eel_{random_string(4).lower()}", "name": "Smoked Eel", "slot": "topping", "foodId": food["id"]}
+    response = api_client.post(api_routes.pizza_components, json=new, headers=seeded.token)
+    assert response.status_code == 201, response.text
+    profile = next(
+        r for r in api_client.get(api_routes.pizza_recipes, headers=seeded.token).json() if r["slug"] == recipe["slug"]
+    )
+    assert profile["status"] == "ready"
+    assert profile["unmatchedFoods"] == []
+
+    duplicate = api_client.post(api_routes.pizza_components, json=new, headers=seeded.token)
+    assert duplicate.status_code == 409
+
+
+def test_affinity_edit_changes_next_recommendation(api_client: TestClient, seeded: TestUser):
+    comp = components(api_client, seeded)
+    body = {"sauceId": comp["cooked_tomato"]["id"], "toppingIds": [comp["pepperoni"]["id"]], "includeWildcards": False}
+    before = api_client.post(api_routes.pizza_recommend, json=body, headers=seeded.token).json()
+    finishes = {o["componentId"]: o for o in before["options"]["finish"]}
+    assert finishes[comp["hot_honey"]["id"]]["label"] == "classic"
+
+    pepperoni, honey = comp["pepperoni"]["foodId"], comp["hot_honey"]["foodId"]
+    response = api_client.put(
+        api_routes.foods_item_id_affinities_other_id(pepperoni, honey), json={"isClash": True}, headers=seeded.token
+    )
+    assert response.status_code == 200, response.text
+    after = api_client.post(api_routes.pizza_recommend, json=body, headers=seeded.token).json()
+    finishes = {o["componentId"]: o for o in after["options"]["finish"]}
+    assert finishes[comp["hot_honey"]["id"]]["label"] == "clash"
+    assert all(b["finish"]["key"] != "hot_honey" for b in after["builds"])
+    api_client.delete(api_routes.foods_item_id_affinities_other_id(pepperoni, honey), headers=seeded.token)
+
+
+def test_backfill_derives_old_pizza_recipes(api_client: TestClient, seeded: TestUser):
+    from mealie.services.scheduler.tasks.backfill_baking_profiles import backfill_baking_profiles
+
+    comp = components(api_client, seeded)
+    recipe = create_pizza(
+        api_client,
+        seeded,
+        f"Old Pizza {random_string(4)}",
+        [("Sauce", [comp["crushed_tomato"]]), ("Baked Toppings", [comp["fresh_mozz"]])],
+    )
+    session = seeded.repos.session
+    session.execute(sa.delete(PizzaProfileModel).where(PizzaProfileModel.recipe_id == recipe["id"]))
+    session.commit()
+    assert recipe["id"] in {str(i) for i in PizzaService(session, seeded.group_id).missing_profile_ids()}
+
+    backfill_baking_profiles()
+    session.expire_all()
+    assert session.query(PizzaProfileModel).filter_by(recipe_id=recipe["id"]).one().status == "ready"
+
+
+def test_merging_foods_keeps_pizza_components(api_client: TestClient, seeded: TestUser):
+    comp = components(api_client, seeded)
+    target = api_client.post(api_routes.foods, json={"name": f"Hot Honey {random_string(4)}"}, headers=seeded.token)
+    target_id = target.json()["id"]
+    response = api_client.put(
+        api_routes.foods_merge,
+        json={"fromFood": comp["hot_honey"]["foodId"], "toFood": target_id},
+        headers=seeded.token,
+    )
+    assert response.status_code == 200, response.text
+    after = components(api_client, seeded)
+    assert after["hot_honey"]["id"] == comp["hot_honey"]["id"]
+    assert after["hot_honey"]["foodId"] == target_id
+    assert after["hot_honey"]["tastes"] == comp["hot_honey"]["tastes"]

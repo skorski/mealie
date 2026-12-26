@@ -17,6 +17,7 @@ if TYPE_CHECKING:
     from ..baking import FoodAffinityGroupMemberModel, FoodAffinityModel, FoodProfileModel
     from ..group import Group
     from ..household import Household
+    from ..pizza import PizzaComponentModel
     from .recipe import RecipeModel
 
 households_to_ingredient_foods = sa.Table(
@@ -276,6 +277,9 @@ class IngredientFoodModel(SqlAlchemyBase, BaseMixins):
     affinity_group_memberships: Mapped[list[FoodAffinityGroupMemberModel]] = orm.relationship(
         "FoodAffinityGroupMemberModel", back_populates="food", cascade="all, delete-orphan"
     )
+    pizza_components: Mapped[list[PizzaComponentModel]] = orm.relationship(
+        "PizzaComponentModel", back_populates="food", cascade="all, delete-orphan"
+    )
 
     label_id: FilterableColumn[GUID | None] = mapped_column(GUID, ForeignKey("multi_purpose_labels.id"), index=True)
     label: Mapped[MultiPurposeLabel | None] = orm.relationship(MultiPurposeLabel, uselist=False, back_populates="foods")
@@ -293,6 +297,7 @@ class IngredientFoodModel(SqlAlchemyBase, BaseMixins):
             "affinities_as_a",
             "affinities_as_b",
             "affinity_group_memberships",
+            "pizza_components",
         }
     )
 

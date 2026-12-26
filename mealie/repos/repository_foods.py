@@ -140,7 +140,8 @@ class RepositoryFood(GroupRepositoryGeneric[IngredientFoodOut, IngredientFoodMod
 
     def _merge_flavor_data(self, from_model: IngredientFoodModel, to_model: IngredientFoodModel) -> None:
         """
-        Moves the merged-away food's profile, affinities and affinity group memberships onto the target.
+        Moves the merged-away food's profile, affinities, affinity group memberships and pizza components
+        onto the target.
 
         The target keeps its own profile when it has one. Affinities that would pair the target with
         itself, or repeat a pair and source it already has, go with the merged-away food.
@@ -176,6 +177,9 @@ class RepositoryFood(GroupRepositoryGeneric[IngredientFoodOut, IngredientFoodMod
         self.session.execute(
             update(BakingLineModel).where(BakingLineModel.food_id == from_model.id).values(food_id=to_model.id)
         )
+        # pizza components keep their builds and recipe parts; they now point at the merged food
+        for component in list(from_model.pizza_components):
+            component.food = to_model
 
     def merge(self, from_food: UUID4, to_food: UUID4) -> IngredientFoodOut | None:
         from_model = self._get_food(from_food)

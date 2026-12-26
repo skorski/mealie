@@ -1,0 +1,320 @@
+{
+  "_note": "PRD section 9.6. Combinations from real pizzerias, not full recipes.",
+  "references": [
+    {
+      "name": "The Royko",
+      "maker": "Crust Fund",
+      "org_url": "https://crustfundpizza.com/crust-fund-pizza/a-mostly-exhaustive-ongoing-list-of-pizza-specials",
+      "components": [
+        "cooked_tomato",
+        "lm_mozz",
+        "fennel_sausage",
+        "giardiniera",
+        "parmesan"
+      ],
+      "safe_bet_score": 90.5
+    },
+    {
+      "name": "The Cowabunga",
+      "maker": "Crust Fund",
+      "org_url": "https://crustfundpizza.com/crust-fund-pizza/a-mostly-exhaustive-ongoing-list-of-pizza-specials",
+      "components": [
+        "cooked_tomato",
+        "lm_mozz",
+        "pepperoni",
+        "dill_pickle",
+        "hot_honey"
+      ],
+      "safe_bet_score": 71.2
+    },
+    {
+      "name": "More like SCARE Cut",
+      "maker": "Crust Fund",
+      "org_url": "https://crustfundpizza.com/crust-fund-pizza/a-mostly-exhaustive-ongoing-list-of-pizza-specials",
+      "components": [
+        "cooked_tomato",
+        "goat_cheese",
+        "hot_peppers",
+        "red_onion",
+        "mushroom"
+      ],
+      "safe_bet_score": 59.9
+    },
+    {
+      "name": "Fest. Pizza. Ever.",
+      "maker": "Crust Fund",
+      "org_url": "https://crustfundpizza.com/crust-fund-pizza/a-mostly-exhaustive-ongoing-list-of-pizza-specials",
+      "components": [
+        "mustard_sauce",
+        "lm_mozz",
+        "bratwurst",
+        "sauerkraut",
+        "caramelized_onion"
+      ],
+      "safe_bet_score": 56.4
+    },
+    {
+      "name": "Crust the Process",
+      "maker": "Crust Fund",
+      "org_url": "https://crustfundpizza.com/crust-fund-pizza/a-mostly-exhaustive-ongoing-list-of-pizza-specials",
+      "components": [
+        "cooked_tomato",
+        "lm_mozz",
+        "pulled_pork",
+        "broccoli_rabe",
+        "roasted_garlic"
+      ],
+      "safe_bet_score": 56.5
+    },
+    {
+      "name": "It’s Sort of a Cosmic Gumbo",
+      "maker": "Crust Fund",
+      "org_url": "https://crustfundpizza.com/crust-fund-pizza/a-mostly-exhaustive-ongoing-list-of-pizza-specials",
+      "components": [
+        "cooked_tomato",
+        "lm_mozz",
+        "pineapple",
+        "giardiniera",
+        "roasted_garlic"
+      ],
+      "safe_bet_score": 63.6
+    },
+    {
+      "name": "Forbidden Fruit",
+      "maker": "Crust Fund",
+      "org_url": "https://crustfundpizza.com/crust-fund-pizza/a-mostly-exhaustive-ongoing-list-of-pizza-specials",
+      "components": [
+        "bbq",
+        "lm_mozz",
+        "pineapple",
+        "ham",
+        "hot_peppers"
+      ],
+      "safe_bet_score": 60.4
+    },
+    {
+      "name": "Gimme Peachzza",
+      "maker": "Crust Fund",
+      "org_url": "https://crustfundpizza.com/crust-fund-pizza/a-mostly-exhaustive-ongoing-list-of-pizza-specials",
+      "components": [
+        "garlic_oil",
+        "lm_mozz",
+        "peach",
+        "red_onion",
+        "sweet_corn",
+        "hot_honey"
+      ],
+      "safe_bet_score": 56.8
+    },
+    {
+      "name": "Hula Pig",
+      "maker": "Crust Fund",
+      "org_url": "https://crustfundpizza.com/crust-fund-pizza/a-mostly-exhaustive-ongoing-list-of-pizza-specials",
+      "components": [
+        "cooked_tomato",
+        "lm_mozz",
+        "bacon",
+        "pineapple",
+        "hot_peppers",
+        "bbq_drizzle",
+        "scallion"
+      ],
+      "safe_bet_score": 58.4
+    },
+    {
+      "name": "Italian Hand Emoji",
+      "maker": "Crust Fund",
+      "org_url": "https://crustfundpizza.com/crust-fund-pizza/a-mostly-exhaustive-ongoing-list-of-pizza-specials",
+      "components": [
+        "cooked_tomato",
+        "lm_mozz",
+        "soppressata",
+        "hot_peppers",
+        "caramelized_onion",
+        "basil",
+        "parmesan"
+      ],
+      "safe_bet_score": 63.5
+    },
+    {
+      "name": "Pucker Up",
+      "maker": "Crust Fund",
+      "org_url": "https://crustfundpizza.com/crust-fund-pizza/a-mostly-exhaustive-ongoing-list-of-pizza-specials",
+      "components": [
+        "miso_garlic_sauce",
+        "lm_mozz",
+        "dill_pickle",
+        "bacon",
+        "hot_peppers"
+      ],
+      "safe_bet_score": 56.1
+    },
+    {
+      "name": "The Publican",
+      "maker": "Crust Fund",
+      "org_url": "https://crustfundpizza.com/crust-fund-pizza/a-mostly-exhaustive-ongoing-list-of-pizza-specials",
+      "components": [
+        "garlic_oil",
+        "fresh_mozz",
+        "mortadella",
+        "pistachio",
+        "arugula"
+      ],
+      "safe_bet_score": 54.5
+    },
+    {
+      "name": "There Were No Worlds Left to Conquer",
+      "maker": "Crust Fund",
+      "org_url": "https://crustfundpizza.com/crust-fund-pizza/a-mostly-exhaustive-ongoing-list-of-pizza-specials",
+      "components": [
+        "cooked_tomato",
+        "feta",
+        "lamb_sausage",
+        "pickled_onion",
+        "tzatziki",
+        "basil"
+      ],
+      "safe_bet_score": 57.5
+    },
+    {
+      "name": "The Albany Park",
+      "maker": "Crust Fund",
+      "org_url": "https://crustfundpizza.com/crust-fund-pizza/a-mostly-exhaustive-ongoing-list-of-pizza-specials",
+      "components": [
+        "cooked_tomato",
+        "lm_mozz",
+        "lamb_sausage",
+        "giardiniera"
+      ],
+      "safe_bet_score": 66.6
+    },
+    {
+      "name": "Millennium Pork",
+      "maker": "Crust Fund",
+      "org_url": "https://crustfundpizza.com/crust-fund-pizza/a-mostly-exhaustive-ongoing-list-of-pizza-specials",
+      "components": [
+        "bbq",
+        "lm_mozz",
+        "pulled_pork",
+        "hot_peppers",
+        "fried_onion"
+      ],
+      "safe_bet_score": 58.1
+    },
+    {
+      "name": "Drop the Beet",
+      "maker": "Crust Fund",
+      "org_url": "https://crustfundpizza.com/crust-fund-pizza/a-mostly-exhaustive-ongoing-list-of-pizza-specials",
+      "components": [
+        "bbq",
+        "lm_mozz",
+        "beet",
+        "kale",
+        "pickled_onion"
+      ],
+      "safe_bet_score": 60.7
+    },
+    {
+      "name": "Reddit Says it’s Mid",
+      "maker": "Crust Fund with Milly’s",
+      "org_url": "https://crustfundpizza.com/crust-fund-pizza/a-mostly-exhaustive-ongoing-list-of-pizza-specials",
+      "components": [
+        "vodka_sauce",
+        "lm_mozz",
+        "pepperoni",
+        "chili_crisp",
+        "basil"
+      ],
+      "safe_bet_score": 68.6
+    },
+    {
+      "name": "The One Dad’s Ordered for 27 Years Straight",
+      "maker": "Crust Fund",
+      "org_url": "https://crustfundpizza.com/crust-fund-pizza/a-mostly-exhaustive-ongoing-list-of-pizza-specials",
+      "components": [
+        "cooked_tomato",
+        "lm_mozz",
+        "roasted_pepper",
+        "red_onion",
+        "mushroom",
+        "giardiniera"
+      ],
+      "safe_bet_score": 74.3
+    },
+    {
+      "name": "Rosa",
+      "maker": "Pizzeria Bianco",
+      "org_url": "https://places.singleplatform.com/pizzeria-bianco/menu",
+      "components": [
+        "garlic_oil",
+        "hard_cheese",
+        "red_onion",
+        "rosemary",
+        "pistachio"
+      ],
+      "safe_bet_score": 52.3
+    },
+    {
+      "name": "Wiseguy",
+      "maker": "Pizzeria Bianco",
+      "org_url": "https://places.singleplatform.com/pizzeria-bianco/menu",
+      "components": [
+        "garlic_oil",
+        "smoked_mozz",
+        "caramelized_onion",
+        "fennel_sausage"
+      ],
+      "safe_bet_score": 50.3
+    },
+    {
+      "name": "Bee Sting",
+      "maker": "Roberta’s",
+      "org_url": "https://robbreport.com/food-drink/dining/robertas-bee-sting-pizza-recipe-1234641914/",
+      "components": [
+        "crushed_tomato",
+        "fresh_mozz",
+        "soppressata",
+        "basil",
+        "hot_honey"
+      ],
+      "safe_bet_score": 89.7
+    },
+    {
+      "name": "The Crown Vic(toria)",
+      "maker": "Square Pizza Co.",
+      "org_url": "https://pizzatoday.com/news/frederico-santos-wins-at-pizza-expo-with-charcuterie-inspired-pie/617302/",
+      "components": [
+        "cooked_tomato",
+        "stracciatella",
+        "caramelized_onion",
+        "soppressata",
+        "pistachio",
+        "pepper_jam"
+      ],
+      "safe_bet_score": 52.8
+    },
+    {
+      "name": "White clam",
+      "maker": "Frank Pepe",
+      "org_url": "https://www.timeout.com/usa/news/these-are-7-of-the-weirdest-pizzas-in-america-and-people-swear-by-them-102026",
+      "components": [
+        "garlic_oil",
+        "pecorino",
+        "clam",
+        "oregano"
+      ],
+      "safe_bet_score": 49.9
+    },
+    {
+      "name": "Dill pickle",
+      "maker": "Rhino’s",
+      "org_url": "https://assets.atlasobscura.com/foods/dill-pickle-pizza",
+      "components": [
+        "bechamel",
+        "lm_mozz",
+        "dill_pickle"
+      ],
+      "safe_bet_score": 61.2
+    }
+  ]
+}

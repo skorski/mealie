@@ -24,6 +24,7 @@ if TYPE_CHECKING:
     from ..household.events import GroupEventNotifierModel
     from ..household.recipe_action import GroupRecipeAction
     from ..household.shopping_list import ShoppingList
+    from ..pizza import PizzaStyleModel
     from ..recipe import IngredientFoodModel, IngredientUnitModel, RecipeModel, Tag, Tool
     from ..users import User
     from .exports import GroupDataExportsModel
@@ -103,6 +104,7 @@ class Group(SqlAlchemyBase, BaseMixins):
     baking_seed_records: Mapped[list[BakingSeedRecordModel]] = orm.relationship(
         "BakingSeedRecordModel", cascade="all, delete-orphan"
     )
+    pizza_styles: Mapped[list[PizzaStyleModel]] = orm.relationship("PizzaStyleModel", cascade="all, delete-orphan")
     model_config = AutoInitOptions(
         exclude={
             "households",
@@ -119,6 +121,7 @@ class Group(SqlAlchemyBase, BaseMixins):
             "dough_item_types",
             "food_affinity_groups",
             "baking_seed_records",
+            "pizza_styles",
         }
     )
 

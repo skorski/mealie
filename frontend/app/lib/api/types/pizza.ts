@@ -1,0 +1,401 @@
+/* tslint:disable */
+/* eslint-disable */
+/**
+/* This file was automatically generated from pydantic models by running pydantic2ts.
+/* Do not modify it by hand - just update the pydantic models and then re-run the script
+*/
+
+export type PizzaSlot = "sauce" | "cheese" | "topping" | "finish";
+export type PizzaTexture = "crisp" | "creamy" | "chewy" | "juicy" | "leafy" | "none";
+export type PizzaForm = "round" | "pan";
+export type PizzaLayer = "sauce" | "cheese" | "toppings";
+export type PizzaCut = "wedge" | "square" | "whole";
+
+export interface PizzaBuildIn {
+  name: string;
+  styleId: string;
+  pizzaCount?: number;
+  diameterIn?: number | null;
+  lengthIn?: number | null;
+  widthIn?: number | null;
+  doughGPerSqin?: number | null;
+  parts?:
+    | []
+    | [PizzaBuildPartIn]
+    | [PizzaBuildPartIn, PizzaBuildPartIn]
+    | [PizzaBuildPartIn, PizzaBuildPartIn, PizzaBuildPartIn]
+    | [PizzaBuildPartIn, PizzaBuildPartIn, PizzaBuildPartIn, PizzaBuildPartIn]
+    | [PizzaBuildPartIn, PizzaBuildPartIn, PizzaBuildPartIn, PizzaBuildPartIn, PizzaBuildPartIn]
+    | [PizzaBuildPartIn, PizzaBuildPartIn, PizzaBuildPartIn, PizzaBuildPartIn, PizzaBuildPartIn, PizzaBuildPartIn]
+    | [
+        PizzaBuildPartIn,
+        PizzaBuildPartIn,
+        PizzaBuildPartIn,
+        PizzaBuildPartIn,
+        PizzaBuildPartIn,
+        PizzaBuildPartIn,
+        PizzaBuildPartIn
+      ]
+    | [
+        PizzaBuildPartIn,
+        PizzaBuildPartIn,
+        PizzaBuildPartIn,
+        PizzaBuildPartIn,
+        PizzaBuildPartIn,
+        PizzaBuildPartIn,
+        PizzaBuildPartIn,
+        PizzaBuildPartIn
+      ]
+    | [
+        PizzaBuildPartIn,
+        PizzaBuildPartIn,
+        PizzaBuildPartIn,
+        PizzaBuildPartIn,
+        PizzaBuildPartIn,
+        PizzaBuildPartIn,
+        PizzaBuildPartIn,
+        PizzaBuildPartIn,
+        PizzaBuildPartIn
+      ]
+    | [
+        PizzaBuildPartIn,
+        PizzaBuildPartIn,
+        PizzaBuildPartIn,
+        PizzaBuildPartIn,
+        PizzaBuildPartIn,
+        PizzaBuildPartIn,
+        PizzaBuildPartIn,
+        PizzaBuildPartIn,
+        PizzaBuildPartIn,
+        PizzaBuildPartIn
+      ]
+    | [
+        PizzaBuildPartIn,
+        PizzaBuildPartIn,
+        PizzaBuildPartIn,
+        PizzaBuildPartIn,
+        PizzaBuildPartIn,
+        PizzaBuildPartIn,
+        PizzaBuildPartIn,
+        PizzaBuildPartIn,
+        PizzaBuildPartIn,
+        PizzaBuildPartIn,
+        PizzaBuildPartIn
+      ]
+    | [
+        PizzaBuildPartIn,
+        PizzaBuildPartIn,
+        PizzaBuildPartIn,
+        PizzaBuildPartIn,
+        PizzaBuildPartIn,
+        PizzaBuildPartIn,
+        PizzaBuildPartIn,
+        PizzaBuildPartIn,
+        PizzaBuildPartIn,
+        PizzaBuildPartIn,
+        PizzaBuildPartIn,
+        PizzaBuildPartIn
+      ];
+  rating?: number | null;
+  notes?: string | null;
+}
+export interface PizzaBuildPartIn {
+  componentId: string;
+  wasLocked?: boolean;
+  amountG?: number | null;
+}
+export interface PizzaBuildOut {
+  id: string;
+  groupId: string;
+  householdId: string;
+  userId: string | null;
+  name: string;
+  style: PizzaStyleRef | null;
+  pizzaCount: number;
+  diameterIn: number | null;
+  lengthIn: number | null;
+  widthIn: number | null;
+  doughGPerSqin: number | null;
+  recipeId: string | null;
+  recipeSlug: string | null;
+  rating: number | null;
+  notes: string | null;
+  score: number | null;
+  scoreDetail: {
+    [k: string]: unknown;
+  };
+  parts: PizzaBuildPartOut[];
+  createdAt: string | null;
+  updateAt: string | null;
+}
+export interface PizzaStyleRef {
+  id: string;
+  key: string;
+  name: string;
+}
+export interface PizzaBuildPartOut {
+  component: PizzaComponentRef;
+  position: number;
+  wasLocked: boolean;
+  amountG: number | null;
+}
+export interface PizzaComponentRef {
+  id: string;
+  key: string;
+  name: string;
+  slot: PizzaSlot;
+}
+export interface PizzaComponentIn {
+  key: string;
+  name: string;
+  slot: PizzaSlot;
+  foodId: string;
+  recipeId?: string | null;
+  amountGPerSqin?: number | null;
+  precook?: boolean;
+  precookNote?: string | null;
+  accentOnly?: boolean;
+  moisture?: number | null;
+  texture?: PizzaTexture | null;
+}
+export interface PizzaComponentOut {
+  key: string;
+  name: string;
+  slot: PizzaSlot;
+  foodId: string;
+  recipeId?: string | null;
+  amountGPerSqin?: number | null;
+  precook?: boolean;
+  precookNote?: string | null;
+  accentOnly?: boolean;
+  moisture?: number | null;
+  texture?: PizzaTexture | null;
+  id: string;
+  groupId: string;
+  foodName?: string;
+  recipeSlug?: string | null;
+  tastes?: PizzaTastes;
+  intensity?: number;
+  effectiveMoisture?: number;
+  effectiveTexture?: string;
+  dietFlags?: string[];
+  hasProfile?: boolean;
+  onHand?: boolean;
+}
+export interface PizzaTastes {
+  salt: number;
+  sweet: number;
+  acid: number;
+  bitter: number;
+  umami: number;
+  fat: number;
+  heat: number;
+}
+export interface PizzaLibraryOut {
+  doughRecipes: PizzaLibraryRecipe[];
+  sauceRecipes: PizzaLibraryRecipe[];
+}
+export interface PizzaLibraryRecipe {
+  id: string;
+  slug: string;
+  name: string;
+  image: string | null;
+}
+export interface PizzaOptionOut {
+  componentId: string | null;
+  styleId: string | null;
+  label: string | null;
+  bestScore: number | null;
+  blockedReason: PizzaReasonOut | null;
+  excluded: boolean;
+}
+export interface PizzaReasonOut {
+  code: string;
+  componentIds: string[];
+  styleId: string | null;
+  slot: string | null;
+  taste: string | null;
+}
+export interface PizzaProfilePartOut {
+  component: PizzaComponentRef;
+  slot: PizzaSlot;
+  grams: number | null;
+}
+export interface PizzaRecipeOut {
+  recipeId: string;
+  slug: string;
+  name: string;
+  image: string | null;
+  orgUrl: string | null;
+  householdId: string | null;
+  styleId: string | null;
+  styleOverrideId: string | null;
+  status: string;
+  useAsReference: boolean;
+  parts: PizzaProfilePartOut[];
+  unmatchedFoods: PizzaUnmatchedFood[];
+  score: number | null;
+  rejected: PizzaReasonOut | null;
+}
+export interface PizzaUnmatchedFood {
+  foodId: string;
+  name: string;
+}
+export interface PizzaRecipeUpdate {
+  styleOverrideId?: string | null;
+  useAsReference?: boolean;
+}
+export interface PizzaRecommendOut {
+  builds: PizzaSuggestionOut[];
+  options: {
+    [k: string]: PizzaOptionOut[];
+  };
+  wildcards: PizzaWildcardOut[];
+  emptyReason: PizzaReasonOut | null;
+  candidates: number;
+  shortlisted: boolean;
+}
+export interface PizzaSuggestionOut {
+  style: PizzaStyleRef;
+  sauce: PizzaComponentRef;
+  cheese: PizzaComponentRef | null;
+  toppings: PizzaComponentRef[];
+  finish: PizzaComponentRef | null;
+  score: number;
+  detail: PizzaScoreDetail;
+  tastes: PizzaTastes;
+  reasons: PizzaReasonOut[];
+}
+export interface PizzaScoreDetail {
+  affinity: number | null;
+  balance: number;
+  texture: number;
+  styleFit: number;
+}
+export interface PizzaWildcardOut {
+  style: PizzaStyleRef;
+  sauce: PizzaComponentRef;
+  cheese: PizzaComponentRef | null;
+  toppings: PizzaComponentRef[];
+  finish: PizzaComponentRef | null;
+  score: number;
+  detail: PizzaScoreDetail;
+  tastes: PizzaTastes;
+  reasons: PizzaReasonOut[];
+  parts: PizzaComponentRef[];
+  jobs: {
+    [k: string]: string[];
+  };
+  newPairs: string[][];
+  closestReferenceId: string | null;
+  closestReference: PizzaReferenceRef | null;
+}
+export interface PizzaReferenceRef {
+  recipeId: string;
+  name: string;
+  slug: string;
+}
+export interface PizzaRecommendRequest {
+  styleId?: string | null;
+  sauceId?: string | null;
+  cheeseId?: string | null;
+  noCheese?: boolean;
+  toppingIds?:
+    | []
+    | [string]
+    | [string, string]
+    | [string, string, string]
+    | [string, string, string, string]
+    | [string, string, string, string, string]
+    | [string, string, string, string, string, string];
+  finishId?: string | null;
+  includeWildcards?: boolean;
+  onHandOnly?: boolean;
+  excludeDietFlags?: string[];
+  excludeFoodIds?: string[];
+  useCooccurrence?: boolean;
+  limit?: number;
+}
+export interface PizzaScoreOut {
+  score: number | null;
+  detail: PizzaScoreDetail;
+  tastes: PizzaTastes;
+  rejected: PizzaReasonOut | null;
+  tip: PizzaReasonOut | null;
+  reasons: PizzaReasonOut[];
+}
+export interface PizzaScoreRequest {
+  styleId?: string | null;
+  sauceId?: string | null;
+  cheeseId?: string | null;
+  toppingIds?:
+    | []
+    | [string]
+    | [string, string]
+    | [string, string, string]
+    | [string, string, string, string]
+    | [string, string, string, string, string]
+    | [string, string, string, string, string, string];
+  finishId?: string | null;
+  excludeDietFlags?: string[];
+  excludeFoodIds?: string[];
+  useCooccurrence?: boolean;
+}
+export interface PizzaSeedRequest {
+  includeReferences?: boolean;
+}
+export interface PizzaStyleIn {
+  key: string;
+  name: string;
+  description?: string | null;
+  position?: number;
+  doughRecipeId?: string | null;
+  form?: PizzaForm;
+  diameterIn?: number | null;
+  lengthIn?: number | null;
+  widthIn?: number | null;
+  hydrationPct?: number | null;
+  saltPct?: number | null;
+  oilPct?: number | null;
+  doughGPerSqin: number;
+  sauceGPerSqin: number;
+  cheeseGPerSqin: number;
+  layerOrder?: PizzaLayer[];
+  cheeseToEdge?: boolean;
+  cut?: PizzaCut;
+  bakeNote?: string | null;
+  moistureBudget: number;
+  maxToppings: number;
+  preferredSauces?: string[];
+  preferredCheeses?: string[];
+}
+export interface PizzaStyleOut {
+  key: string;
+  name: string;
+  description?: string | null;
+  position?: number;
+  doughRecipeId?: string | null;
+  form?: PizzaForm;
+  diameterIn?: number | null;
+  lengthIn?: number | null;
+  widthIn?: number | null;
+  hydrationPct?: number | null;
+  saltPct?: number | null;
+  oilPct?: number | null;
+  doughGPerSqin: number;
+  sauceGPerSqin: number;
+  cheeseGPerSqin: number;
+  layerOrder?: PizzaLayer[];
+  cheeseToEdge?: boolean;
+  cut?: PizzaCut;
+  bakeNote?: string | null;
+  moistureBudget: number;
+  maxToppings: number;
+  preferredSauces?: string[];
+  preferredCheeses?: string[];
+  id: string;
+  groupId: string;
+  doughRecipeSlug?: string | null;
+  doughRecipeName?: string | null;
+}
+export interface MealieOutModel {}

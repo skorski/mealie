@@ -12,6 +12,7 @@ from . import (
     insights,
     organizers,
     parser,
+    pizza,
     recipe,
     shared,
     unit_and_foods,
@@ -37,3 +38,4 @@ router.include_router(validators.router)
 router.include_router(explore.router)
 router.include_router(insights.router)
 router.include_router(baking.router)
+router.include_router(pizza.router)

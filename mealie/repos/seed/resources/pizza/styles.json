@@ -1,0 +1,355 @@
+{
+  "_note": "PRD sections 4.3, 4.4 and 9.2. Each style is seeded at the middle of its range. The two dough-recipe styles are added only when the Baker formulas are in the library.",
+  "styles": [
+    {
+      "key": "neapolitan",
+      "name": "Neapolitan",
+      "description": "Soft, blistered and fast. A very hot oven and a light hand.",
+      "form": "round",
+      "diameter_in": 11,
+      "length_in": null,
+      "width_in": null,
+      "hydration_pct": 59.5,
+      "salt_pct": 2.75,
+      "oil_pct": 0,
+      "dough_g_per_sqin": 2.65,
+      "sauce_g_per_sqin": 0.75,
+      "cheese_g_per_sqin": 0.95,
+      "layer_order": [
+        "sauce",
+        "cheese",
+        "toppings"
+      ],
+      "cheese_to_edge": false,
+      "cut": "whole",
+      "bake_note": "430–485°C, 60–90 s",
+      "moisture_budget": 8,
+      "max_toppings": 2,
+      "preferred_cheeses": [
+        "fresh_mozz"
+      ],
+      "preferred_sauces": [
+        "crushed_tomato",
+        "garlic_oil",
+        "ricotta_cream",
+        "basil_pesto",
+        "vodka_sauce"
+      ]
+    },
+    {
+      "key": "new_york",
+      "name": "New York",
+      "description": "Thin and foldable, with a crisp bottom.",
+      "form": "round",
+      "diameter_in": 16,
+      "length_in": null,
+      "width_in": null,
+      "hydration_pct": 58.5,
+      "salt_pct": 2.25,
+      "oil_pct": 1.5,
+      "dough_g_per_sqin": 3.15,
+      "sauce_g_per_sqin": 1.0,
+      "cheese_g_per_sqin": 1.6,
+      "layer_order": [
+        "sauce",
+        "cheese",
+        "toppings"
+      ],
+      "cheese_to_edge": false,
+      "cut": "wedge",
+      "bake_note": "260–290°C, 8–12 min",
+      "moisture_budget": 6,
+      "max_toppings": 3,
+      "preferred_cheeses": [
+        "lm_mozz",
+        "provolone"
+      ],
+      "preferred_sauces": [
+        "crushed_tomato",
+        "cooked_tomato",
+        "vodka_sauce",
+        "garlic_oil",
+        "basil_pesto",
+        "bbq"
+      ]
+    },
+    {
+      "key": "cracker",
+      "name": "Cracker",
+      "description": "Very thin and crisp, with toppings under the cheese.",
+      "form": "round",
+      "diameter_in": 12,
+      "length_in": null,
+      "width_in": null,
+      "hydration_pct": 42.5,
+      "salt_pct": 1.75,
+      "oil_pct": 6.5,
+      "dough_g_per_sqin": 2.25,
+      "sauce_g_per_sqin": 1.1,
+      "cheese_g_per_sqin": 1.5,
+      "layer_order": [
+        "sauce",
+        "toppings",
+        "cheese"
+      ],
+      "cheese_to_edge": false,
+      "cut": "square",
+      "bake_note": "260°C, 8–10 min",
+      "moisture_budget": 5,
+      "max_toppings": 3,
+      "preferred_cheeses": [
+        "lm_mozz",
+        "provolone"
+      ],
+      "preferred_sauces": [
+        "cooked_tomato",
+        "crushed_tomato",
+        "garlic_oil"
+      ]
+    },
+    {
+      "key": "tavern",
+      "name": "Tavern",
+      "description": "Chicago bar pie: thin, crisp and cut in squares.",
+      "form": "round",
+      "diameter_in": 12,
+      "length_in": null,
+      "width_in": null,
+      "hydration_pct": 50,
+      "salt_pct": 2.25,
+      "oil_pct": 7.5,
+      "dough_g_per_sqin": 2.25,
+      "sauce_g_per_sqin": 1.1,
+      "cheese_g_per_sqin": 1.5,
+      "layer_order": [
+        "sauce",
+        "toppings",
+        "cheese"
+      ],
+      "cheese_to_edge": false,
+      "cut": "square",
+      "bake_note": "260–290°C, 8–12 min",
+      "moisture_budget": 5,
+      "max_toppings": 3,
+      "preferred_cheeses": [
+        "lm_mozz",
+        "provolone"
+      ],
+      "preferred_sauces": [
+        "cooked_tomato",
+        "crushed_tomato",
+        "garlic_oil"
+      ]
+    },
+    {
+      "key": "detroit",
+      "name": "Detroit",
+      "description": "Airy pan pizza. Cheese goes to the edge for a crisp frico; sauce goes on top in stripes.",
+      "form": "pan",
+      "diameter_in": null,
+      "length_in": 14,
+      "width_in": 10,
+      "hydration_pct": 67.5,
+      "salt_pct": 2.25,
+      "oil_pct": 2,
+      "dough_g_per_sqin": 3.85,
+      "sauce_g_per_sqin": 2.1,
+      "cheese_g_per_sqin": 2.4,
+      "layer_order": [
+        "cheese",
+        "toppings",
+        "sauce"
+      ],
+      "cheese_to_edge": true,
+      "cut": "square",
+      "bake_note": "260–290°C, 12–15 min",
+      "moisture_budget": 8,
+      "max_toppings": 2,
+      "preferred_cheeses": [
+        "brick",
+        "lm_mozz"
+      ],
+      "preferred_sauces": [
+        "cooked_tomato",
+        "vodka_sauce",
+        "crushed_tomato"
+      ]
+    },
+    {
+      "key": "sicilian",
+      "name": "Sicilian",
+      "description": "Thick, soft and baked in a sheet pan.",
+      "form": "pan",
+      "diameter_in": null,
+      "length_in": 14,
+      "width_in": 12,
+      "hydration_pct": 58.5,
+      "salt_pct": 2.25,
+      "oil_pct": 2,
+      "dough_g_per_sqin": 6.05,
+      "sauce_g_per_sqin": 1.5,
+      "cheese_g_per_sqin": 1.8,
+      "layer_order": [
+        "sauce",
+        "cheese",
+        "toppings"
+      ],
+      "cheese_to_edge": false,
+      "cut": "square",
+      "bake_note": "245°C, 20 min",
+      "moisture_budget": 9,
+      "max_toppings": 3,
+      "preferred_cheeses": [
+        "lm_mozz",
+        "provolone"
+      ],
+      "preferred_sauces": [
+        "cooked_tomato",
+        "crushed_tomato",
+        "garlic_oil"
+      ]
+    },
+    {
+      "key": "grandma",
+      "name": "Grandma",
+      "description": "Thin pan pizza with cheese under dollops of sauce.",
+      "form": "pan",
+      "diameter_in": null,
+      "length_in": 15,
+      "width_in": 15,
+      "hydration_pct": 67.5,
+      "salt_pct": 2.25,
+      "oil_pct": 3.5,
+      "dough_g_per_sqin": 3.15,
+      "sauce_g_per_sqin": 0.65,
+      "cheese_g_per_sqin": 1.0,
+      "layer_order": [
+        "cheese",
+        "toppings",
+        "sauce"
+      ],
+      "cheese_to_edge": false,
+      "cut": "square",
+      "bake_note": "260°C, 12–18 min",
+      "moisture_budget": 8,
+      "max_toppings": 2,
+      "preferred_cheeses": [
+        "fresh_mozz",
+        "lm_mozz"
+      ],
+      "preferred_sauces": [
+        "crushed_tomato",
+        "garlic_oil",
+        "basil_pesto"
+      ]
+    },
+    {
+      "key": "deep_dish",
+      "name": "Chicago Deep Dish",
+      "description": "Buttery crust in a deep pan, filled with cheese and topped with sauce.",
+      "form": "round",
+      "diameter_in": 12,
+      "length_in": null,
+      "width_in": null,
+      "hydration_pct": 47.5,
+      "salt_pct": 1.75,
+      "oil_pct": 17.5,
+      "dough_g_per_sqin": 5.15,
+      "sauce_g_per_sqin": 2.5,
+      "cheese_g_per_sqin": 2.5,
+      "layer_order": [
+        "cheese",
+        "toppings",
+        "sauce"
+      ],
+      "cheese_to_edge": false,
+      "cut": "wedge",
+      "bake_note": "220°C, 30–40 min",
+      "moisture_budget": 9,
+      "max_toppings": 3,
+      "preferred_cheeses": [
+        "lm_mozz",
+        "provolone"
+      ],
+      "preferred_sauces": [
+        "crushed_tomato",
+        "cooked_tomato"
+      ]
+    }
+  ],
+  "dough_recipe_styles": [
+    {
+      "sauce_g_per_sqin": 1.0,
+      "cheese_g_per_sqin": 1.6,
+      "layer_order": [
+        "sauce",
+        "cheese",
+        "toppings"
+      ],
+      "cheese_to_edge": false,
+      "moisture_budget": 6,
+      "max_toppings": 3,
+      "preferred_cheeses": [
+        "lm_mozz",
+        "provolone"
+      ],
+      "preferred_sauces": [
+        "crushed_tomato",
+        "cooked_tomato",
+        "vodka_sauce",
+        "garlic_oil",
+        "basil_pesto",
+        "bbq"
+      ],
+      "key": "your_pizza_dough",
+      "name": "Your Pizza Dough",
+      "description": "The Baker app pizza dough on a 16 in round.",
+      "dough_seed_key": "baker_app:pizza_dough",
+      "form": "round",
+      "diameter_in": 16,
+      "length_in": null,
+      "width_in": null,
+      "hydration_pct": null,
+      "salt_pct": null,
+      "oil_pct": null,
+      "dough_g_per_sqin": 3.4,
+      "cut": "wedge",
+      "bake_note": "260°C on a stone, 8 min"
+    },
+    {
+      "sauce_g_per_sqin": 1.5,
+      "cheese_g_per_sqin": 1.8,
+      "layer_order": [
+        "sauce",
+        "cheese",
+        "toppings"
+      ],
+      "cheese_to_edge": false,
+      "moisture_budget": 9,
+      "max_toppings": 3,
+      "preferred_cheeses": [
+        "lm_mozz",
+        "provolone"
+      ],
+      "preferred_sauces": [
+        "cooked_tomato",
+        "crushed_tomato",
+        "garlic_oil"
+      ],
+      "key": "sfincione",
+      "name": "Sfincione",
+      "description": "Thick, saucy Sicilian pizza in a 38 cm round pan.",
+      "dough_seed_key": "baker_app:sfincione",
+      "form": "round",
+      "diameter_in": 14.96,
+      "length_in": null,
+      "width_in": null,
+      "hydration_pct": null,
+      "salt_pct": null,
+      "oil_pct": null,
+      "dough_g_per_sqin": 5.7,
+      "cut": "wedge",
+      "bake_note": "245°C, 20 min"
+    }
+  ]
+}

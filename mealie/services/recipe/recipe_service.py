@@ -40,6 +40,7 @@ from mealie.services._base_service import BaseService
 from mealie.services.baking.baking_service import BakingService
 from mealie.services.household_services.household_service import HouseholdService
 from mealie.services.parser_services._base import DataMatcher
+from mealie.services.pizza.pizza_service import PizzaService
 from mealie.services.recipe.mealie_export import InvalidMealieExportError
 from mealie.services.recipe.recipe_data_service import RecipeDataService
 
@@ -83,6 +84,11 @@ class RecipeService(RecipeServiceBase):
             BakingService(self.repos.session, self.user.group_id).derive_safely(recipe_id)
         except Exception as e:
             self.logger.error(f"Failed to refresh baking profile for recipe {recipe_id}: {e}")
+        # pizza parts read the dough lines, so this runs after the baking profile
+        try:
+            PizzaService(self.repos.session, self.user.group_id).refresh_recipe(recipe_id)
+        except Exception as e:
+            self.logger.error(f"Failed to refresh pizza profile for recipe {recipe_id}: {e}")
 
     def _get_recipe(self, data: str | UUID, key: str | None = None) -> RecipeOut:
         recipe = self.group_recipes.get_one(data, key)
@@ -853,6 +859,10 @@ class RecipeService(RecipeServiceBase):
             raise exceptions.PermissionDenied(msg)
 
         data = self.group_recipes.delete_many(recipe_slugs)
+        try:
+            PizzaService(self.repos.session, self.user.group_id).forget_recipes([r.id for r in data])
+        except Exception as e:
+            self.logger.error(f"Failed to refresh pizza data after deleting recipes: {e}")
         for r in data:
             try:
                 self.delete_assets(r)
