@@ -1,6 +1,6 @@
-# Recipe Blends and Discover
+# Recipe Blends, Discover, Elevate, and This Week
 
-This fork adds two features to Mealie v3.33.0. They keep their data in
+This fork adds four features to Mealie v3.33.0. They keep their data in
 `DATA_DIR/insights.db`, a separate SQLite file. They do not change the Mealie
 database, so you can go back to the official image at any time.
 
@@ -15,10 +15,36 @@ When your recipes have two or more versions of the same dish, **Recipe Blends**
 - Each ingredient shows its **bakers' percentage**: its weight as a percentage
   of the base weight. The range bar has one dot for each version, and the
   median is marked.
-- The **combined recipe** uses the median percentage of each ingredient that
-  at least half of the versions use, scaled to a standard base weight.
-- The **presence matrix** shows which version uses which ingredient.
+- The **range plots** have two scales. **Log** puts all ingredients on one
+  logarithmic axis, so a 0.5% spice and a 100% flour are both readable.
+  **Own range** gives each ingredient its own axis from its smallest to its
+  largest amount, so you can compare the spread. The diamond is the amount in
+  your recipe.
+- **Build your recipe**: set each ingredient to *must have*, *blend decides*,
+  or *leave out*. Versions that match your choices count fully, and the other
+  versions count 15%. The combined recipe then uses the weighted median amount
+  of each ingredient that has at least half of the weight. The choices are in
+  the URL, so you can bookmark a blend.
+- **Your recipe** (on the right) lists the amounts, scaled to the base weight
+  that you set.
+- The **ingredient network** shows the ingredients of the versions. Two
+  ingredients are linked when they occur together in your recipes more often
+  than chance (normalized pointwise mutual information). Colors are clusters
+  (Louvain communities) of ingredients that go together. Known groups such as
+  mirepoix, holy trinity, woody herbs, or warm spices are named, with members
+  that are often part of the group but missing from these versions. Other
+  groups of three that the versions use together are also shown. Click an
+  ingredient to cycle its choice, or use a whole group.
+- The **presence matrix** shows the bakers' percentage of each ingredient in
+  each version. Orange is more than the median and blue is less.
 - Turn versions off to see how the ranges change.
+- **Cook this** opens cook mode: the scaled ingredients as a checklist, then one
+  step at a time in large text, with the ingredients and amounts of that step,
+  timers that you can start, and temperatures. The steps come from the version
+  that matches your choices best, with a list of what to leave out or add. When
+  the group has an AI provider (Settings → AI), **Write steps with AI** writes
+  new steps for the exact blend from up to three versions. Cook mode keeps the
+  screen on.
 
 A recipe page shows a banner that opens the blend when the dish has two or
 more versions.
@@ -36,6 +62,52 @@ desserts), then the dish type (cookies or pies), and then the cuisine and main
 ingredient. After about 40–50 swipes the profile is clear, and Discover
 recommends recipes that you will probably like. Swipes, the profile, and the
 predictions are stored on the server for each user.
+
+The cards and best matches are at the top. Below them, **This week** shows what
+you are craving now: main ingredients and dishes that you like, and what to
+leave out this week. Traits that are not certain yet but that your swipes lean
+toward are marked *leaning*. Cravings change, so **New week** starts a new
+session; Discover suggests it when the session is more than 7 days old. The
+full taste profile is below.
+
+## Elevate
+
+**Elevate** compares a recipe with similar dishes and suggests one ingredient
+that could make it better. It is on each recipe page (above the ingredients)
+and at the bottom of each blend.
+
+- **Balance** scores ten elements: salt, acid, sweet, bitter, umami, heat,
+  richness, fresh, crunch, and creamy. Each score comes from the flavor profile
+  of each ingredient. The mark is the typical score of the same dish type (and
+  cuisine, when there are enough recipes). An element is *low* when the recipe
+  is in the lowest 20% of similar dishes.
+- **Suggestions** have four kinds: an ingredient that adds a *low* element, a
+  *texture* (crunch) for dishes that need it, a *classic* that 20% or more of
+  similar dishes use, and a *wild card* that few similar dishes use but that
+  pairs well with the ingredients. Pairing scores come from your recipes and
+  from FlavorGraph. Meat and fish are suggested only as a finishing touch (for
+  example bacon or anchovy), and never for a vegetarian dish.
+
+The flavor profile of each ingredient (tastes, aromas, textures, season, how
+long it keeps, and a short tip) is in
+`mealie/services/insights/data/flavor_atlas.json`. GitHub Copilot wrote it with
+`dev/scripts/insights_flavor_atlas.py`.
+
+## This Week
+
+**This Week** plans dinners for 3–7 nights. Add what you are craving (an
+ingredient, a dish type, or a cuisine) and what to leave out; your Discover
+cravings are added when **Use my Discover cravings** is on. The planner:
+
+- prefers recipes that you are likely to like and that match a craving,
+- does not repeat the same dish type or main ingredient,
+- chooses recipes that share fresh ingredients (for example one bunch of
+  cilantro for two dinners) and puts the dinner with the shortest-lived
+  ingredient first, so less food goes to waste,
+- adds one Elevate twist to each dinner.
+
+Lock a dinner to keep it, swap one dinner, or shuffle all unlocked dinners.
+**Add to meal plan** adds the dinners to the household meal plan.
 
 ## Labels
 
@@ -65,4 +137,35 @@ are new or changed. Use `--upload-only` to send the cached labels again.
 | `GET` | `/api/insights/discover` | Discover state: next card, profile, recommendations |
 | `POST` | `/api/insights/discover/swipes` | Record a swipe |
 | `POST` | `/api/insights/discover/undo` | Undo the last swipe |
-| `POST` | `/api/insights/discover/reset` | Start again |
+| `POST` | `/api/insights/discover/reset` | Start a new week |
+| `GET` | `/api/insights/dishes/{dish}/network` | Ingredient network, clusters, and groups of a dish |
+| `GET` | `/api/insights/dishes/{dish}/elevate` | Balance and suggestions for the blend of a dish |
+| `GET` | `/api/insights/recipes/{slug}/elevate` | Balance and suggestions for a recipe |
+| `POST` | `/api/insights/dishes/{dish}/cook` | Cook mode: scaled ingredients and steps |
+| `POST` | `/api/insights/plan` | Plan dinners for a week |
+
+The blend, elevate, and cook endpoints take `require` and `avoid` lists of
+ingredient names (query parameters for `GET`), and `exclude` for recipe IDs.
+
+## Data and attribution
+
+The ingredient pairing data is from
+[FlavorGraph](https://github.com/lamypark/FlavorGraph) by Park et al.,
+"FlavorGraph: a large-scale food-chemical graph for generating food
+representations and recommending food pairings", *Scientific Reports* 11, 931
+(2021), licensed under the Apache License 2.0. The fork keeps the ingredients
+that occur in your recipes and their pairs, in
+`mealie/services/insights/data/flavorgraph.json`. To build the data again:
+
+```bash
+uv run dev/scripts/insights_flavor_atlas.py
+uv run dev/scripts/insights_flavorgraph.py
+```
+
+The flavor atlas script reads the ingredients from the label cache of
+`insights_label_recipes.py`, so run the labeler first. It needs a signed-in
+GitHub Copilot CLI and caches its answers in
+`~/.local/state/mealie-insights/atlas.jsonl`. Run the FlavorGraph script after
+the atlas: it keeps the FlavorGraph ingredients that match an ingredient of the
+labels or of the atlas. `data/NOTICE` lists the changes to the FlavorGraph
+data, and `data/FLAVORGRAPH_LICENSE` is its license.
