@@ -1,57 +1,78 @@
 <template>
-  <v-container>
-    <BasePageTitle divider>
-      <template #title>
-        {{ $t("recipe-insights.discover") }}
-      </template>
-      {{ $t("recipe-insights.discover-description") }}
-    </BasePageTitle>
+  <v-container class="discover">
+    <header class="discover__header">
+      <div>
+        <h1 class="discover__title">
+          {{ $t("recipe-insights.discover") }}
+        </h1>
+        <p class="discover__subtitle">
+          {{ $t("recipe-insights.discover-description") }}
+        </p>
+      </div>
+      <div class="discover__actions">
+        <span v-if="sessionLabel" class="discover__since">{{ sessionLabel }}</span>
+        <v-btn variant="tonal" rounded="lg" :prepend-icon="$globals.icons.refresh" :disabled="busy" @click="resetDialog = true">
+          {{ $t("recipe-insights.new-week") }}
+        </v-btn>
+        <v-btn color="primary" variant="flat" rounded="lg" :prepend-icon="$globals.icons.calendarWeek" :to="`/g/${groupSlug}/recipes/week`">
+          {{ $t("recipe-insights.plan-my-week") }}
+        </v-btn>
+      </div>
+    </header>
+
+    <v-alert
+      v-if="staleDays"
+      type="info"
+      variant="tonal"
+      rounded="lg"
+      class="mb-4"
+      :icon="$globals.icons.calendarWeek"
+    >
+      <div class="d-flex flex-wrap align-center ga-3">
+        <span class="flex-grow-1">{{ $t("recipe-insights.new-week-nudge", { days: staleDays }) }}</span>
+        <v-btn size="small" color="primary" variant="flat" rounded="lg" @click="resetDialog = true">
+          {{ $t("recipe-insights.new-week") }}
+        </v-btn>
+      </div>
+    </v-alert>
 
     <BaseDialog
       v-model="resetDialog"
-      :title="$t('recipe-insights.start-over')"
+      :title="$t('recipe-insights.new-week')"
       :icon="$globals.icons.refresh"
-      color="warning"
+      color="primary"
       can-confirm
       @confirm="reset"
     >
-      <v-card-text>{{ $t("recipe-insights.start-over-confirm") }}</v-card-text>
+      <v-card-text>{{ $t("recipe-insights.new-week-confirm") }}</v-card-text>
     </BaseDialog>
 
-    <v-row>
-      <v-col cols="12" md="6" lg="5">
-        <div class="d-flex align-center mb-2">
-          <div class="text-body-2 flex-grow-1">
-            {{ $t("recipe-insights.progress", { percent: Math.round((state?.progress ?? 0) * 100) }) }}
-          </div>
-          <div class="text-caption text-medium-emphasis">
+    <section class="stage">
+      <div class="stage__deck">
+        <div class="deck-progress">
+          <span>{{ $t("recipe-insights.progress", { percent: Math.round((state?.progress ?? 0) * 100) }) }}</span>
+          <span class="deck-progress__counts">
             {{ $t("recipe-insights.swipe-counts", { likes: state?.likes ?? 0, dislikes: state?.dislikes ?? 0, skips: state?.skips ?? 0 }) }}
-          </div>
+          </span>
         </div>
         <v-progress-linear
           :model-value="(state?.progress ?? 0) * 100"
           :color="state?.determined ? 'success' : 'primary'"
-          height="8"
+          height="6"
           rounded
           class="mb-4"
         />
 
         <div class="card-stack" :class="{ 'card-stack--empty': !card }">
-          <v-card
-            v-if="nextCard"
-            :key="`next-${nextCard.recipeId}`"
-            class="swipe-card swipe-card--next"
-            elevation="2"
-          >
-            <v-img :src="imageFor(nextCard)" height="260" cover class="bg-grey-lighten-2" />
-          </v-card>
-          <v-card
+          <div v-if="nextCard" :key="`next-${nextCard.recipeId}`" class="swipe-card swipe-card--next">
+            <img :src="imageFor(nextCard)" alt="" class="swipe-card__image">
+          </div>
+          <div
             v-if="card"
             :key="card.recipeId"
             class="swipe-card"
             :class="{ 'swipe-card--dragging': drag.active }"
             :style="cardStyle"
-            elevation="8"
             @pointerdown="startDrag"
             @pointermove="moveDrag"
             @pointerup="endDrag"
@@ -63,168 +84,141 @@
             <div class="swipe-stamp swipe-stamp--dislike" :style="{ opacity: dislikeOpacity }">
               {{ $t("recipe-insights.dislike") }}
             </div>
-            <v-img :src="imageFor(card)" height="260" cover class="bg-grey-lighten-2" draggable="false">
-              <template #error>
-                <div class="d-flex fill-height align-center justify-center">
-                  <v-icon size="64" :icon="$globals.icons.primary" />
-                </div>
-              </template>
-            </v-img>
-            <v-card-title class="text-wrap">
-              {{ card.name }}
-            </v-card-title>
-            <v-card-subtitle class="text-capitalize">
-              {{ card.dish }}
-            </v-card-subtitle>
-            <v-card-text>
-              <div class="d-flex flex-wrap ga-1 mb-3">
-                <v-chip size="small" variant="tonal" class="text-capitalize">
-                  {{ humanize(card.family) }} › {{ humanize(card.kind) }}
-                </v-chip>
-                <v-chip v-if="card.cuisine !== 'other'" size="small" variant="tonal" class="text-capitalize">
-                  {{ humanize(card.cuisine) }}
-                </v-chip>
-                <v-chip v-if="card.mainIngredient !== 'other'" size="small" variant="tonal" class="text-capitalize">
-                  {{ humanize(card.mainIngredient) }}
-                </v-chip>
+            <img :src="imageFor(card)" :alt="card.name" class="swipe-card__image" draggable="false">
+            <div class="swipe-card__shade" />
+            <div class="swipe-card__info">
+              <div class="swipe-card__tags">
+                <span>{{ humanize(card.kind) }}</span>
+                <span v-if="card.cuisine !== 'other'">{{ humanize(card.cuisine) }}</span>
+                <span v-if="card.mainIngredient !== 'other'">{{ humanize(card.mainIngredient) }}</span>
               </div>
-              <div class="text-body-2">
+              <div class="swipe-card__name">
+                {{ card.name }}
+              </div>
+              <div class="swipe-card__meta">
                 {{ $t("recipe-insights.predicted-like", { percent: Math.round(card.predictedLike * 100) }) }}
+                <template v-if="card.learning">
+                  · {{ $t("recipe-insights.learning", { trait: traitName(card.learning) }) }}
+                </template>
               </div>
-              <div v-if="card.learning" class="text-caption text-medium-emphasis">
-                {{ $t("recipe-insights.learning", { trait: traitName(card.learning) }) }}
-              </div>
-            </v-card-text>
-          </v-card>
-          <v-alert v-if="!card && !loading" type="success" variant="tonal">
+            </div>
+          </div>
+          <v-alert v-if="!card && !loading" type="success" variant="tonal" rounded="lg">
             {{ $t("recipe-insights.no-cards") }}
           </v-alert>
         </div>
 
-        <div class="d-flex justify-center align-center ga-4 mt-4">
-          <v-btn
-            icon
-            size="large"
-            color="error"
-            variant="tonal"
-            :disabled="!card || busy"
-            :aria-label="$t('recipe-insights.dislike')"
-            @click="swipe('dislike')"
-          >
-            <v-icon :icon="$globals.icons.thumbDown" />
-          </v-btn>
-          <v-btn
-            variant="text"
-            :disabled="!card || busy"
-            @click="swipe('skip')"
-          >
-            {{ $t("recipe-insights.skip") }}
-          </v-btn>
-          <v-btn
-            icon
-            size="large"
-            color="success"
-            variant="tonal"
-            :disabled="!card || busy"
-            :aria-label="$t('recipe-insights.like')"
-            @click="swipe('like')"
-          >
-            <v-icon :icon="$globals.icons.thumbUp" />
-          </v-btn>
+        <div class="deck-actions">
+          <button type="button" class="round round--no" :disabled="!card || busy" :aria-label="$t('recipe-insights.dislike')" @click="swipe('dislike')">
+            <v-icon size="28" :icon="$globals.icons.close" />
+          </button>
+          <button type="button" class="round round--small" :disabled="!state?.swipes || busy" :aria-label="$t('recipe-insights.undo')" @click="undo">
+            <v-icon size="20" :icon="$globals.icons.undo" />
+          </button>
+          <button type="button" class="round round--small" :disabled="!card || busy" :aria-label="$t('recipe-insights.skip')" @click="swipe('skip')">
+            <v-icon size="20" :icon="$globals.icons.forward" />
+          </button>
+          <button type="button" class="round round--yes" :disabled="!card || busy" :aria-label="$t('recipe-insights.like')" @click="swipe('like')">
+            <v-icon size="28" :icon="$globals.icons.heart" />
+          </button>
         </div>
-        <div class="d-flex justify-center ga-2 mt-2">
-          <v-btn
-            variant="text"
-            size="small"
-            :prepend-icon="$globals.icons.undo"
-            :disabled="!state?.swipes || busy"
-            @click="undo"
-          >
-            {{ $t("recipe-insights.undo") }}
-          </v-btn>
-          <v-btn
-            variant="text"
-            size="small"
-            :prepend-icon="$globals.icons.refresh"
-            :disabled="!state?.swipes || busy"
-            @click="resetDialog = true"
-          >
-            {{ $t("recipe-insights.start-over") }}
-          </v-btn>
-        </div>
-        <p class="text-caption text-center text-medium-emphasis mt-2">
+        <p class="deck-help">
           {{ $t("recipe-insights.swipe-help") }}
         </p>
-      </v-col>
+      </div>
 
-      <v-col cols="12" md="6" lg="7">
-        <v-alert v-if="state?.determined" type="success" variant="tonal" class="mb-4">
-          {{ $t("recipe-insights.determined") }}
-        </v-alert>
-
-        <v-card variant="outlined" class="mb-4">
-          <v-card-title>{{ $t("recipe-insights.your-profile") }}</v-card-title>
-          <v-card-text>
-            <p v-if="!state?.traits.length" class="text-medium-emphasis">
-              {{ $t("recipe-insights.profile-empty") }}
-            </p>
-            <div v-for="group in traitGroups" :key="group.facet" class="mb-3">
-              <div class="text-overline">
-                {{ $t(`recipe-insights.facet-${group.facet}`) }}
-              </div>
-              <div v-for="trait in group.visible" :key="`${trait.parent}-${trait.value}`" class="trait-row">
-                <div class="text-capitalize text-body-2 trait-name">
-                  <span v-if="trait.parent" class="text-medium-emphasis">{{ humanize(trait.parent) }} › </span>{{ humanize(trait.value) }}
-                </div>
-                <v-progress-linear
-                  :model-value="trait.likeProbability * 100"
-                  :color="statusColor(trait.status)"
-                  height="10"
-                  rounded
-                  class="trait-bar"
-                />
-                <div class="text-caption text-right trait-percent">
-                  {{ Math.round(trait.likeProbability * 100) }}%
-                </div>
-                <v-chip :color="statusColor(trait.status)" size="x-small" variant="tonal" class="trait-status">
-                  {{ $t(`recipe-insights.status-${trait.status}`) }}
-                </v-chip>
-              </div>
-              <v-btn
-                v-if="group.traits.length > TRAITS_SHOWN"
-                variant="text"
-                size="small"
-                class="px-0"
-                @click="toggleFacet(group.facet)"
-              >
-                {{ expanded.includes(group.facet) ? $t("recipe-insights.show-fewer") : $t("recipe-insights.show-all", { count: group.traits.length }) }}
-              </v-btn>
+      <div v-if="matches.length" class="stage__matches">
+        <div class="section-title">
+          {{ state?.recommendations.length ? (state.determined ? $t("recipe-insights.determined-short") : $t("recipe-insights.recommendations")) : $t("recipe-insights.up-next") }}
+        </div>
+        <div class="matches">
+          <NuxtLink v-for="item in matches" :key="item.recipeId" :to="`/g/${groupSlug}/r/${item.slug}`" class="match">
+            <img :src="smallImageFor(item)" :alt="item.name" loading="lazy">
+            <div class="match__shade" />
+            <div class="match__text">
+              <div class="match__name">{{ item.name }}</div>
+              <div class="match__meta">{{ Math.round(item.predictedLike * 100) }}% · {{ humanize(item.kind) }}</div>
             </div>
-          </v-card-text>
-        </v-card>
+          </NuxtLink>
+        </div>
+      </div>
+    </section>
 
-        <v-card v-if="state?.recommendations.length" variant="outlined">
-          <v-card-title>{{ $t("recipe-insights.recommendations") }}</v-card-title>
-          <v-card-text>
-            <v-row dense>
-              <v-col v-for="item in state.recommendations" :key="item.recipeId" cols="6" sm="4">
-                <v-card :to="`/g/${groupSlug}/r/${item.slug}`" variant="flat" class="h-100">
-                  <v-img :src="smallImageFor(item)" height="110" cover class="bg-grey-lighten-2" />
-                  <div class="pa-2">
-                    <div class="text-body-2 font-weight-medium recommendation-name">
-                      {{ item.name }}
-                    </div>
-                    <div class="text-caption text-medium-emphasis">
-                      {{ Math.round(item.predictedLike * 100) }}% · <span class="text-capitalize">{{ humanize(item.kind) }}</span>
-                    </div>
-                  </div>
-                </v-card>
-              </v-col>
-            </v-row>
-          </v-card-text>
-        </v-card>
-      </v-col>
-    </v-row>
+    <section class="week">
+      <div class="week__head">
+        <h2 class="week__title">
+          {{ $t("recipe-insights.this-week") }}
+        </h2>
+        <span class="week__hint">{{ $t("recipe-insights.this-week-hint") }}</span>
+      </div>
+      <p v-if="!state?.traits.length" class="week__empty">
+        {{ $t("recipe-insights.profile-empty") }}
+      </p>
+      <div v-else class="cravings">
+        <div v-for="column in cravingColumns" :key="column.key" class="craving-col">
+          <div class="section-title">
+            {{ column.title }}
+          </div>
+          <div v-if="!column.traits.length" class="craving-col__empty">
+            {{ $t("recipe-insights.nothing-yet") }}
+          </div>
+          <div
+            v-for="trait in column.traits"
+            :key="`${trait.facet}-${trait.parent}-${trait.value}`"
+            class="craving"
+            :class="[`craving--${column.key === 'avoid' ? 'dislikes' : 'likes'}`, { 'craving--leaning': trait.status === 'learning' }]"
+          >
+            <div class="craving__name">
+              {{ humanize(trait.value) }}
+              <span v-if="trait.parent" class="craving__parent">{{ humanize(trait.parent) }}</span>
+              <span v-if="trait.status === 'learning'" class="craving__leaning">{{ $t("recipe-insights.leaning") }}</span>
+            </div>
+            <div class="craving__bar">
+              <div class="craving__fill" :style="{ width: `${Math.round(trait.likeProbability * 100)}%` }" />
+            </div>
+            <div class="craving__percent">
+              {{ Math.round(trait.likeProbability * 100) }}%
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section v-if="state?.traits.length" class="profile">
+      <button type="button" class="profile__toggle" @click="profileOpen = !profileOpen">
+        <span>{{ $t("recipe-insights.your-profile") }}</span>
+        <v-icon :icon="profileOpen ? $globals.icons.chevronUp : $globals.icons.chevronDown" size="18" />
+      </button>
+      <div v-if="profileOpen" class="profile__grid">
+        <div v-for="group in traitGroups" :key="group.facet" class="profile__group">
+          <div class="section-title">
+            {{ $t(`recipe-insights.facet-${group.facet}`) }}
+          </div>
+          <div v-for="trait in group.visible" :key="`${trait.parent}-${trait.value}`" class="trait-row">
+            <div class="trait-name">
+              <span v-if="trait.parent" class="text-medium-emphasis">{{ humanize(trait.parent) }} › </span>{{ humanize(trait.value) }}
+            </div>
+            <v-progress-linear :model-value="trait.likeProbability * 100" :color="statusColor(trait.status)" height="6" rounded />
+            <div class="trait-percent">
+              {{ Math.round(trait.likeProbability * 100) }}%
+            </div>
+            <span class="trait-status" :class="`trait-status--${trait.status}`">
+              {{ $t(`recipe-insights.status-${trait.status}`) }}
+            </span>
+          </div>
+          <v-btn
+            v-if="group.traits.length > TRAITS_SHOWN"
+            variant="text"
+            size="small"
+            color="primary"
+            class="px-1"
+            @click="toggleFacet(group.facet)"
+          >
+            {{ expanded.includes(group.facet) ? $t("recipe-insights.show-fewer") : $t("recipe-insights.show-all", { count: group.traits.length }) }}
+          </v-btn>
+        </div>
+      </div>
+    </section>
   </v-container>
 </template>
 
@@ -237,7 +231,9 @@ definePageMeta({
 });
 
 const SWIPE_DISTANCE = 120;
-const FACETS = ["family", "kind", "cuisine", "main"];
+const FACETS = ["main", "kind", "cuisine", "family"];
+const CRAVINGS_SHOWN = 6;
+const STALE_DAYS = 7;
 const TRAITS_SHOWN = 6;
 const STATUS_ORDER: Record<string, number> = { likes: 0, dislikes: 1, learning: 2 };
 
@@ -257,6 +253,9 @@ const leaving = ref<DiscoverChoice | null>(null);
 const drag = reactive({ active: false, pointerId: -1, startX: 0, startY: 0, x: 0, y: 0 });
 
 const card = computed(() => state.value?.nextCards[0] ?? null);
+const matches = computed(() =>
+  state.value?.recommendations.length ? state.value.recommendations : (state.value?.nextCards.slice(2) ?? []),
+);
 const nextCard = computed(() => state.value?.nextCards[1] ?? null);
 
 const cardStyle = computed(() => {
@@ -275,6 +274,40 @@ const likeOpacity = computed(() => (leaving.value === "like" ? 1 : Math.max(0, M
 const dislikeOpacity = computed(() => (leaving.value === "dislike" ? 1 : Math.max(0, Math.min(1, -drag.x / SWIPE_DISTANCE))));
 
 const expanded = ref<string[]>([]);
+const profileOpen = ref(false);
+
+const startedAt = computed(() => (state.value?.sessionStarted ? new Date(state.value.sessionStarted) : null));
+const sessionLabel = computed(() =>
+  startedAt.value
+    ? i18n.t("recipe-insights.week-started", { date: startedAt.value.toLocaleDateString(i18n.locale.value, { weekday: "short", month: "short", day: "numeric" }) })
+    : "",
+);
+const staleDays = computed(() => {
+  if (!startedAt.value || !state.value?.swipes) {
+    return 0;
+  }
+  const days = Math.floor((Date.now() - startedAt.value.getTime()) / 86_400_000);
+  return days >= STALE_DAYS ? days : 0;
+});
+
+// Decided traits first, then the ones the swipes lean toward, so the week shows something early.
+function strongest(facets: string[], status: "likes" | "dislikes") {
+  const leaning = (trait: DiscoverTraitOut) =>
+    trait.status === "learning"
+    && trait.swipes >= 2
+    && (status === "likes" ? trait.likeProbability >= 0.6 : trait.likeProbability <= 0.35);
+  const score = (trait: DiscoverTraitOut) => (status === "likes" ? trait.likeProbability : 1 - trait.likeProbability);
+  return (state.value?.traits ?? [])
+    .filter(trait => facets.includes(trait.facet) && (trait.status === status || leaning(trait)))
+    .sort((a, b) => Number(b.status === status) - Number(a.status === status) || score(b) - score(a))
+    .slice(0, CRAVINGS_SHOWN);
+}
+
+const cravingColumns = computed(() => [
+  { key: "ingredients", title: i18n.t("recipe-insights.craving-ingredients"), traits: strongest(["main"], "likes") },
+  { key: "dishes", title: i18n.t("recipe-insights.craving-dishes"), traits: strongest(["kind", "cuisine"], "likes") },
+  { key: "avoid", title: i18n.t("recipe-insights.not-this-week"), traits: strongest(["main", "kind", "cuisine"], "dislikes") },
+]);
 
 function compareTraits(a: DiscoverTraitOut, b: DiscoverTraitOut) {
   const order = (STATUS_ORDER[a.status] ?? 3) - (STATUS_ORDER[b.status] ?? 3);
@@ -448,18 +481,83 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown));
 </script>
 
 <style scoped>
+.discover {
+  max-width: 1200px;
+}
+
+.discover__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.discover__title {
+  font-size: 32px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.discover__subtitle {
+  max-width: 620px;
+  margin: 4px 0 0;
+  font-size: 14px;
+  color: rgba(var(--v-theme-on-surface), 0.6);
+}
+
+.discover__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.discover__since {
+  font-size: 13px;
+  color: rgba(var(--v-theme-on-surface), 0.55);
+}
+
+.stage {
+  display: grid;
+  grid-template-columns: minmax(320px, 440px) minmax(0, 1fr);
+  gap: 32px;
+  align-items: start;
+}
+
+.deck-progress {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.deck-progress__counts {
+  font-weight: 400;
+  color: rgba(var(--v-theme-on-surface), 0.55);
+}
+
 .card-stack {
   position: relative;
-  min-height: 470px;
+  aspect-ratio: 4 / 5;
 }
 
 .card-stack--empty {
-  min-height: 0;
+  aspect-ratio: auto;
 }
 
 .swipe-card {
   position: absolute;
-  inset: 0 0 auto 0;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 22px;
+  background: rgba(var(--v-theme-on-surface), 0.08);
+  box-shadow:
+    0 18px 40px rgba(0, 0, 0, 0.18),
+    0 2px 6px rgba(0, 0, 0, 0.08);
   touch-action: pan-y;
   user-select: none;
   cursor: grab;
@@ -474,9 +572,62 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown));
 }
 
 .swipe-card--next {
-  transform: scale(0.95) translateY(12px);
-  opacity: 0.6;
+  transform: scale(0.94) translateY(16px);
+  opacity: 0.7;
   pointer-events: none;
+  box-shadow: none;
+}
+
+.swipe-card__image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+.swipe-card__shade {
+  position: absolute;
+  inset: 45% 0 0;
+  background: linear-gradient(to bottom, transparent, rgba(0, 0, 0, 0.78));
+  pointer-events: none;
+}
+
+.swipe-card__info {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 22px;
+  color: #fff;
+  pointer-events: none;
+}
+
+.swipe-card__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.swipe-card__tags span {
+  padding: 2px 10px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 500;
+  text-transform: capitalize;
+  background: rgba(255, 255, 255, 0.2);
+  backdrop-filter: blur(8px);
+}
+
+.swipe-card__name {
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+.swipe-card__meta {
+  margin-top: 6px;
+  font-size: 13px;
+  opacity: 0.85;
 }
 
 .swipe-stamp {
@@ -485,42 +636,321 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown));
   z-index: 2;
   padding: 4px 14px;
   border: 4px solid currentColor;
-  border-radius: 8px;
+  border-radius: 10px;
   font-size: 1.6rem;
   font-weight: 800;
   text-transform: uppercase;
   pointer-events: none;
-  background: rgba(255, 255, 255, 0.85);
+  background: rgba(255, 255, 255, 0.9);
 }
 
 .swipe-stamp--like {
   left: 20px;
-  color: rgb(var(--v-theme-success));
+  color: #34c759;
   transform: rotate(-14deg);
 }
 
 .swipe-stamp--dislike {
   right: 20px;
-  color: rgb(var(--v-theme-error));
+  color: #ff3b30;
   transform: rotate(14deg);
+}
+
+.deck-actions {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 18px;
+  margin-top: 20px;
+}
+
+.round {
+  border: 0;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: rgb(var(--v-theme-surface));
+  box-shadow:
+    0 6px 18px rgba(0, 0, 0, 0.12),
+    0 0 0 1px rgba(var(--v-theme-on-surface), 0.06);
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.round:not(:disabled):hover {
+  transform: scale(1.07);
+}
+
+.round:disabled {
+  opacity: 0.4;
+}
+
+.round--small {
+  width: 44px;
+  height: 44px;
+  color: rgba(var(--v-theme-on-surface), 0.6);
+}
+
+.round--no {
+  color: #ff3b30;
+}
+
+.round--yes {
+  color: #34c759;
+}
+
+.deck-help {
+  margin: 12px 0 0;
+  text-align: center;
+  font-size: 12px;
+  color: rgba(var(--v-theme-on-surface), 0.5);
+}
+
+.section-title {
+  margin-bottom: 10px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: rgba(var(--v-theme-on-surface), 0.65);
+}
+
+.matches {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 12px;
+}
+
+.match {
+  position: relative;
+  display: block;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 16px;
+  background: rgba(var(--v-theme-on-surface), 0.06);
+  color: #fff;
+  text-decoration: none;
+}
+
+.match img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.4s ease;
+}
+
+.match:hover img {
+  transform: scale(1.05);
+}
+
+.match__shade {
+  position: absolute;
+  inset: 40% 0 0;
+  background: linear-gradient(to bottom, transparent, rgba(0, 0, 0, 0.75));
+}
+
+.match__text {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 12px;
+}
+
+.match__name {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.25;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.match__meta {
+  margin-top: 2px;
+  font-size: 12px;
+  opacity: 0.85;
+  text-transform: capitalize;
+}
+
+.week {
+  margin-top: 40px;
+  padding: 24px;
+  border-radius: 20px;
+  border: 1px solid rgba(var(--v-theme-on-surface), 0.08);
+  background:
+    radial-gradient(circle at 100% 0%, rgba(var(--v-theme-primary), 0.08), transparent 50%), rgb(var(--v-theme-surface));
+}
+
+.week__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  margin-bottom: 18px;
+}
+
+.week__title {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+
+.week__hint,
+.week__empty {
+  font-size: 13px;
+  color: rgba(var(--v-theme-on-surface), 0.55);
+}
+
+.cravings {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.craving-col__empty {
+  font-size: 13px;
+  color: rgba(var(--v-theme-on-surface), 0.45);
+}
+
+.craving {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 70px 40px;
+  gap: 10px;
+  align-items: center;
+  padding: 8px 0;
+  border-bottom: 1px solid rgba(var(--v-theme-on-surface), 0.06);
+}
+
+.craving__name {
+  font-size: 15px;
+  font-weight: 500;
+  text-transform: capitalize;
+}
+
+.craving__parent {
+  margin-left: 4px;
+  font-size: 12px;
+  font-weight: 400;
+  color: rgba(var(--v-theme-on-surface), 0.5);
+}
+
+.craving__bar {
+  height: 5px;
+  border-radius: 3px;
+  background: rgba(var(--v-theme-on-surface), 0.08);
+}
+
+.craving__fill {
+  height: 100%;
+  border-radius: 3px;
+  background: #34c759;
+}
+
+.craving--dislikes .craving__fill {
+  background: #ff3b30;
+}
+
+.craving--leaning .craving__fill {
+  opacity: 0.45;
+}
+
+.craving__leaning {
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: 8px;
+  font-size: 11px;
+  font-weight: 400;
+  text-transform: none;
+  color: rgba(var(--v-theme-on-surface), 0.55);
+  background: rgba(var(--v-theme-on-surface), 0.06);
+}
+
+.craving__percent {
+  text-align: right;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: rgba(var(--v-theme-on-surface), 0.6);
+}
+
+.profile {
+  margin-top: 20px;
+}
+
+.profile__toggle {
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  color: inherit;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 2px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.profile__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 24px;
+  margin-top: 12px;
 }
 
 .trait-row {
   display: grid;
-  grid-template-columns: minmax(120px, 34%) 1fr 44px 96px;
+  grid-template-columns: minmax(110px, 1fr) 80px 38px 84px;
   gap: 10px;
   align-items: center;
-  padding: 3px 0;
+  padding: 4px 0;
+  font-size: 13px;
+}
+
+.trait-name {
+  text-transform: capitalize;
+}
+
+.trait-percent {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: rgba(var(--v-theme-on-surface), 0.6);
 }
 
 .trait-status {
   justify-self: start;
+  padding: 1px 8px;
+  border-radius: 10px;
+  font-size: 11px;
+  background: rgba(var(--v-theme-on-surface), 0.06);
 }
 
-.recommendation-name {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+.trait-status--likes {
+  color: #1d7a3a;
+  background: rgba(52, 199, 89, 0.14);
+}
+
+.trait-status--dislikes {
+  color: #c4251b;
+  background: rgba(255, 59, 48, 0.12);
+}
+
+@media (max-width: 900px) {
+  .stage {
+    grid-template-columns: 1fr;
+  }
+
+  .stage__deck {
+    max-width: 440px;
+    width: 100%;
+    margin: 0 auto;
+  }
+
+  .cravings {
+    grid-template-columns: 1fr;
+  }
 }
 </style>
