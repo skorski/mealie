@@ -152,6 +152,24 @@ class BlendDishOut(MealieOutModel):
 # -------------------------------------------------------------- discover ---
 
 
+class PlanTraitIn(MealieModel):
+    facet: str = Field(pattern="^(family|kind|cuisine|main|ingredient)$")
+    value: str = Field(min_length=1, max_length=80)
+
+
+class DiscoverAsksUpdate(MealieModel):
+    """This week's answers to "anything you're craving?" and "anything to leave out?"."""
+
+    cravings: list[PlanTraitIn] = Field(default=[], max_length=30)
+    avoid: list[PlanTraitIn] = Field(default=[], max_length=30)
+
+
+class DiscoverAskOptionOut(MealieOutModel):
+    facet: str
+    value: str
+    recipes: int
+
+
 class DiscoverChoice(StrEnum):
     like = "like"
     dislike = "dislike"
@@ -176,6 +194,7 @@ class DiscoverCardOut(MealieOutModel):
     predicted_like: float
     information: float
     learning: str = ""
+    craved: bool = False
 
 
 class DiscoverTraitOut(MealieOutModel):
@@ -197,6 +216,7 @@ class DiscoverRecommendationOut(MealieOutModel):
     kind: str
     cuisine: str
     predicted_like: float
+    craved: bool = False
 
 
 class DiscoverStateOut(MealieOutModel):
@@ -210,6 +230,10 @@ class DiscoverStateOut(MealieOutModel):
     traits: list[DiscoverTraitOut] = []
     recommendations: list[DiscoverRecommendationOut] = []
     next_cards: list[DiscoverCardOut] = []
+    cravings: list[PlanTraitIn] = []
+    avoid: list[PlanTraitIn] = []
+    ask_options: list[DiscoverAskOptionOut] = []
+    excluded_recipes: int = 0
 
 
 # ---------------------------------------------------------------- elevate ---
@@ -302,11 +326,6 @@ class CookOut(MealieOutModel):
 
 
 # ------------------------------------------------------------------- plan ---
-
-
-class PlanTraitIn(MealieModel):
-    facet: str = Field(pattern="^(family|kind|cuisine|main|ingredient)$")
-    value: str = Field(min_length=1, max_length=80)
 
 
 class PlanRequest(MealieModel):

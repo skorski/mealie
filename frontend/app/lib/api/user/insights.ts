@@ -5,6 +5,7 @@ import type {
   BlendOut,
   CookOut,
   CookRequest,
+  DiscoverAsksUpdate,
   DiscoverChoice,
   DiscoverStateOut,
   ElevateOut,
@@ -30,6 +31,7 @@ const routes = {
   swipes: `${prefix}/discover/swipes`,
   undo: `${prefix}/discover/undo`,
   reset: `${prefix}/discover/reset`,
+  asks: `${prefix}/discover/asks`,
 };
 
 export interface BlendQuery {
@@ -104,5 +106,9 @@ export class InsightsAPI extends BaseAPI {
 
   async reset() {
     return await this.requests.post<DiscoverStateOut>(route(routes.reset), {});
+  }
+
+  async setAsks(asks: DiscoverAsksUpdate) {
+    return await this.requests.put<DiscoverStateOut, DiscoverAsksUpdate>(route(routes.asks), asks);
   }
 }

@@ -191,3 +191,23 @@ def test_discover_never_offers_a_swiped_recipe_and_is_deterministic():
     assert not {"cookie0", "beef0"} & set(cards)
     assert len({c.recipe.dish_key for c in first.candidates}) == len(cards)
     assert set(first.predictions) == {r.recipe_id for r in recipes}
+
+
+def test_discover_cravings_lead_the_deck_and_left_out_recipes_never_show():
+    recipes = dessert_corpus()
+    craved = {f"pie{i}": 1 for i in range(6)}
+    avoided = {f"beef{i}" for i in range(6)}
+    plain = discover.evaluate("session", recipes, [], count=3)
+    result = discover.evaluate("session", recipes, [], count=3, craved=craved, avoided=avoided)
+
+    cards = [c.recipe.recipe_id for c in result.candidates]
+    assert [c.craved for c in result.candidates][:2] == [True, True]
+    assert cards[0].startswith("pie") and cards[1].startswith("pie")
+    # Every third card is chosen on information alone, so the deck keeps exploring.
+    assert not cards[2].startswith("pie")
+    shown = set(cards) | {r.recipe_id for r, _ in result.recommendations}
+    assert not shown & avoided
+    # A craving is enough for a recommendation before any swipes; the like estimate is unchanged.
+    assert {r.recipe_id for r, _ in result.recommendations} <= set(craved)
+    assert result.recommendations and result.craved == set(craved)
+    assert result.predictions == plain.predictions

@@ -91,6 +91,15 @@ predictions_table = sa.Table(
     sa.Column("information", sa.Float, nullable=False),
 )
 
+asks_table = sa.Table(
+    "discover_asks",
+    metadata,
+    sa.Column("session_id", sa.String, primary_key=True),
+    sa.Column("cravings", sa.Text, nullable=False),
+    sa.Column("avoid", sa.Text, nullable=False),
+    sa.Column("updated_at", sa.Float, nullable=False),
+)
+
 meta_table = sa.Table(
     "insight_meta",
     metadata,
@@ -384,6 +393,25 @@ class RepositoryInsights:
                 .where(swipes_table.c.position == position)
             )
         return True
+
+    def asks(self, session_id: str) -> tuple[list[dict], list[dict]]:
+        """What the cook said they crave and want to leave out this week: [{facet, value}] each."""
+        with self.engine.connect() as conn:
+            row = conn.execute(sa.select(asks_table).where(asks_table.c.session_id == session_id)).first()
+        if row is None:
+            return [], []
+        return json.loads(row.cravings), json.loads(row.avoid)
+
+    def set_asks(self, session_id: str, cravings: list[dict], avoid: list[dict]) -> None:
+        now = time.time()
+        with self.engine.begin() as conn:
+            conn.execute(sa.delete(asks_table).where(asks_table.c.session_id == session_id))
+            conn.execute(
+                sa.insert(asks_table).values(
+                    session_id=session_id, cravings=json.dumps(cravings), avoid=json.dumps(avoid), updated_at=now
+                )
+            )
+            conn.execute(sa.update(sessions_table).where(sessions_table.c.id == session_id).values(updated_at=now))
 
     def save_predictions(self, session_id: str, values: list[tuple[str, float, float]]) -> None:
         with self.engine.begin() as conn:

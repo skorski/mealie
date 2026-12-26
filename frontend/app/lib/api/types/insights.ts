@@ -123,6 +123,16 @@ export interface DiscoverCardOut {
   predictedLike: number;
   information: number;
   learning: string;
+  craved: boolean;
+}
+export interface DiscoverAskOptionOut {
+  facet: string;
+  value: string;
+  recipes: number;
+}
+export interface DiscoverAsksUpdate {
+  cravings?: PlanTraitIn[];
+  avoid?: PlanTraitIn[];
 }
 export interface DiscoverRecommendationOut {
   recipeId: string;
@@ -133,6 +143,7 @@ export interface DiscoverRecommendationOut {
   kind: string;
   cuisine: string;
   predictedLike: number;
+  craved: boolean;
 }
 export interface DiscoverStateOut {
   sessionStarted: string | null;
@@ -145,6 +156,10 @@ export interface DiscoverStateOut {
   traits: DiscoverTraitOut[];
   recommendations: DiscoverRecommendationOut[];
   nextCards: DiscoverCardOut[];
+  cravings: PlanTraitIn[];
+  avoid: PlanTraitIn[];
+  askOptions: DiscoverAskOptionOut[];
+  excludedRecipes: number;
 }
 export interface DiscoverTraitOut {
   facet: string;

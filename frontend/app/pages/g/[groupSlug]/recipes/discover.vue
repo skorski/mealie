@@ -47,6 +47,58 @@
       <v-card-text>{{ $t("recipe-insights.new-week-confirm") }}</v-card-text>
     </BaseDialog>
 
+    <section class="asks" :aria-label="$t('recipe-insights.asks-title')">
+      <div v-for="column in askColumns" :key="column.key" class="ask" :class="`ask--${column.key}`">
+        <label class="ask__label" :for="`ask-${column.key}`">
+          <v-icon size="16" :icon="$globals.icons[column.icon]" />
+          {{ column.title }}
+        </label>
+        <div class="ask__field">
+          <button
+            v-for="trait in column.items"
+            :key="askKey(trait)"
+            type="button"
+            class="ask-chip"
+            :class="`ask-chip--${column.key}`"
+            :aria-label="$t('recipe-insights.asks-remove', { item: askLabel(trait) })"
+            :disabled="asksSaving"
+            @click="removeAsk(column.key, trait)"
+          >
+            {{ askLabel(trait) }}
+            <v-icon size="13" :icon="$globals.icons.close" />
+          </button>
+          <v-combobox
+            :id="`ask-${column.key}`"
+            :model-value="column.items.map(asItem)"
+            :items="askItems"
+            item-title="label"
+            item-value="label"
+            return-object
+            multiple
+            :placeholder="column.items.length ? '' : column.placeholder"
+            density="compact"
+            variant="plain"
+            hide-details
+            hide-no-data
+            hide-selected
+            class="ask__input"
+            :disabled="asksSaving"
+            @update:model-value="onAskInput(column.key, $event)"
+          >
+            <template #selection />
+          </v-combobox>
+        </div>
+      </div>
+      <p class="asks__note">
+        <template v-if="state?.excludedRecipes">
+          {{ $t("recipe-insights.asks-excluded", { count: state.excludedRecipes }) }}
+        </template>
+        <template v-else>
+          {{ $t("recipe-insights.asks-hint") }}
+        </template>
+      </p>
+    </section>
+
     <section class="stage">
       <div class="stage__deck">
         <div class="deck-progress">
@@ -88,6 +140,7 @@
             <div class="swipe-card__shade" />
             <div class="swipe-card__info">
               <div class="swipe-card__tags">
+                <span v-if="card.craved" class="swipe-card__craved">{{ $t("recipe-insights.craved") }}</span>
                 <span>{{ humanize(card.kind) }}</span>
                 <span v-if="card.cuisine !== 'other'">{{ humanize(card.cuisine) }}</span>
                 <span v-if="card.mainIngredient !== 'other'">{{ humanize(card.mainIngredient) }}</span>
@@ -137,7 +190,10 @@
             <div class="match__shade" />
             <div class="match__text">
               <div class="match__name">{{ item.name }}</div>
-              <div class="match__meta">{{ Math.round(item.predictedLike * 100) }}% · {{ humanize(item.kind) }}</div>
+              <div class="match__meta">
+                <span v-if="item.craved" class="match__craved">{{ $t("recipe-insights.craved") }}</span>
+                {{ Math.round(item.predictedLike * 100) }}% · {{ humanize(item.kind) }}
+              </div>
             </div>
           </NuxtLink>
         </div>
@@ -151,7 +207,7 @@
         </h2>
         <span class="week__hint">{{ $t("recipe-insights.this-week-hint") }}</span>
       </div>
-      <p v-if="!state?.traits.length" class="week__empty">
+      <p v-if="!state?.traits.length && !hasAsks" class="week__empty">
         {{ $t("recipe-insights.profile-empty") }}
       </p>
       <div v-else class="cravings">
@@ -159,7 +215,13 @@
           <div class="section-title">
             {{ column.title }}
           </div>
-          <div v-if="!column.traits.length" class="craving-col__empty">
+          <div v-for="trait in column.asked" :key="`asked-${askKey(trait)}`" class="craving craving--asked" :class="`craving--${column.key === 'avoid' ? 'dislikes' : 'likes'}`">
+            <div class="craving__name">
+              {{ askLabel(trait) }}
+              <span class="craving__said">{{ $t("recipe-insights.you-said") }}</span>
+            </div>
+          </div>
+          <div v-if="!column.traits.length && !column.asked.length" class="craving-col__empty">
             {{ $t("recipe-insights.nothing-yet") }}
           </div>
           <div
@@ -224,7 +286,7 @@
 
 <script setup lang="ts">
 import { useStaticRoutes, useUserApi } from "~/composables/api";
-import type { DiscoverChoice, DiscoverStateOut, DiscoverTraitOut } from "~/lib/api/types/insights";
+import type { DiscoverAskOptionOut, DiscoverChoice, DiscoverStateOut, DiscoverTraitOut, PlanTraitIn } from "~/lib/api/types/insights";
 
 definePageMeta({
   middleware: ["auth", "group-only"],
@@ -303,11 +365,117 @@ function strongest(facets: string[], status: "likes" | "dislikes") {
     .slice(0, CRAVINGS_SHOWN);
 }
 
+const askedCravings = computed(() => state.value?.cravings ?? []);
+const askedAvoid = computed(() => state.value?.avoid ?? []);
+const hasAsks = computed(() => askedCravings.value.length + askedAvoid.value.length > 0);
+
 const cravingColumns = computed(() => [
-  { key: "ingredients", title: i18n.t("recipe-insights.craving-ingredients"), traits: strongest(["main"], "likes") },
-  { key: "dishes", title: i18n.t("recipe-insights.craving-dishes"), traits: strongest(["kind", "cuisine"], "likes") },
-  { key: "avoid", title: i18n.t("recipe-insights.not-this-week"), traits: strongest(["main", "kind", "cuisine"], "dislikes") },
+  {
+    key: "ingredients",
+    title: i18n.t("recipe-insights.craving-ingredients"),
+    asked: askedCravings.value.filter(trait => ["main", "ingredient"].includes(trait.facet)),
+    traits: strongest(["main"], "likes"),
+  },
+  {
+    key: "dishes",
+    title: i18n.t("recipe-insights.craving-dishes"),
+    asked: askedCravings.value.filter(trait => ["kind", "cuisine", "family"].includes(trait.facet)),
+    traits: strongest(["kind", "cuisine"], "likes"),
+  },
+  {
+    key: "avoid",
+    title: i18n.t("recipe-insights.not-this-week"),
+    asked: askedAvoid.value,
+    traits: strongest(["main", "kind", "cuisine"], "dislikes"),
+  },
 ]);
+
+// "Anything you're craving?" and "Anything to leave out?" for this week.
+type AskKind = "crave" | "avoid";
+interface AskItem extends PlanTraitIn {
+  label: string;
+}
+
+const asksSaving = ref(false);
+
+function askKey(trait: PlanTraitIn) {
+  return `${trait.facet}:${trait.value}`;
+}
+
+function askLabel(trait: PlanTraitIn) {
+  return trait.facet === "ingredient"
+    ? trait.value
+    : `${humanize(trait.value)} · ${i18n.t(`recipe-insights.week-facet-${trait.facet}`)}`;
+}
+
+const askItems = computed<AskItem[]>(() => {
+  const chosen = new Set([...askedCravings.value, ...askedAvoid.value].map(askKey));
+  return (state.value?.askOptions ?? [])
+    .filter((option: DiscoverAskOptionOut) => !chosen.has(askKey(option)))
+    .map(option => ({ facet: option.facet, value: option.value, label: askLabel(option) }));
+});
+
+const askColumns = computed(() => [
+  {
+    key: "crave" as AskKind,
+    title: i18n.t("recipe-insights.asks-crave"),
+    placeholder: i18n.t("recipe-insights.asks-crave-placeholder"),
+    icon: "heart",
+    items: askedCravings.value,
+  },
+  {
+    key: "avoid" as AskKind,
+    title: i18n.t("recipe-insights.asks-avoid"),
+    placeholder: i18n.t("recipe-insights.asks-avoid-placeholder"),
+    icon: "cancel",
+    items: askedAvoid.value,
+  },
+]);
+
+async function saveAsks(cravings: PlanTraitIn[], avoid: PlanTraitIn[]) {
+  asksSaving.value = true;
+  try {
+    await apply(api.insights.setAsks({ cravings, avoid }));
+  }
+  finally {
+    asksSaving.value = false;
+  }
+}
+
+function asItem(trait: PlanTraitIn): AskItem {
+  return { ...trait, label: askLabel(trait) };
+}
+
+// The combobox holds this list plus what was just picked or typed (Enter); only that new entry matters.
+function onAskInput(kind: AskKind, values: (AskItem | string)[]) {
+  const current = new Set((kind === "crave" ? askedCravings.value : askedAvoid.value).map(askLabel));
+  const added = values.find(value => (typeof value === "string" ? value.trim() !== "" : !current.has(value.label)));
+  if (added) {
+    addAsk(kind, added);
+  }
+}
+
+function addAsk(kind: AskKind, value: AskItem | string | null) {
+  if (!value) {
+    return;
+  }
+  const trait = typeof value === "string"
+    ? { facet: "ingredient", value: value.trim().toLowerCase() }
+    : { facet: value.facet, value: value.value };
+  if (!trait.value) {
+    return;
+  }
+  const others = (list: PlanTraitIn[]) => list.filter(item => askKey(item) !== askKey(trait));
+  // Saying you want something removes it from "leave out", and the other way round.
+  const cravings = kind === "crave" ? [...others(askedCravings.value), trait] : others(askedCravings.value);
+  const avoid = kind === "avoid" ? [...others(askedAvoid.value), trait] : others(askedAvoid.value);
+  saveAsks(cravings, avoid);
+}
+
+function removeAsk(kind: AskKind, trait: PlanTraitIn) {
+  const without = (list: PlanTraitIn[]) => list.filter(item => askKey(item) !== askKey(trait));
+  saveAsks(kind === "crave" ? without(askedCravings.value) : askedCravings.value, kind === "avoid" ? without(askedAvoid.value) : askedAvoid.value);
+}
 
 function compareTraits(a: DiscoverTraitOut, b: DiscoverTraitOut) {
   const order = (STATUS_ORDER[a.status] ?? 3) - (STATUS_ORDER[b.status] ?? 3);
@@ -517,6 +685,131 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown));
 .discover__since {
   font-size: 13px;
   color: rgba(var(--v-theme-on-surface), 0.55);
+}
+
+.asks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.ask {
+  padding: 10px 14px 6px;
+  border: 1px solid rgba(var(--v-theme-on-surface), 0.1);
+  border-radius: 14px;
+  background: rgba(var(--v-theme-surface), 1);
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.ask:focus-within {
+  border-color: rgba(var(--v-theme-primary), 0.55);
+  box-shadow: 0 0 0 3px rgba(var(--v-theme-primary), 0.12);
+}
+
+.ask__label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: rgba(var(--v-theme-on-surface), 0.6);
+}
+
+.ask--crave .ask__label .v-icon {
+  color: rgb(var(--v-theme-success));
+}
+
+.ask--avoid .ask__label .v-icon {
+  color: rgb(var(--v-theme-error));
+}
+
+.ask__field {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+}
+
+.ask__input {
+  flex: 1 1 140px;
+  min-width: 140px;
+}
+
+.ask-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px 3px 10px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.4;
+  cursor: pointer;
+  transition: opacity 0.15s ease;
+}
+
+.ask-chip:hover {
+  opacity: 0.8;
+}
+
+.ask-chip--crave {
+  background: rgba(var(--v-theme-success), 0.14);
+  color: rgb(var(--v-theme-success));
+}
+
+.ask-chip--avoid {
+  background: rgba(var(--v-theme-error), 0.12);
+  color: rgb(var(--v-theme-error));
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+}
+
+.asks__note {
+  grid-column: 1 / -1;
+  margin: -4px 2px 0;
+  font-size: 12px;
+  color: rgba(var(--v-theme-on-surface), 0.55);
+}
+
+.swipe-card__craved,
+.match__craved {
+  background: rgb(var(--v-theme-success)) !important;
+  color: #fff;
+}
+
+.match__craved {
+  display: inline-block;
+  margin-right: 4px;
+  padding: 0 6px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.craving.craving--asked {
+  grid-template-columns: 1fr;
+}
+
+.craving__said {
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 600;
+  background: rgba(var(--v-theme-on-surface), 0.08);
+  color: rgba(var(--v-theme-on-surface), 0.65);
+}
+
+@media (max-width: 700px) {
+  .asks {
+    grid-template-columns: 1fr;
+  }
 }
 
 .stage {

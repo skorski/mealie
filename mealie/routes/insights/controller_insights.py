@@ -11,6 +11,7 @@ from mealie.schema.insights.insights import (
     BlendOut,
     CookOut,
     CookRequest,
+    DiscoverAsksUpdate,
     DiscoverStateOut,
     DiscoverSwipeCreate,
     ElevateOut,
@@ -108,6 +109,10 @@ class InsightsController(BaseUserController):
             return self.service.swipe(self.user.id, data.recipe_id, data.choice)
         except ValueError as e:
             raise not_found() from e
+
+    @router.put("/discover/asks", response_model=DiscoverStateOut)
+    def update_discover_asks(self, data: DiscoverAsksUpdate):
+        return self.service.set_asks(self.user.id, data)
 
     @router.post("/discover/undo", response_model=DiscoverStateOut)
     def undo_swipe(self):

@@ -351,3 +351,68 @@ def test_discover_reports_when_the_session_started(api_client: TestClient, uniqu
     assert api_client.get(api_routes.insights_discover, headers=unique_user.token).json()["sessionStarted"] == first
     second = api_client.post(api_routes.insights_discover_reset, headers=unique_user.token).json()["sessionStarted"]
     assert second > first
+
+
+def test_discover_asks_steer_cards_recommendations_and_the_week(
+    api_client: TestClient, unique_user_fn_scoped: TestUser
+):
+    unique_user = unique_user_fn_scoped
+    tag = random_string(6)
+    dishes = {
+        "carrot": ["1 lb carrots", "1 onion", "2 cups stock"],
+        "squash": ["1 butternut squash", "1 onion", "2 cups stock"],
+        "mushroom": ["1 lb mushrooms", "1 onion", "2 cups stock"],
+    }
+    created = {name: create_recipe(unique_user, f"Ask Soup {name} {tag}", lines) for name, lines in dishes.items()}
+    labels = [
+        parsed_label(
+            api_client,
+            unique_user,
+            recipe.slug,
+            dish=f"{name} soup {tag}",
+            family="soup",
+            kind="creamy-soup",
+            cuisine="american",
+            mainIngredient="vegetables",
+        )
+        for name, recipe in created.items()
+    ]
+    assert api_client.put(api_routes.insights_labels, json={"labels": labels}, headers=unique_user.token).json()[
+        "stored"
+    ] == len(labels)
+
+    state = api_client.post(api_routes.insights_discover_reset, headers=unique_user.token).json()
+    assert state["cravings"] == [] and state["avoid"] == []
+    assert state["recommendations"] == []
+    assert {"facet": "ingredient", "value": "onion", "recipes": 3} in state["askOptions"]
+
+    response = api_client.put(
+        api_routes.insights_discover_asks,
+        json={
+            "cravings": [{"facet": "ingredient", "value": " Carrot "}, {"facet": "ingredient", "value": "mushroom"}],
+            "avoid": [{"facet": "ingredient", "value": "mushroom"}],
+        },
+        headers=unique_user.token,
+    )
+    assert response.status_code == 200
+    state = response.json()
+    # Leaving something out wins over craving it.
+    assert state["cravings"] == [{"facet": "ingredient", "value": "carrot"}]
+    assert state["avoid"] == [{"facet": "ingredient", "value": "mushroom"}]
+    assert state["excludedRecipes"] == 1
+    shown = {c["slug"] for c in state["nextCards"]} | {r["slug"] for r in state["recommendations"]}
+    assert created["mushroom"].slug not in shown
+    # A craving is enough for a recommendation before any swipes.
+    craved = [r for r in state["recommendations"] if r["slug"] == created["carrot"].slug]
+    assert craved and craved[0]["craved"]
+    assert {c["slug"]: c["craved"] for c in state["nextCards"]}.get(created["carrot"].slug, True)
+
+    plan = api_client.post(
+        api_routes.insights_plan, json={"nights": 2, "families": ["soup"]}, headers=unique_user.token
+    ).json()
+    assert {"facet": "ingredient", "value": "carrot"} in plan["cravings"]
+    assert {"facet": "ingredient", "value": "mushroom"} in plan["avoid"]
+    assert created["mushroom"].slug not in {n["slug"] for n in plan["nights"]}
+
+    state = api_client.post(api_routes.insights_discover_reset, headers=unique_user.token).json()
+    assert state["cravings"] == [] and state["avoid"] == [] and state["excludedRecipes"] == 0

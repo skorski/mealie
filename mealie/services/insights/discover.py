@@ -45,6 +45,12 @@ DETERMINED_PROGRESS = 0.25
 PROGRESS_WEIGHTS = {"family": 0.4, "kind": 0.3, "cuisine": 0.15, "main": 0.15}
 RECOMMENDATIONS = 12
 RECOMMEND_MIN = 0.55
+# Stated cravings: a card that matches one is this much more likely to be shown, and a matching
+# recommendation gets this much added to its predicted like (enough to pass RECOMMEND_MIN before any swipes).
+CRAVING_CARD_BONUS = 1.5
+CRAVING_RANK_BONUS = 0.15
+CRAVING_MATCH_CAP = 2
+EXPLORE_EVERY = 3
 PER_KIND = 3
 MIN_FACET_SHARE = 0.01
 # Learning about a trait that covers many recipes improves more predictions. Bounds of that weight:
@@ -249,6 +255,7 @@ class Candidate:
     probability: float
     information: float
     learning: str
+    craved: bool = False
 
 
 @dataclass
@@ -271,11 +278,25 @@ class DiscoverResult:
     progress: float
     determined: bool
     recommendations: list[tuple[RecipeFeatures, float]]
+    craved: set[str] = field(default_factory=set)
 
 
 def evaluate(
-    session_id: str, recipes: list[RecipeFeatures], swipes: list[tuple[str, str]], count: int = 3
+    session_id: str,
+    recipes: list[RecipeFeatures],
+    swipes: list[tuple[str, str]],
+    count: int = 3,
+    craved: dict[str, int] | None = None,
+    avoided: set[str] | None = None,
 ) -> DiscoverResult:
+    """Model the cook's taste from the swipes and pick the next cards.
+
+    `craved` maps recipe ids to how many of this week's stated cravings they match; those recipes come up
+    more often as cards and rank higher as recommendations. Recipes in `avoided` (things to leave out this
+    week) are never shown. The preference model itself uses only the swipes.
+    """
+    craved = craved or {}
+    avoided = avoided or set()
     by_id = {r.recipe_id: r for r in recipes}
     model = build_model(by_id, swipes)
     model.coverage = trait_coverage(recipes)
@@ -293,24 +314,38 @@ def evaluate(
         probability = model.probability(keys)
         information, learning = model.information(keys)
         predictions[recipe.recipe_id] = (round(probability, 4), round(information, 5))
-        if recipe.recipe_id in seen:
+        if recipe.recipe_id in seen or recipe.recipe_id in avoided:
             continue
         score = information * (RECENT_PENALTY if recent.get(recipe.dish_key) else 1.0)
         score *= 1 + COVERAGE_BONUS / (1 + family_swipes.get(recipe.family, 0)) ** 2
         score *= 1 + KIND_BONUS / (1 + kind_swipes.get(f"{recipe.family}/{recipe.kind}", 0)) ** 2
         if recipe.labeled:
             score *= 1.05
-        candidates.append(Candidate(recipe, probability, score, learning))
-    candidates.sort(key=lambda c: (-round(c.information, 6), _tiebreak(session_id, c.recipe.recipe_id)))
+        matches = min(craved.get(recipe.recipe_id, 0), CRAVING_MATCH_CAP)
+        candidates.append(Candidate(recipe, probability, score, learning, matches > 0))
 
+    def by_information(c: Candidate) -> tuple[float, float]:
+        return (-round(c.information, 6), _tiebreak(session_id, c.recipe.recipe_id))
+
+    def by_craving(c: Candidate) -> tuple[float, float]:
+        bonus = 1 + CRAVING_CARD_BONUS * min(craved.get(c.recipe.recipe_id, 0), CRAVING_MATCH_CAP)
+        return (-round(c.information * bonus, 6), _tiebreak(session_id, c.recipe.recipe_id))
+
+    # Cravings lead the deck, but every EXPLORE_EVERY-th card is picked on information alone, so the
+    # model still learns about the rest of the corpus while the cook works through what they crave.
+    plain = sorted(candidates, key=by_information)
+    steered = sorted(candidates, key=by_craving) if craved else plain
     picked: list[Candidate] = []
     dishes: set[str] = set()
-    for c in candidates:
-        if c.recipe.dish_key in dishes:
-            continue
-        picked.append(c)
-        dishes.add(c.recipe.dish_key)
-        if len(picked) >= count:
+    taken: set[str] = set()
+    for slot in range(count):
+        explore = bool(craved) and (len(swipes) + slot) % EXPLORE_EVERY == EXPLORE_EVERY - 1
+        for c in plain if explore else steered:
+            if c.recipe.recipe_id in taken or c.recipe.dish_key in dishes:
+                continue
+            picked.append(c)
+            taken.add(c.recipe.recipe_id)
+            dishes.add(c.recipe.dish_key)
             break
 
     shares = Counter(k for r in recipes for k in traits(r) if facet(k) != "bias")
@@ -345,15 +380,20 @@ def evaluate(
         else 0.0
     )
 
+    def rank(recipe: RecipeFeatures) -> float:
+        bonus = CRAVING_RANK_BONUS * min(craved.get(recipe.recipe_id, 0), CRAVING_MATCH_CAP)
+        return predictions[recipe.recipe_id][0] + bonus
+
     ranked = sorted(
-        ((r, predictions[r.recipe_id][0]) for r in recipes if r.recipe_id not in seen),
+        ((r, rank(r)) for r in recipes if r.recipe_id not in seen and r.recipe_id not in avoided),
         key=lambda item: (-item[1], _tiebreak(session_id, item[0].recipe_id)),
     )
     recommendations: list[tuple[RecipeFeatures, float]] = []
     per_kind: Counter[str] = Counter()
-    for recipe, probability in ranked:
+    for recipe, ranking in ranked:
         key = f"{recipe.family}/{recipe.kind}"
-        if probability < RECOMMEND_MIN:
+        probability = predictions[recipe.recipe_id][0]
+        if ranking < RECOMMEND_MIN:
             break
         if per_kind[key] >= PER_KIND:
             continue
@@ -369,6 +409,7 @@ def evaluate(
         progress=round(max(0.0, min(1.0, progress)), 4),
         determined=progress >= DETERMINED_PROGRESS and any(t.status == "likes" for t in trait_states),
         recommendations=recommendations,
+        craved={recipe_id for recipe_id, n in craved.items() if n > 0},
     )
 
 

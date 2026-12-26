@@ -54,6 +54,19 @@ more versions.
 **Discover** shows one recipe card at a time. Swipe right (or press →) to like
 a recipe, and swipe left (or press ←) to pass. Backspace undoes the last swipe.
 
+Above the cards, Discover asks the two questions to put to the table each week:
+
+- **Craving anything?** Add ingredients (for example *salmon* or *butternut
+  squash*), dish types, or cuisines. Recipes that match come up more often as
+  cards and rank higher in the matches, marked *Craving*. A craving is enough
+  for a match before any swipes.
+- **Anything to leave out?** Recipes that match are hidden from the cards and
+  the matches this week, and the page shows how many are hidden.
+
+The answers belong to the week. **This Week** plans with them, and **New week**
+clears them with the swipes. They do not change the taste model, which learns
+only from the swipes.
+
 Discover fits a Bayesian preference model (a probit model with a Laplace
 approximation) on the course, dish type, cuisine, and main ingredient of each
 recipe. For the next card, it picks the recipe with the highest expected
@@ -64,8 +77,9 @@ recommends recipes that you will probably like. Swipes, the profile, and the
 predictions are stored on the server for each user.
 
 The cards and best matches are at the top. Below them, **This week** shows what
-you are craving now: main ingredients and dishes that you like, and what to
-leave out this week. Traits that are not certain yet but that your swipes lean
+you are craving now: what you said first (*You said*), then the main
+ingredients and dishes that your swipes show you like, and what to leave out
+this week. Traits that are not certain yet but that your swipes lean
 toward are marked *leaning*. Cravings change, so **New week** starts a new
 session; Discover suggests it when the session is more than 7 days old. The
 full taste profile is below.
@@ -138,6 +152,7 @@ are new or changed. Use `--upload-only` to send the cached labels again.
 | `POST` | `/api/insights/discover/swipes` | Record a swipe |
 | `POST` | `/api/insights/discover/undo` | Undo the last swipe |
 | `POST` | `/api/insights/discover/reset` | Start a new week |
+| `PUT` | `/api/insights/discover/asks` | Set this week's cravings and things to leave out |
 | `GET` | `/api/insights/dishes/{dish}/network` | Ingredient network, clusters, and groups of a dish |
 | `GET` | `/api/insights/dishes/{dish}/elevate` | Balance and suggestions for the blend of a dish |
 | `GET` | `/api/insights/recipes/{slug}/elevate` | Balance and suggestions for a recipe |

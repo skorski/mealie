@@ -23,6 +23,8 @@ from mealie.schema.insights.insights import (
     CookRequest,
     CookStepOut,
     CookTimerOut,
+    DiscoverAskOptionOut,
+    DiscoverAsksUpdate,
     DiscoverCardOut,
     DiscoverChoice,
     DiscoverRecommendationOut,
@@ -56,6 +58,7 @@ from mealie.services.insights import elevate as elevate_math
 from mealie.services.insights import fingerprint as fingerprint_module
 from mealie.services.insights.features import IngredientFeature, RecipeFeatures
 from mealie.services.insights.fingerprint import fingerprint, ingredient_lines, ingredient_text, vocabulary
+from mealie.services.insights.flavor import STAPLES
 from mealie.services.openai import OpenAIService
 
 _group_locks: defaultdict[str, threading.Lock] = defaultdict(threading.Lock)
@@ -63,6 +66,10 @@ _contexts: dict[str, tuple[tuple[int, float], elevate_math.FlavorContext]] = {}
 _context_lock = threading.Lock()
 
 PLAN_FACETS = {"kind", "cuisine", "main"}
+ASK_FACETS = ("main", "kind", "cuisine")
+ASK_MIN_RECIPES = 3
+ASK_INGREDIENTS = 80
+ASK_INGREDIENT_MIN_RECIPES = 8
 TWIST_ORDER = ("balance", "texture", "wild-card", "classic")
 COOK_PROMPT = (
     "You are a recipe developer. Write the method for one recipe that uses exactly the given ingredients and "
@@ -617,6 +624,11 @@ class InsightsService(BaseService):
         swipes = [(s.recipe_id, s.choice) for s in self.store.swipes(session_id)]
         cravings = [planner.Craving(c.facet, c.value.strip().lower()) for c in request.cravings]
         avoid = [planner.Craving(c.facet, c.value.strip().lower()) for c in request.avoid]
+        # What the cook told Discover this week always counts, like the cravings typed here.
+        asked_cravings, asked_avoid = self._asks(session_id)
+        for extra, target in ((asked_cravings, cravings), (asked_avoid, avoid)):
+            known = {(c.facet, c.value) for c in cravings + avoid}
+            target.extend(c for c in extra if (c.facet, c.value) not in known)
         predictions: dict[str, float] = {}
         if swipes:
             result = discover.evaluate(session_id, recipes, swipes, count=1)
@@ -692,12 +704,83 @@ class InsightsService(BaseService):
     def _session(self, user_id: UUID4) -> str:
         return self.store.active_session(user_id) or self.store.start_session(user_id)
 
+    def _asks(self, session_id: str) -> tuple[list[planner.Craving], list[planner.Craving]]:
+        cravings, avoid = self.store.asks(session_id)
+        return (
+            [planner.Craving(c["facet"], c["value"]) for c in cravings],
+            [planner.Craving(c["facet"], c["value"]) for c in avoid],
+        )
+
+    @staticmethod
+    def _ask_matches(
+        recipes: list[RecipeFeatures], cravings: list[planner.Craving], avoid: list[planner.Craving]
+    ) -> tuple[dict[str, int], set[str]]:
+        craved: dict[str, int] = {}
+        avoided: set[str] = set()
+        if not cravings and not avoid:
+            return craved, avoided
+        for recipe in recipes:
+            names = network.ingredient_set(recipe)
+            if any(c.matches(recipe, names) for c in avoid):
+                avoided.add(recipe.recipe_id)
+            elif matches := sum(1 for c in cravings if c.matches(recipe, names)):
+                craved[recipe.recipe_id] = matches
+        return craved, avoided
+
+    @staticmethod
+    def _ask_options(recipes: list[RecipeFeatures]) -> list[DiscoverAskOptionOut]:
+        """Things to offer for "craving?" and "leave out?": main ingredients, dish types, cuisines, ingredients."""
+        counts: Counter[tuple[str, str]] = Counter()
+        ingredients: Counter[str] = Counter()
+        for recipe in recipes:
+            for facet_name, value in (
+                ("main", recipe.main_ingredient),
+                ("kind", recipe.kind),
+                ("cuisine", recipe.cuisine),
+            ):
+                if value and value not in {"other", "unknown", "none", "general"}:
+                    counts[(facet_name, value)] += 1
+            ingredients.update(n for n in network.ingredient_set(recipe) if n not in STAPLES)
+        options = [
+            DiscoverAskOptionOut(facet=f, value=v, recipes=n) for (f, v), n in counts.items() if n >= ASK_MIN_RECIPES
+        ]
+        options.sort(key=lambda o: (ASK_FACETS.index(o.facet), -o.recipes, o.value))
+        options += [
+            DiscoverAskOptionOut(facet="ingredient", value=name, recipes=n)
+            for name, n in ingredients.most_common(ASK_INGREDIENTS)
+            if n >= max(2, min(ASK_INGREDIENT_MIN_RECIPES, len(recipes) // 50))
+        ]
+        return options
+
+    def set_asks(self, user_id: UUID4, data: DiscoverAsksUpdate) -> DiscoverStateOut:
+        session_id = self._session(user_id)
+
+        def clean(items: list[PlanTraitIn]) -> list[dict]:
+            seen: set[tuple[str, str]] = set()
+            out = []
+            for item in items:
+                value = " ".join(item.value.strip().lower().split())
+                if value and (item.facet, value) not in seen:
+                    seen.add((item.facet, value))
+                    out.append({"facet": item.facet, "value": value})
+            return out
+
+        cravings = clean(data.cravings)
+        avoid = clean(data.avoid)
+        # The same thing cannot be both wanted and left out; the newest answer (leave out) wins.
+        left_out = {(a["facet"], a["value"]) for a in avoid}
+        cravings = [c for c in cravings if (c["facet"], c["value"]) not in left_out]
+        self.store.set_asks(session_id, cravings, avoid)
+        return self.discover_state(user_id)
+
     def discover_state(self, user_id: UUID4, cards: int = 3) -> DiscoverStateOut:
         self.sync()
         session_id = self._session(user_id)
         recipes = self.store.features()
         swipes = [(s.recipe_id, s.choice) for s in self.store.swipes(session_id)]
-        result = discover.evaluate(session_id, recipes, swipes, count=cards)
+        asked_cravings, asked_avoid = self._asks(session_id)
+        craved, avoided = self._ask_matches(recipes, asked_cravings, asked_avoid)
+        result = discover.evaluate(session_id, recipes, swipes, count=cards, craved=craved, avoided=avoided)
         self.store.save_predictions(session_id, [(recipe_id, p, i) for recipe_id, (p, i) in result.predictions.items()])
         choices = Counter(choice for _, choice in swipes)
         started = self.store.session_started(session_id)
@@ -720,6 +803,7 @@ class InsightsService(BaseService):
                     kind=r.kind,
                     cuisine=r.cuisine,
                     predicted_like=p,
+                    craved=r.recipe_id in result.craved,
                 )
                 for r, p in result.recommendations
             ],
@@ -737,9 +821,14 @@ class InsightsService(BaseService):
                     predicted_like=round(c.probability, 4),
                     information=round(c.information, 5),
                     learning=c.learning,
+                    craved=c.craved,
                 )
                 for c in result.candidates
             ],
+            cravings=[PlanTraitIn(facet=c.facet, value=c.value) for c in asked_cravings],
+            avoid=[PlanTraitIn(facet=c.facet, value=c.value) for c in asked_avoid],
+            ask_options=self._ask_options(recipes),
+            excluded_recipes=len(avoided),
         )
 
     def swipe(self, user_id: UUID4, recipe_id: UUID4, choice: DiscoverChoice) -> DiscoverStateOut:
