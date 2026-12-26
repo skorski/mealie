@@ -170,7 +170,8 @@ class Mealie:
 
 def recipe_input(recipe: dict) -> dict:
     lines = fp.ingredient_lines(
-        i.get("display") or i.get("note") or i.get("originalText") for i in recipe.get("recipeIngredient") or []
+        fp.ingredient_text(i.get("originalText"), i.get("display"), i.get("note"))
+        for i in recipe.get("recipeIngredient") or []
     )
     steps = " ".join(fp.clean_line(s.get("text")) for s in recipe.get("recipeInstructions") or [])
     return {

@@ -1,8 +1,8 @@
 from fastapi.testclient import TestClient
 
 from mealie.schema.recipe.recipe import RecipeDraft, RecipeOut
-from mealie.schema.recipe.recipe_ingredient import RecipeIngredient
-from mealie.services.insights.fingerprint import fingerprint, ingredient_lines
+from mealie.schema.recipe.recipe_ingredient import IngredientFoodSave, RecipeIngredient
+from mealie.services.insights.fingerprint import fingerprint, ingredient_lines, ingredient_text
 from mealie.services.insights.insights_service import _group_locks
 from tests.utils import api_routes
 from tests.utils.factories import random_string
@@ -28,7 +28,9 @@ def create_recipe(user: TestUser, name: str, lines: list[str]) -> RecipeOut:
 
 def label_for(api_client: TestClient, user: TestUser, slug: str, **overrides) -> dict:
     recipe = api_client.get(api_routes.recipes_slug(slug), headers=user.token).json()
-    lines = ingredient_lines(i.get("display") or i.get("note") for i in recipe["recipeIngredient"])
+    lines = ingredient_lines(
+        ingredient_text(i.get("originalText"), i.get("display"), i.get("note")) for i in recipe["recipeIngredient"]
+    )
     label = {
         "recipeId": recipe["id"],
         "fingerprint": fingerprint(recipe["name"], lines),
@@ -99,6 +101,33 @@ def test_labels_replace_rule_features_only_when_they_match(api_client: TestClien
     blend = api_client.get(api_routes.insights_dishes_dish_blend(dish), headers=unique_user.token).json()
     assert blend["available"]
     assert {r["slug"]: r["labeled"] for r in blend["recipes"]} == {first.slug: True, third.slug: True}
+
+
+def test_labels_stay_valid_when_ingredients_are_parsed(api_client: TestClient, unique_user: TestUser):
+    tag = random_string(6)
+    dish = f"wafer {tag}"
+    recipes = [create_recipe(unique_user, f"Wafer {tag} {i}", lines) for i, lines in enumerate(PIZZELLE[:2])]
+    labels = [label_for(api_client, unique_user, r.slug, dish=dish) for r in recipes]
+    response = api_client.put(api_routes.insights_labels, json={"labels": labels}, headers=unique_user.token)
+    assert response.json()["stored"] == 2
+
+    food = unique_user.repos.ingredient_foods.create(
+        IngredientFoodSave(name=f"flour {tag}", group_id=unique_user.group_id)
+    )
+    recipe = api_client.get(api_routes.recipes_slug(recipes[0].slug), headers=unique_user.token).json()
+    line = recipe["recipeIngredient"][0]
+    recipe["recipeIngredient"][0] = line | {
+        "quantity": 2,
+        "food": {"id": str(food.id), "name": food.name},
+        "note": "all-purpose",
+        "display": "",
+        "originalText": line["note"],
+    }
+    response = api_client.put(api_routes.recipes_slug(recipes[0].slug), json=recipe, headers=unique_user.token)
+    assert response.status_code == 200
+
+    blend = api_client.get(api_routes.insights_dishes_dish_blend(dish), headers=unique_user.token).json()
+    assert {r["slug"]: r["labeled"] for r in blend["recipes"]} == {r.slug: True for r in recipes}
 
 
 def test_discover_swipe_undo_and_reset(api_client: TestClient, unique_user: TestUser):

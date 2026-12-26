@@ -32,7 +32,7 @@ from mealie.services.insights import blend as blend_math
 from mealie.services.insights import discover, rules
 from mealie.services.insights import fingerprint as fingerprint_module
 from mealie.services.insights.features import IngredientFeature, RecipeFeatures
-from mealie.services.insights.fingerprint import fingerprint, ingredient_lines, vocabulary
+from mealie.services.insights.fingerprint import fingerprint, ingredient_lines, ingredient_text, vocabulary
 
 _group_locks: defaultdict[str, threading.Lock] = defaultdict(threading.Lock)
 
@@ -114,7 +114,7 @@ class InsightsService(BaseService):
 
     @staticmethod
     def recipe_lines(recipe: RecipeOut) -> list[str]:
-        return ingredient_lines(i.display or i.note or i.original_text for i in recipe.recipe_ingredient)
+        return ingredient_lines(ingredient_text(i.original_text, i.display, i.note) for i in recipe.recipe_ingredient)
 
     def build_features(self, recipe: RecipeOut, marker: RecipeMarker, label: StoredLabel | None) -> RecipeFeatures:
         lines = self.recipe_lines(recipe)

@@ -22,6 +22,15 @@ def ingredient_lines(texts: Iterable[str | None]) -> list[str]:
     return [line for line in (clean_line(text) for text in texts) if line]
 
 
+def ingredient_text(original_text: str | None, display: str | None, note: str | None) -> str | None:
+    """The text of one ingredient as the cook wrote it.
+
+    The original text comes first: it does not change when the ingredient is parsed into a quantity,
+    a unit, and a food, so the labels stay valid after parsing.
+    """
+    return next((text for text in (original_text, display, note) if clean_line(text)), None)
+
+
 def fingerprint(name: str, lines: list[str]) -> str:
     """A short hash of what a label depends on: the recipe name and its ingredient lines."""
     payload = json.dumps([clean_line(name), lines], ensure_ascii=False)
