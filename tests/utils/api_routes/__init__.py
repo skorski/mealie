@@ -203,6 +203,8 @@ pizza_components = "/api/pizza/components"
 """`/api/pizza/components`"""
 pizza_library = "/api/pizza/library"
 """`/api/pizza/library`"""
+pizza_plan = "/api/pizza/plan"
+"""`/api/pizza/plan`"""
 pizza_recipes = "/api/pizza/recipes"
 """`/api/pizza/recipes`"""
 pizza_recommend = "/api/pizza/recommend"
@@ -688,6 +690,11 @@ def pizza_builds_item_id_recipe(item_id):
 def pizza_components_item_id(item_id):
     """`/api/pizza/components/{item_id}`"""
     return f"{prefix}/pizza/components/{item_id}"
+
+
+def pizza_explore_food_id(food_id):
+    """`/api/pizza/explore/{food_id}`"""
+    return f"{prefix}/pizza/explore/{food_id}"
 
 
 def pizza_recipes_slug(slug):

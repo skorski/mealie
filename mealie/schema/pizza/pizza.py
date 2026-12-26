@@ -345,3 +345,110 @@ class PizzaBuildOut(MealieOutModel):
 
 class PizzaSeedRequest(MealieModel):
     include_references: bool = True
+
+
+# ------------------------------------------------------------------ plan
+
+
+class PizzaPlanPartIn(MealieModel):
+    component_id: UUID4
+    amount_g: float | None = Field(default=None, ge=0, le=100_000)
+
+
+class PizzaPlanRequest(MealieModel):
+    style_id: UUID4
+    pizza_count: int = Field(default=1, ge=1, le=100)
+    diameter_in: float | None = Field(default=None, gt=0, le=60)
+    length_in: float | None = Field(default=None, gt=0, le=60)
+    width_in: float | None = Field(default=None, gt=0, le=60)
+    dough_g_per_sqin: float | None = Field(default=None, gt=0, le=20)
+    parts: list[PizzaPlanPartIn] = Field(default=[], max_length=12)
+
+
+class PizzaPlanDoughLine(MealieOutModel):
+    section: str
+    name: str
+    pct: float
+    grams: float
+
+
+class PizzaPlanPart(MealieOutModel):
+    section: str
+    component: PizzaComponentRef
+    grams_each: float | None = None
+    grams_total: float | None = None
+    precook: bool = False
+
+
+class PizzaPlanStep(MealieOutModel):
+    summary: str
+    text: str
+    title: str = ""
+
+
+class PizzaPlanOut(MealieOutModel):
+    form: PizzaForm
+    size_label: str
+    diameter_in: float | None = None
+    length_in: float | None = None
+    width_in: float | None = None
+    area_sqin: float
+    pizza_count: int
+    dough_g_per_sqin: float
+    ball_g: float
+    dough_total_g: float
+    dough_recipe: PizzaLibraryRecipe | None = None
+    dough: list[PizzaPlanDoughLine] = []
+    parts: list[PizzaPlanPart] = []
+    steps: list[PizzaPlanStep] = []
+
+
+# --------------------------------------------------------------- explorer
+
+
+class PizzaExploreLink(MealieOutModel):
+    food_id: UUID4
+    food_name: str
+    level: int | None = None
+    """The level used in scoring: the user's when set, else the curated one."""
+    is_clash: bool = False
+    source: str | None = None
+    """user or curated when a level or clash is set; empty for a pair that is only seen in recipes."""
+    curated_level: int | None = None
+    curated_clash: bool = False
+    cooccurrence: bool = False
+    reference: bool = False
+    is_component: bool = False
+
+
+class PizzaExploreGapFiller(MealieOutModel):
+    food_id: UUID4
+    food_name: str
+    jobs: list[str] = []
+
+
+class PizzaExploreGroupMember(MealieOutModel):
+    food_id: UUID4
+    food_name: str
+
+
+class PizzaExploreGroup(MealieOutModel):
+    id: UUID4
+    name: str
+    level: int | None = None
+    members: list[PizzaExploreGroupMember] = []
+
+
+class PizzaExploreOut(MealieOutModel):
+    food_id: UUID4
+    food_name: str
+    tastes: PizzaTastes = PizzaTastes()
+    has_profile: bool = False
+    """False when the food has no taste profile; the tastes are then all 0."""
+    jobs: list[str] = []
+    components: list[PizzaComponentRef] = []
+    links: list[PizzaExploreLink] = []
+    groups: list[PizzaExploreGroup] = []
+    gap_fillers: list[PizzaExploreGapFiller] = []
+    """Component foods with no link to this food that do two or more jobs it lacks (PRD 5.7)."""
+    references: list[PizzaReferenceRef] = []

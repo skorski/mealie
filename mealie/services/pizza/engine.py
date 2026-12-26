@@ -1037,7 +1037,12 @@ def _unique(items: list[int]) -> list[int]:
 
 
 def _jobs(c: EngineComponent) -> set[str]:
-    salt, sweet, acid, bitter, umami, fat, heat = c.tastes
+    return jobs_for(c.tastes, c.texture)
+
+
+def jobs_for(tastes: Sequence[int], texture: str | None) -> set[str]:
+    """The jobs (PRD 5.7) that a part with these tastes and this texture does."""
+    salt, sweet, acid, bitter, umami, fat, heat = tastes
     jobs = set()
     if fat >= 2:
         jobs.add("rich")
@@ -1049,7 +1054,7 @@ def _jobs(c: EngineComponent) -> set[str]:
         jobs.add("sweet")
     if heat >= 2 or bitter >= 2:
         jobs.add("kick")
-    if c.texture == "crisp":
+    if texture == "crisp":
         jobs.add("crunch")
     return jobs
 

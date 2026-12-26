@@ -6,6 +6,7 @@ from fastapi.testclient import TestClient
 
 from mealie.db.models.baking import FoodAffinityModel
 from mealie.db.models.pizza import PizzaComponentModel, PizzaProfileModel, PizzaStyleModel
+from mealie.db.models.recipe.recipe import RecipeModel
 from mealie.services.pizza.pizza_service import PizzaService
 from tests.utils import api_routes
 from tests.utils.factories import random_string
@@ -330,6 +331,64 @@ def test_build_saves_as_recipe_in_layer_order(api_client: TestClient, seeded: Te
     # the saved pizza is a pizza recipe too
     listed = {r["slug"] for r in api_client.get(api_routes.pizza_recipes, headers=seeded.token).json()}
     assert recipe["slug"] in listed
+
+
+def test_plan_matches_the_saved_recipe_and_writes_nothing(api_client: TestClient, seeded: TestUser):
+    comp = components(api_client, seeded)
+    style = styles(api_client, seeded)
+    session = seeded.repos.session
+    before = session.query(RecipeModel).filter_by(group_id=seeded.group_id).count()
+    body = {
+        "styleId": style["detroit"]["id"],
+        "doughGPerSqin": 3.8,
+        "pizzaCount": 2,
+        "parts": [
+            {"componentId": comp["cooked_tomato"]["id"]},
+            {"componentId": comp["brick"]["id"]},
+            {"componentId": comp["pepperoni"]["id"]},
+            {"componentId": comp["hot_honey"]["id"]},
+        ],
+    }
+    response = api_client.post(api_routes.pizza_plan, json=body, headers=seeded.token)
+    assert response.status_code == 200, response.text
+    plan = response.json()
+    assert plan["sizeLabel"] == "10 × 14 in pan"
+    assert plan["ballG"] == pytest.approx(532, abs=0.1)
+    assert plan["doughTotalG"] == pytest.approx(1064, abs=1)
+    assert [p["section"] for p in plan["parts"]] == ["Baked Toppings", "Baked Toppings", "Sauce", "Finish"]
+    assert [p["component"]["key"] for p in plan["parts"]] == ["brick", "pepperoni", "cooked_tomato", "hot_honey"]
+    sauce = next(p for p in plan["parts"] if p["component"]["key"] == "cooked_tomato")
+    assert sauce["gramsTotal"] == pytest.approx(sauce["gramsEach"] * 2)
+    steps = [st["summary"] for st in plan["steps"]]
+    assert steps.index("Cheese") < steps.index("Sauce") < steps.index("Bake") < steps.index("Finish")
+    session.expire_all()
+    assert session.query(RecipeModel).filter_by(group_id=seeded.group_id).count() == before
+
+    body["parts"].append({"componentId": comp["brick"]["id"]})
+    assert api_client.post(api_routes.pizza_plan, json=body, headers=seeded.token).status_code == 400
+
+
+def test_explore_groups_links_and_fills_gaps(api_client: TestClient, seeded: TestUser):
+    comp = components(api_client, seeded)
+    response = api_client.get(api_routes.pizza_explore_food_id(comp["anchovy"]["foodId"]), headers=seeded.token)
+    assert response.status_code == 200, response.text
+    out = response.json()
+    assert [c["key"] for c in out["components"]] == ["anchovy"]
+    by_food = {link["foodId"]: link for link in out["links"]}
+    assert by_food[comp["olive"]["foodId"]]["level"] == 3
+    assert by_food[comp["hot_honey"]["foodId"]]["isClash"] is True
+    linked = {fid for fid, link in by_food.items() if link["level"] or link["isClash"]}
+    assert out["gapFillers"]
+    for filler in out["gapFillers"]:
+        assert filler["foodId"] not in linked
+        assert len(filler["jobs"]) >= 2
+        assert not set(filler["jobs"]) & set(out["jobs"])
+
+    honey = api_client.get(api_routes.pizza_explore_food_id(comp["hot_honey"]["foodId"]), headers=seeded.token).json()
+    assert "Bee Sting" in {r["name"] for r in honey["references"]}
+
+    missing = api_client.get(api_routes.pizza_explore_food_id(str(uuid4())), headers=seeded.token)
+    assert missing.status_code == 404
 
 
 def test_builds_belong_to_the_household(api_client: TestClient, seeded: TestUser, h2_user: TestUser):

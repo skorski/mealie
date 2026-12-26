@@ -27,9 +27,16 @@ from mealie.schema.pizza.pizza import (
     PizzaComponentIn,
     PizzaComponentOut,
     PizzaComponentRef,
+    PizzaExploreOut,
+    PizzaForm,
     PizzaLibraryOut,
     PizzaLibraryRecipe,
     PizzaOptionOut,
+    PizzaPlanDoughLine,
+    PizzaPlanOut,
+    PizzaPlanPart,
+    PizzaPlanRequest,
+    PizzaPlanStep,
     PizzaProfilePartOut,
     PizzaReasonOut,
     PizzaRecipeOut,
@@ -54,7 +61,7 @@ from mealie.schema.response.responses import ErrorResponse
 from mealie.services.baking.baking_service import BakingService
 from mealie.services.baking.seeder import BakingSeeder
 from mealie.services.pizza import engine as eng
-from mealie.services.pizza.builds import BuildError, BuildRecipeComposer
+from mealie.services.pizza.builds import BuildError, BuildPartSpec, BuildRecipeComposer, BuildSpec
 from mealie.services.pizza.pizza_service import PizzaService
 from mealie.services.recipe.recipe_service import RecipeService
 
@@ -641,6 +648,90 @@ class PizzaController(BaseUserController):
         self.session.commit()
         return out
 
+    def _dough_recipe(self, style: PizzaStyleModel) -> RecipeModel | None:
+        if not style.dough_recipe_id or style.dough_recipe_id not in self._visible_recipe_ids([style.dough_recipe_id]):
+            return None
+        return self.session.scalar(
+            sa.select(RecipeModel)
+            .options(
+                selectinload(RecipeModel.baking_lines),
+                selectinload(RecipeModel.recipe_ingredient),
+                selectinload(RecipeModel.recipe_instructions),
+                selectinload(RecipeModel.notes),
+            )
+            .where(RecipeModel.id == style.dough_recipe_id)
+        )
+
+    @router.post("/plan", response_model=PizzaPlanOut)
+    def plan(self, data: PizzaPlanRequest):
+        """Weights and build steps for an unsaved pizza. Reads only; the saved recipe uses the same plan."""
+        style = self._style(data.style_id)
+        ids = [p.component_id for p in data.parts]
+        if len(set(ids)) != len(ids):
+            raise _error(400, "A part is listed twice.")
+        components = [self._component(i) for i in ids]
+        spec = BuildSpec(
+            name=style.name,
+            pizza_count=data.pizza_count,
+            diameter_in=data.diameter_in,
+            length_in=data.length_in,
+            width_in=data.width_in,
+            dough_g_per_sqin=data.dough_g_per_sqin,
+            parts=[BuildPartSpec(p.component_id, p.amount_g) for p in data.parts],
+        )
+        dough_recipe = self._dough_recipe(style)
+        try:
+            plan = BuildRecipeComposer(spec, style, components, dough_recipe).plan()
+        except BuildError as e:
+            raise _error(400, str(e)) from e
+        return PizzaPlanOut(
+            form=PizzaForm(plan.size.form),
+            size_label=plan.size.label,
+            diameter_in=plan.size.diameter_in,
+            length_in=plan.size.length_in,
+            width_in=plan.size.width_in,
+            area_sqin=round(plan.area, 1),
+            pizza_count=plan.count,
+            dough_g_per_sqin=plan.load,
+            ball_g=plan.ball_g,
+            dough_total_g=round(sum(line.grams for line in plan.dough), 1),
+            dough_recipe=PizzaLibraryRecipe(
+                id=dough_recipe.id, slug=dough_recipe.slug or "", name=dough_recipe.name or "", image=dough_recipe.image
+            )
+            if dough_recipe is not None and plan.uses_dough_recipe
+            else None,
+            dough=[
+                PizzaPlanDoughLine(section=line.section, name=line.label, pct=round(line.pct, 2), grams=line.grams)
+                for line in plan.dough
+            ],
+            parts=[
+                PizzaPlanPart(
+                    section=part.section,
+                    component=PizzaComponentRef(
+                        id=part.amount.component.id,
+                        key=part.amount.component.key,
+                        name=part.amount.component.name,
+                        slot=PizzaSlot(part.amount.component.slot),
+                    ),
+                    grams_each=part.amount.grams,
+                    grams_total=round(part.amount.grams * plan.count, 1) if part.amount.grams is not None else None,
+                    precook=bool(part.amount.component.precook),
+                )
+                for part in plan.parts
+            ],
+            steps=[PizzaPlanStep(summary=st.summary, text=st.text, title=st.title) for st in plan.steps],
+        )
+
+    @router.get("/explore/{food_id}", response_model=PizzaExploreOut)
+    def explore(self, food_id: UUID4):
+        """The affinity explorer for one food (PRD 5.5 and 5.7)."""
+        food = self.session.get(IngredientFoodModel, food_id)
+        if food is None or food.group_id != self.group_id:
+            raise not_found("Food not found")
+        engine = self.service.engine()
+        visible = self._visible_recipe_ids([r.recipe_id for r in engine.references])
+        return self.service.explore(food, visible)
+
     @router.post("/builds/{item_id}/recipe", response_model=RecipeOut, status_code=201)
     def build_recipe(self, item_id: UUID4):
         """Save the build as a Mealie recipe, through the normal recipe service."""
@@ -653,18 +744,7 @@ class PizzaController(BaseUserController):
         components = [p.component for p in build.parts]
         if not any(c.slot == "sauce" for c in components) and not any(c.slot == "cheese" for c in components):
             raise _error(400, "Add a sauce or a cheese before you save the pizza as a recipe.")
-        dough_recipe = None
-        if style.dough_recipe_id and style.dough_recipe_id in self._visible_recipe_ids([style.dough_recipe_id]):
-            dough_recipe = self.session.scalar(
-                sa.select(RecipeModel)
-                .options(
-                    selectinload(RecipeModel.baking_lines),
-                    selectinload(RecipeModel.recipe_ingredient),
-                    selectinload(RecipeModel.recipe_instructions),
-                    selectinload(RecipeModel.notes),
-                )
-                .where(RecipeModel.id == style.dough_recipe_id)
-            )
+        dough_recipe = self._dough_recipe(style)
         seeder = BakingSeeder(self.session, self.repos, self.group_id)
         gram = seeder.ensure_gram_unit()
         dough_foods, _ = seeder.seed_foods() if dough_recipe is None else ({}, None)

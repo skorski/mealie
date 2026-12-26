@@ -191,6 +191,50 @@ export interface PizzaTastes {
   fat: number;
   heat: number;
 }
+export interface PizzaExploreGapFiller {
+  foodId: string;
+  foodName: string;
+  jobs: string[];
+}
+export interface PizzaExploreGroup {
+  id: string;
+  name: string;
+  level: number | null;
+  members: PizzaExploreGroupMember[];
+}
+export interface PizzaExploreGroupMember {
+  foodId: string;
+  foodName: string;
+}
+export interface PizzaExploreLink {
+  foodId: string;
+  foodName: string;
+  level: number | null;
+  isClash: boolean;
+  source: string | null;
+  curatedLevel: number | null;
+  curatedClash: boolean;
+  cooccurrence: boolean;
+  reference: boolean;
+  isComponent: boolean;
+}
+export interface PizzaExploreOut {
+  foodId: string;
+  foodName: string;
+  tastes: PizzaTastes;
+  hasProfile: boolean;
+  jobs: string[];
+  components: PizzaComponentRef[];
+  links: PizzaExploreLink[];
+  groups: PizzaExploreGroup[];
+  gapFillers: PizzaExploreGapFiller[];
+  references: PizzaReferenceRef[];
+}
+export interface PizzaReferenceRef {
+  recipeId: string;
+  name: string;
+  slug: string;
+}
 export interface PizzaLibraryOut {
   doughRecipes: PizzaLibraryRecipe[];
   sauceRecipes: PizzaLibraryRecipe[];
@@ -215,6 +259,129 @@ export interface PizzaReasonOut {
   styleId: string | null;
   slot: string | null;
   taste: string | null;
+}
+export interface PizzaPlanDoughLine {
+  section: string;
+  name: string;
+  pct: number;
+  grams: number;
+}
+export interface PizzaPlanOut {
+  form: PizzaForm;
+  sizeLabel: string;
+  diameterIn: number | null;
+  lengthIn: number | null;
+  widthIn: number | null;
+  areaSqin: number;
+  pizzaCount: number;
+  doughGPerSqin: number;
+  ballG: number;
+  doughTotalG: number;
+  doughRecipe: PizzaLibraryRecipe | null;
+  dough: PizzaPlanDoughLine[];
+  parts: PizzaPlanPart[];
+  steps: PizzaPlanStep[];
+}
+export interface PizzaPlanPart {
+  section: string;
+  component: PizzaComponentRef;
+  gramsEach: number | null;
+  gramsTotal: number | null;
+  precook: boolean;
+}
+export interface PizzaPlanStep {
+  summary: string;
+  text: string;
+  title: string;
+}
+export interface PizzaPlanPartIn {
+  componentId: string;
+  amountG?: number | null;
+}
+export interface PizzaPlanRequest {
+  styleId: string;
+  pizzaCount?: number;
+  diameterIn?: number | null;
+  lengthIn?: number | null;
+  widthIn?: number | null;
+  doughGPerSqin?: number | null;
+  parts?:
+    | []
+    | [PizzaPlanPartIn]
+    | [PizzaPlanPartIn, PizzaPlanPartIn]
+    | [PizzaPlanPartIn, PizzaPlanPartIn, PizzaPlanPartIn]
+    | [PizzaPlanPartIn, PizzaPlanPartIn, PizzaPlanPartIn, PizzaPlanPartIn]
+    | [PizzaPlanPartIn, PizzaPlanPartIn, PizzaPlanPartIn, PizzaPlanPartIn, PizzaPlanPartIn]
+    | [PizzaPlanPartIn, PizzaPlanPartIn, PizzaPlanPartIn, PizzaPlanPartIn, PizzaPlanPartIn, PizzaPlanPartIn]
+    | [
+        PizzaPlanPartIn,
+        PizzaPlanPartIn,
+        PizzaPlanPartIn,
+        PizzaPlanPartIn,
+        PizzaPlanPartIn,
+        PizzaPlanPartIn,
+        PizzaPlanPartIn
+      ]
+    | [
+        PizzaPlanPartIn,
+        PizzaPlanPartIn,
+        PizzaPlanPartIn,
+        PizzaPlanPartIn,
+        PizzaPlanPartIn,
+        PizzaPlanPartIn,
+        PizzaPlanPartIn,
+        PizzaPlanPartIn
+      ]
+    | [
+        PizzaPlanPartIn,
+        PizzaPlanPartIn,
+        PizzaPlanPartIn,
+        PizzaPlanPartIn,
+        PizzaPlanPartIn,
+        PizzaPlanPartIn,
+        PizzaPlanPartIn,
+        PizzaPlanPartIn,
+        PizzaPlanPartIn
+      ]
+    | [
+        PizzaPlanPartIn,
+        PizzaPlanPartIn,
+        PizzaPlanPartIn,
+        PizzaPlanPartIn,
+        PizzaPlanPartIn,
+        PizzaPlanPartIn,
+        PizzaPlanPartIn,
+        PizzaPlanPartIn,
+        PizzaPlanPartIn,
+        PizzaPlanPartIn
+      ]
+    | [
+        PizzaPlanPartIn,
+        PizzaPlanPartIn,
+        PizzaPlanPartIn,
+        PizzaPlanPartIn,
+        PizzaPlanPartIn,
+        PizzaPlanPartIn,
+        PizzaPlanPartIn,
+        PizzaPlanPartIn,
+        PizzaPlanPartIn,
+        PizzaPlanPartIn,
+        PizzaPlanPartIn
+      ]
+    | [
+        PizzaPlanPartIn,
+        PizzaPlanPartIn,
+        PizzaPlanPartIn,
+        PizzaPlanPartIn,
+        PizzaPlanPartIn,
+        PizzaPlanPartIn,
+        PizzaPlanPartIn,
+        PizzaPlanPartIn,
+        PizzaPlanPartIn,
+        PizzaPlanPartIn,
+        PizzaPlanPartIn,
+        PizzaPlanPartIn
+      ];
 }
 export interface PizzaProfilePartOut {
   component: PizzaComponentRef;
@@ -289,11 +456,6 @@ export interface PizzaWildcardOut {
   newPairs: string[][];
   closestReferenceId: string | null;
   closestReference: PizzaReferenceRef | null;
-}
-export interface PizzaReferenceRef {
-  recipeId: string;
-  name: string;
-  slug: string;
 }
 export interface PizzaRecommendRequest {
   styleId?: string | null;

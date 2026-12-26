@@ -26,6 +26,7 @@ import { GroupDataSeederApi } from "./user/group-seeder";
 import { AIProvidersAPI } from "./user/group-ai-providers";
 import { InsightsAPI } from "./user/insights";
 import { BakingAPI } from "./user/baking";
+import { PizzaAPI } from "./user/pizza";
 import type { ApiRequestInstance } from "~/lib/api/types/non-generated";
 
 export class UserApiClient {
@@ -57,6 +58,7 @@ export class UserApiClient {
   public aiProviders: AIProvidersAPI;
   public insights: InsightsAPI;
   public baking: BakingAPI;
+  public pizza: PizzaAPI;
 
   constructor(requests: ApiRequestInstance) {
     // Recipes
@@ -87,6 +89,7 @@ export class UserApiClient {
     this.aiProviders = new AIProvidersAPI(requests);
     this.insights = new InsightsAPI(requests);
     this.baking = new BakingAPI(requests);
+    this.pizza = new PizzaAPI(requests);
 
     // Admin
 

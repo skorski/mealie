@@ -23,7 +23,14 @@ import sqlalchemy as sa
 from sqlalchemy.orm import Session, selectinload
 
 from mealie.core import root_logger
-from mealie.db.models.baking import BakingLineModel, BakingProfileModel, FoodAffinityModel, FoodProfileModel
+from mealie.db.models.baking import (
+    BakingLineModel,
+    BakingProfileModel,
+    FoodAffinityGroupMemberModel,
+    FoodAffinityGroupModel,
+    FoodAffinityModel,
+    FoodProfileModel,
+)
 from mealie.db.models.household.household import Household
 from mealie.db.models.pizza import (
     PizzaBuildModel,
@@ -36,13 +43,26 @@ from mealie.db.models.recipe.category import Category, recipes_to_categories
 from mealie.db.models.recipe.ingredient import IngredientFoodModel, RecipeIngredientModel
 from mealie.db.models.recipe.recipe import RecipeModel
 from mealie.db.models.recipe.tag import Tag, recipes_to_tags
+from mealie.schema.pizza.pizza import (
+    PizzaComponentRef,
+    PizzaExploreGapFiller,
+    PizzaExploreGroup,
+    PizzaExploreGroupMember,
+    PizzaExploreLink,
+    PizzaExploreOut,
+    PizzaReferenceRef,
+    PizzaSlot,
+    PizzaTastes,
+)
 from mealie.services.baking.baking_service import _PIZZA_RE
 from mealie.services.pizza.engine import (
+    JOBS,
     EngineComponent,
     EngineReference,
     EngineStyle,
     FoodLink,
     PizzaEngine,
+    jobs_for,
 )
 from mealie.services.pizza.seed_data import load_seed
 
@@ -50,6 +70,8 @@ USER_SOURCE = "user"
 CURATED_SOURCE = "curated"
 REFERENCE_SOURCE = "reference"
 COOCCURRENCE_SOURCE = "cooccurrence"
+GAP_FILLER_LIMIT = 12
+TASTE_NAMES = ("salt", "sweet", "acid", "bitter", "umami", "fat", "heat")
 DERIVED_SOURCES = (REFERENCE_SOURCE, COOCCURRENCE_SOURCE)
 MIN_COOCCURRENCE = 3
 
@@ -308,6 +330,119 @@ class PizzaService:
             for p in self.reference_profiles()
         ]
         return PizzaEngine(components, styles, self.links(), references)
+
+    # ----------------------------------------------------------- explorer
+
+    def explore(self, food: IngredientFoodModel, visible_recipe_ids: Iterable[UUID]) -> PizzaExploreOut:
+        """Linked foods, clashes, groups, untested foods that fill a gap, and reference pizzas for one food."""
+        engine = self.engine()
+        components = [c for c in engine.components if c.food_id == food.id]
+        component_foods = {c.food_id for c in engine.components}
+        profile = food.food_profile
+        tastes = (
+            (profile.salt, profile.sweet, profile.acid, profile.bitter, profile.umami, profile.fat, profile.heat)
+            if profile
+            else None
+        )
+        jobs: set[str] = set()
+        for c in components:
+            jobs |= jobs_for(c.tastes, c.texture)
+        if not components and tastes is not None and profile is not None:
+            jobs = jobs_for([int(t or 0) for t in tastes], profile.texture)
+
+        rows = self.session.scalars(
+            sa.select(FoodAffinityModel)
+            .options(selectinload(FoodAffinityModel.food_a), selectinload(FoodAffinityModel.food_b))
+            .where(FoodAffinityModel.group_id == self.group_id)
+            .where(sa.or_(FoodAffinityModel.food_a_id == food.id, FoodAffinityModel.food_b_id == food.id))
+        ).all()
+        by_other: dict[UUID, dict[str, FoodAffinityModel]] = {}
+        names: dict[UUID, str] = {}
+        for row in rows:
+            other = row.food_b if row.food_a_id == food.id else row.food_a
+            by_other.setdefault(other.id, {})[row.source] = row
+            names[other.id] = other.name
+        links = []
+        for other_id, sources in by_other.items():
+            user, curated = sources.get(USER_SOURCE), sources.get(CURATED_SOURCE)
+            rated = user or curated
+            links.append(
+                PizzaExploreLink(
+                    food_id=other_id,
+                    food_name=names[other_id],
+                    level=None if rated is None or rated.is_clash else rated.level,
+                    is_clash=bool(rated and rated.is_clash),
+                    source=rated.source if rated else None,
+                    curated_level=curated.level if curated and not curated.is_clash else None,
+                    curated_clash=bool(curated and curated.is_clash),
+                    cooccurrence=COOCCURRENCE_SOURCE in sources,
+                    reference=REFERENCE_SOURCE in sources,
+                    is_component=other_id in component_foods,
+                )
+            )
+        links.sort(key=lambda link: (link.is_clash, -(link.level or 0), link.food_name.lower()))
+
+        rated_ids = {link.food_id for link in links if link.level or link.is_clash}
+        lacking = set(JOBS) - jobs
+        fillers: dict[UUID, tuple[str, set[str]]] = {}
+        for c in engine.components:
+            if c.food_id == food.id or c.food_id in rated_ids:
+                continue
+            gained = jobs_for(c.tastes, c.texture) & lacking
+            name, known = fillers.get(c.food_id, (c.name, set()))
+            fillers[c.food_id] = (name, known | gained)
+        gap_fillers = sorted(
+            (
+                PizzaExploreGapFiller(food_id=fid, food_name=name, jobs=[j for j in JOBS if j in gained])
+                for fid, (name, gained) in fillers.items()
+                if len(gained) >= 2
+            ),
+            key=lambda g: (-len(g.jobs), g.food_name.lower()),
+        )[:GAP_FILLER_LIMIT]
+
+        groups = self.session.scalars(
+            sa.select(FoodAffinityGroupModel)
+            .options(selectinload(FoodAffinityGroupModel.members).selectinload(FoodAffinityGroupMemberModel.food))
+            .where(FoodAffinityGroupModel.group_id == self.group_id)
+            .where(
+                FoodAffinityGroupModel.members.any(FoodAffinityGroupMemberModel.food_id == food.id),
+            )
+            .order_by(FoodAffinityGroupModel.name)
+        ).all()
+
+        visible = set(visible_recipe_ids)
+        component_ids = {c.id for c in components}
+        references = [
+            PizzaReferenceRef(recipe_id=r.recipe_id, name=r.name, slug=r.slug)
+            for r in engine.references
+            if r.recipe_id in visible and r.component_ids & component_ids
+        ]
+
+        return PizzaExploreOut(
+            food_id=food.id,
+            food_name=food.name,
+            tastes=PizzaTastes(**dict(zip(TASTE_NAMES, (int(t or 0) for t in tastes), strict=True)))
+            if tastes is not None
+            else PizzaTastes(),
+            has_profile=tastes is not None,
+            jobs=[j for j in JOBS if j in jobs],
+            components=[PizzaComponentRef(id=c.id, key=c.key, name=c.name, slot=PizzaSlot(c.slot)) for c in components],
+            links=links,
+            groups=[
+                PizzaExploreGroup(
+                    id=g.id,
+                    name=g.name,
+                    level=g.level,
+                    members=[
+                        PizzaExploreGroupMember(food_id=m.food_id, food_name=m.food.name)
+                        for m in sorted(g.members, key=lambda m: m.food.name.lower())
+                    ],
+                )
+                for g in groups
+            ],
+            gap_fillers=gap_fillers,
+            references=references,
+        )
 
     # ------------------------------------------------------------ filters
 

@@ -28,6 +28,12 @@ export const useCommonSettingsForm = () => {
       varName: "useBakingSeedData",
       type: fieldTypes.BOOLEAN,
     },
+    {
+      label: i18n.t("pizza.seed"),
+      hint: i18n.t("pizza.seed-description"),
+      varName: "usePizzaSeedData",
+      type: fieldTypes.BOOLEAN,
+    },
   ]);
 
   return {

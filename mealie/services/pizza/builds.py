@@ -2,7 +2,9 @@
 
 import math
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from typing import Protocol
+from uuid import UUID
 
 from mealie.db.models.pizza import PizzaBuildModel, PizzaComponentModel, PizzaStyleModel
 from mealie.db.models.recipe.recipe import RecipeModel
@@ -24,6 +26,63 @@ class BuildError(ValueError):
     pass
 
 
+class BuildPartLike(Protocol):
+    component_id: UUID
+    amount_g: float | None
+
+
+class BuildLike(Protocol):
+    """A saved build, or an unsaved one for a plan."""
+
+    id: UUID | None
+    name: str
+    pizza_count: int
+    diameter_in: float | None
+    length_in: float | None
+    width_in: float | None
+    dough_g_per_sqin: float | None
+
+    @property
+    def parts(self) -> Sequence[BuildPartLike]: ...
+
+
+@dataclass
+class BuildPartSpec:
+    component_id: UUID
+    amount_g: float | None = None
+
+
+@dataclass
+class BuildSpec:
+    """An unsaved build, used to plan a pizza before it is saved."""
+
+    name: str
+    pizza_count: int
+    diameter_in: float | None
+    length_in: float | None
+    width_in: float | None
+    dough_g_per_sqin: float | None
+    parts: list[BuildPartSpec] = field(default_factory=list)
+    id: UUID | None = None
+
+
+@dataclass
+class DoughLine:
+    section: str
+    label: str
+    pct: float
+    grams: float
+    food: IngredientFoodOut | None = None
+
+
+@dataclass
+class PlanStep:
+    summary: str
+    text: str
+    title: str = ""
+    duration_seconds: int | None = None
+
+
 @dataclass
 class Size:
     form: str
@@ -42,13 +101,19 @@ class Size:
         return math.pi * (self.diameter_in / 2) ** 2
 
     @property
+    def pan_label(self) -> str:
+        """Short side first, as pans are named."""
+        short, long = sorted((self.length_in or 0, self.width_in or 0))
+        return f"{short:g} × {long:g} in"
+
+    @property
     def label(self) -> str:
         if self.form == "pan":
-            return f"{self.length_in:g} × {self.width_in:g} in pan"
+            return f"{self.pan_label} pan"
         return f"{self.diameter_in:g} in round"
 
 
-def size_for(build: PizzaBuildModel, style: PizzaStyleModel) -> Size:
+def size_for(build: BuildLike, style: PizzaStyleModel) -> Size:
     """The build's own size when it sets one, else the style's."""
     if build.diameter_in or build.length_in or build.width_in:
         form = "pan" if build.length_in and build.width_in else "round"
@@ -64,7 +129,7 @@ class PartAmount:
 
 
 def part_amounts(
-    build: PizzaBuildModel, style: PizzaStyleModel, components: Sequence[PizzaComponentModel], area: float
+    build: BuildLike, style: PizzaStyleModel, components: Sequence[PizzaComponentModel], area: float
 ) -> list[PartAmount]:
     """Weights per pizza. Sauce and cheese loads come from the style and are shared when a slot has
     more than one part; toppings and finishes use their own load. A part's saved amount wins."""
@@ -101,20 +166,20 @@ def _name_list(names: Sequence[str]) -> str:
 class BuildRecipeComposer:
     def __init__(
         self,
-        build: PizzaBuildModel,
+        build: BuildLike | PizzaBuildModel,
         style: PizzaStyleModel,
         components: Sequence[PizzaComponentModel],
         dough_recipe: RecipeModel | None,
-        gram: IngredientUnitOut,
-        dough_foods: dict[str, IngredientFoodOut],
-        pizza_tag: TagOut | None,
+        gram: IngredientUnitOut | None = None,
+        dough_foods: dict[str, IngredientFoodOut] | None = None,
+        pizza_tag: TagOut | None = None,
     ) -> None:
         self.build = build
         self.style = style
         self.components = list(components)
         self.dough_recipe = dough_recipe
         self.gram = gram
-        self.dough_foods = dough_foods
+        self.dough_foods = dough_foods or {}
         self.pizza_tag = pizza_tag
         self.size = size_for(build, style)
         self.count = build.pizza_count or 1
@@ -127,11 +192,13 @@ class BuildRecipeComposer:
     def _ingredient(self, food: IngredientFoodOut | None, grams: float | None, note: str = "") -> RecipeIngredient:
         if grams is None:
             return RecipeIngredient(quantity=0, food=food, note=note)
+        if self.gram is None:
+            raise BuildError("The gram unit is needed to write a recipe.")
         return RecipeIngredient(quantity=round_grams(grams), unit=self.gram, food=food, note=note)
 
     # ------------------------------------------------------------------ dough
 
-    def _recipe_dough(self) -> tuple[list[RecipeIngredient], list[RecipeStep]] | None:
+    def _recipe_dough(self) -> tuple[list[DoughLine], list[PlanStep]] | None:
         recipe = self.dough_recipe
         if recipe is None:
             return None
@@ -148,23 +215,18 @@ class BuildRecipeComposer:
         flour_g = self.ball_g * self.count * 100 / total_pct
         by_ref = {str(line.reference_id): line for line in counted}
         has_preferment = any(line.stage == "preferment" for line in counted)
-        out: list[RecipeIngredient] = []
-        titled: set[str] = set()
+        out: list[DoughLine] = []
         for original in sorted(recipe.recipe_ingredient, key=lambda i: i.position or 0):
             line = by_ref.get(str(original.reference_id))
             if line is None:
                 continue
             food = IngredientFoodOut.model_validate(original.food) if original.food is not None else None
             pct = line.percent or 0
-            note = format_pct(pct) if food else f"{line.display_name}, {format_pct(pct)}"
-            ingredient = self._ingredient(food, flour_g * pct / 100, note)
-            title = "Levain" if line.stage == "preferment" else ("Final Dough" if has_preferment else "Dough")
-            if title not in titled:
-                ingredient.title = title
-                titled.add(title)
-            out.append(ingredient)
+            section = "Levain" if line.stage == "preferment" else ("Final Dough" if has_preferment else "Dough")
+            label = food.name if food else line.display_name
+            out.append(DoughLine(section, label, pct, round_grams(flour_g * pct / 100), food))
         steps = [
-            RecipeStep(
+            PlanStep(
                 title=step.title or "",
                 summary=step.summary or "",
                 text=step.text or "",
@@ -175,7 +237,7 @@ class BuildRecipeComposer:
         ]
         return out, steps
 
-    def _generic_dough(self) -> tuple[list[RecipeIngredient], list[RecipeStep]]:
+    def _generic_dough(self) -> tuple[list[DoughLine], list[PlanStep]]:
         flour_key = "00_flour" if self.style.key == "neapolitan" and "00_flour" in self.dough_foods else "bread_flour"
         pcts = [
             (flour_key, 100.0),
@@ -187,16 +249,13 @@ class BuildRecipeComposer:
         pcts = [(k, v) for k, v in pcts if v > 0]
         flour_g = self.ball_g * self.count * 100 / sum(v for _, v in pcts)
         out = []
-        for i, (key, pct) in enumerate(pcts):
+        for key, pct in pcts:
             food = self.dough_foods.get(key)
-            note = format_pct(pct) if food else f"{key.replace('_', ' ')}, {format_pct(pct)}"
-            ingredient = self._ingredient(food, flour_g * pct / 100, note)
-            if i == 0:
-                ingredient.title = "Dough"
-            out.append(ingredient)
+            label = food.name if food else key.replace("_", " ")
+            out.append(DoughLine("Dough", label, pct, round_grams(flour_g * pct / 100), food))
         steps = [
-            RecipeStep(summary="Mix", text="Mix the flour, water, yeast, salt and any oil into a smooth dough."),
-            RecipeStep(
+            PlanStep(summary="Mix", text="Mix the flour, water, yeast, salt and any oil into a smooth dough."),
+            PlanStep(
                 summary="Rise",
                 text="Cover and let the dough rise until about doubled: 1 to 2 hours at room temperature, "
                 "or 1 to 3 days in the refrigerator for more flavor.",
@@ -204,40 +263,25 @@ class BuildRecipeComposer:
         ]
         return out, steps
 
-    # ------------------------------------------------------------------ draft
+    # ------------------------------------------------------------------ plan
 
-    def draft(self) -> RecipeDraft:
+    def plan(self) -> Plan:
         area = self.size.area
         amounts = part_amounts(self.build, self.style, self.components, area)
         by_slot: dict[str, list[PartAmount]] = {"sauce": [], "cheese": [], "topping": [], "finish": []}
         for a in amounts:
             by_slot[a.component.slot].append(a)
 
-        dough = self._recipe_dough() or self._generic_dough()
-        ingredients, steps = list(dough[0]), list(dough[1])
-
-        def food_of(c: PizzaComponentModel) -> IngredientFoodOut:
-            return IngredientFoodOut.model_validate(c.food)
-
-        def total(grams: float | None) -> float | None:
-            return grams * self.count if grams is not None else None
+        from_recipe = self._recipe_dough()
+        dough_lines, dough_steps = from_recipe or self._generic_dough()
+        steps = list(dough_steps)
 
         layers = list(self.style.layer_order or ["sauce", "cheese", "toppings"])
         slot_of_layer = {"sauce": "sauce", "cheese": "cheese", "toppings": "topping"}
-        last_title = None
+        parts: list[PlanPart] = []
         for layer in layers:
-            for a in by_slot[slot_of_layer[layer]]:
-                ingredient = self._ingredient(food_of(a.component), total(a.grams))
-                title = SECTION_FOR_LAYER[layer]
-                if title != last_title:
-                    ingredient.title = title
-                    last_title = title
-                ingredients.append(ingredient)
-        for i, a in enumerate(by_slot["finish"]):
-            ingredient = self._ingredient(food_of(a.component), total(a.grams))
-            if i == 0:
-                ingredient.title = "Finish"
-            ingredients.append(ingredient)
+            parts.extend(PlanPart(SECTION_FOR_LAYER[layer], a) for a in by_slot[slot_of_layer[layer]])
+        parts.extend(PlanPart("Finish", a) for a in by_slot["finish"])
 
         precooks = [a.component for a in amounts if a.component.precook]
         if precooks:
@@ -245,30 +289,30 @@ class BuildRecipeComposer:
                 f"{c.name}: {c.precook_note}" if c.precook_note else f"Cook the {c.name.lower()} first."
                 for c in precooks
             )
-            steps.append(RecipeStep(summary="Prepare", text=f"Before you build the pizza, prepare these. {text}"))
+            steps.append(PlanStep(summary="Prepare", text=f"Before you build the pizza, prepare these. {text}"))
 
         if self.count == 1:
             divide, target = f"Use all {self.ball_g:g} g of the dough.", "it"
         else:
             divide, target = f"Divide the dough into {self.count} pieces of {self.ball_g:g} g.", "each piece"
         if self.size.form == "pan":
-            pan = f"{self.size.length_in:g} × {self.size.width_in:g} in"
-            shape = f"{divide} Press {target} into an oiled {pan} pan."
+            shape = f"{divide} Press {target} into an oiled {self.size.pan_label} pan."
         else:
             shape = f"{divide} Stretch {target} into a {self.size.diameter_in:g} in round."
-        steps.append(RecipeStep(summary="Shape", text=shape))
+        steps.append(PlanStep(summary="Shape", text=shape))
 
         for position, layer in enumerate(layers):
-            parts = by_slot[slot_of_layer[layer]]
-            if not parts:
+            layer_parts = by_slot[slot_of_layer[layer]]
+            if not layer_parts:
                 continue
             each = "each pizza" if self.count > 1 else "the pizza"
-            names = [f"{_grams_text(a.grams)} {a.component.name.lower()}".strip() for a in parts]
+            names = [f"{_grams_text(a.grams)} {a.component.name.lower()}".strip() for a in layer_parts]
             if layer == "sauce":
                 on_top = position == len(layers) - 1 and position > 0
-                verb = "Spoon" if on_top else "Spread"
-                where = " on top, in stripes" if on_top else ""
-                text = f"{verb} {_name_list(names)} over {each}{where}."
+                if on_top:
+                    text = f"Spoon {_name_list(names)} in stripes over the top of {each}."
+                else:
+                    text = f"Spread {_name_list(names)} over {each}."
                 summary = "Sauce"
             elif layer == "cheese":
                 edge = ", all the way to the edges of the pan" if self.style.cheese_to_edge else ""
@@ -277,20 +321,59 @@ class BuildRecipeComposer:
             else:
                 text = f"Add {_name_list(names)} to {each}."
                 summary = "Toppings"
-            steps.append(RecipeStep(summary=summary, text=text))
+            steps.append(PlanStep(summary=summary, text=text))
 
         bake = self.style.bake_note or "Bake until the crust is browned and the cheese bubbles."
-        steps.append(RecipeStep(summary="Bake", text=bake if bake.endswith(".") else f"Bake: {bake}."))
+        steps.append(PlanStep(summary="Bake", text=bake if bake.endswith(".") else f"Bake: {bake}."))
         if by_slot["finish"]:
             names = [f"{_grams_text(a.grams)} {a.component.name.lower()}".strip() for a in by_slot["finish"]]
             each = "each pizza" if self.count > 1 else "the pizza"
-            steps.append(RecipeStep(summary="Finish", text=f"After the bake, add {_name_list(names)} to {each}."))
-        steps.append(RecipeStep(summary="Serve", text=CUT_TEXT.get(self.style.cut, CUT_TEXT["wedge"])))
+            steps.append(PlanStep(summary="Finish", text=f"After the bake, add {_name_list(names)} to {each}."))
+        steps.append(PlanStep(summary="Serve", text=CUT_TEXT.get(self.style.cut, CUT_TEXT["wedge"])))
 
+        return Plan(
+            size=self.size,
+            area=area,
+            count=self.count,
+            load=self.load,
+            ball_g=self.ball_g,
+            dough=dough_lines,
+            parts=parts,
+            steps=steps,
+            uses_dough_recipe=from_recipe is not None,
+        )
+
+    # ------------------------------------------------------------------ draft
+
+    def draft(self) -> RecipeDraft:
+        plan = self.plan()
+
+        ingredients: list[RecipeIngredient] = []
+        titled: set[str] = set()
+        for line in plan.dough:
+            note = format_pct(line.pct) if line.food else f"{line.label}, {format_pct(line.pct)}"
+            ingredient = self._ingredient(line.food, line.grams, note)
+            if line.section not in titled:
+                ingredient.title = line.section
+                titled.add(line.section)
+            ingredients.append(ingredient)
+        last_title = None
+        for part in plan.parts:
+            grams = part.amount.grams * self.count if part.amount.grams is not None else None
+            ingredient = self._ingredient(IngredientFoodOut.model_validate(part.amount.component.food), grams)
+            if part.section != last_title:
+                ingredient.title = part.section
+                last_title = part.section
+            ingredients.append(ingredient)
+
+        steps = [
+            RecipeStep(title=s.title, summary=s.summary, text=s.text, duration_seconds=s.duration_seconds)
+            for s in plan.steps
+        ]
         notes = [
             RecipeNote(title="Pizza", text=f"{self.style.name}, {self.size.label}, {self.load:g} g of dough per sq in.")
         ]
-        extras = {"pizzaBuildId": str(self.build.id)}
+        extras = {"pizzaBuildId": str(self.build.id)} if self.build.id else {}
         org_url = None
         if self.dough_recipe is not None:
             extras["sourceDoughRecipeId"] = str(self.dough_recipe.id)
@@ -312,3 +395,22 @@ class BuildRecipeComposer:
             tags=[self.pizza_tag] if self.pizza_tag else [],
             extras=extras,
         )
+
+
+@dataclass
+class PlanPart:
+    section: str
+    amount: PartAmount
+
+
+@dataclass
+class Plan:
+    size: Size
+    area: float
+    count: int
+    load: float
+    ball_g: float
+    dough: list[DoughLine]
+    parts: list[PlanPart]
+    steps: list[PlanStep]
+    uses_dough_recipe: bool
