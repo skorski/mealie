@@ -25,6 +25,10 @@ def parse(text: str, section: str | None = None, **kwargs):
         ("1 1/2 teaspoons fine sea salt", 1.5 * 4.929 * 1.22, "volume", "salt"),
         ("3/4 teaspoon baking powder", 0.75 * 4.929 * 0.81, "volume", "other"),
         ("5 cloves garlic (sliced)", 25, "piece", "inclusion"),
+        ("1 and 1/2 cups water", 1.5 * 236.588, "volume", "liquid"),
+        ("1-1/2 cups water", 1.5 * 236.588, "volume", "liquid"),
+        ("1 and 1/2 cups (360ml) water, close to room temperature", 360, "volume", "liquid"),
+        ("1/2 cup (120 ml) whole milk", 120 * 1.03, "volume", "liquid"),
     ],
 )
 def test_grams_from_text(text: str, grams: float, source: str, role: str):
@@ -78,6 +82,7 @@ def test_yolk_with_side_remark_is_dough():
         "Avocado oil (or other neutral oil // for greasing pan)",
         "2 tablespoons olive oil, for the pan",
         "Vegetable oil (for frying)",
+        "10 g unsalted butter (room temp for greasing the loaf pan)",
     ],
 )
 def test_finishing_lines_are_skipped(text: str):
@@ -211,3 +216,19 @@ def test_sectioned_pizza_uses_only_dough():
     result = formula.compute(formula.from_parsed(lines))
     assert result.fat_pct == pytest.approx(15 / 360 * 100)
     assert result.sugar_pct == 0
+
+
+@pytest.mark.parametrize(
+    "text, water_g", [("3/4 cup (170g) pumpkin purée", 153), ("5 tablespoons mascarpone (75g)", 33.75)]
+)
+def test_purees_and_soft_cheeses_carry_water(text: str, water_g: float):
+    line = parse(text)
+    assert line.stage == "dough"
+    assert line.grams is not None
+    assert line.grams * line.composition.water_pct / 100 == pytest.approx(water_g)
+
+
+def test_display_name_keeps_the_food_when_the_first_alternative_lacks_it():
+    line = parse("1/2 cup packed light or dark brown sugar")
+    assert line.composition.key == "brown_sugar"
+    assert line.display_name == "Packed light or dark brown sugar"

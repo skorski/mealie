@@ -55,6 +55,13 @@ VOLUME_UNITS: dict[str, float] = {
     "liters": 1000.0,
     "litre": 1000.0,
     "litres": 1000.0,
+    "pint": 473.176,
+    "pints": 473.176,
+    "quart": 946.353,
+    "quarts": 946.353,
+    "qt": 946.353,
+    "gallon": 3785.41,
+    "gallons": 3785.41,
     "fl oz": 29.574,
     "fluid ounce": 29.574,
     "fluid ounces": 29.574,
@@ -95,6 +102,7 @@ _VOLUME_RANGE_RE = re.compile(
     rf"(?<![\w./])({_NUM})(?:\s*(?:{_VOLUME_WORDS}))?{_RANGE_SEP}({_NUM})\s*({_VOLUME_WORDS})\.?(?![a-z])", re.I
 )
 _VOLUME_RE = re.compile(rf"(?<![\w./])({_NUM})\s*({_VOLUME_WORDS})\.?(?![a-z])", re.I)
+_MIXED_NUMBER_RE = re.compile(r"(?<![\w./])(\d+)(?:\s+and\s+|-)(\d+/\d+)", re.I)
 _PERCENT_RE = re.compile(rf"(?<![\w./])({_NUM})\s*%")
 _LEAD_COUNT_RE = re.compile(rf"^\s*({_NUM})(?:{_RANGE_SEP}({_NUM}))?(?!\s*(?:%|/))\b")
 _PACKET_RE = re.compile(rf"(?<![\w./])({_NUM})?\s*(?:{'|'.join(PACKET_UNITS)})\b", re.I)
@@ -113,7 +121,9 @@ _SKIP_RE = re.compile(
 _PAREN_PURPOSE_RE = re.compile(
     r"[(\[]\s*(?:[^()\[\]]*?(?://|,|;)\s*)?for\s+(?:the\s+)?"
     r"(?:bowl|pan|tray|sheet|fry\w*|cooking|dusting|dust|sprinkl\w*|brush\w*|greas\w*|egg wash|topping|"
-    r"garnish\w*|finish\w*)\b",
+    r"garnish\w*|finish\w*)\b"
+    # "(room temp for greasing the pan)": a purpose verb anywhere in the parentheses
+    r"|[(\[][^()\[\]]*?\bfor\s+(?:greasing|frying|deep[- ]frying|dusting|brushing|sprinkling)\b",
     re.I,
 )
 # "All of the poolish" adds the preferment section to the final dough; the section already counts it.
@@ -196,7 +206,10 @@ def clean_text(text: str) -> str:
     for char, frac in _FRACTIONS.items():
         text = re.sub(rf"(\d)\s*{char}", rf"\1 {frac}", text)
         text = text.replace(char, frac)
-    return text.replace("\u00a0", " ").replace("–", "-").replace("—", "-").strip()
+    text = text.replace("\u00a0", " ").replace("–", "-").replace("—", "-")
+    # "1 and 1/2" and "1-1/2" are mixed numbers, not a sum or a range
+    text = _MIXED_NUMBER_RE.sub(r"\1 \2", text)
+    return text.strip()
 
 
 def _mask_parens(text: str) -> str:
@@ -228,17 +241,20 @@ def find_weight(text: str) -> tuple[float, bool] | None:
 
 
 def find_volume(text: str) -> tuple[float, bool] | None:
-    """Return (milliliters, is_estimated) for the first volume written in the text."""
+    """Return (milliliters, is_estimated) for the first volume written in the text. Metric volumes win over cups."""
     found_range = _VOLUME_RANGE_RE.search(text)
     if found_range:
         low, high = parse_number(found_range.group(1)), parse_number(found_range.group(2))
         factor = VOLUME_UNITS[found_range.group(3).lower()]
         if low is not None and high is not None and high >= low:
             return (low + high) / 2 * factor, True
-    for found in _VOLUME_RE.finditer(text):
-        unit = found.group(2)
-        # a capital T alone means tablespoon, a lower t teaspoon
-        factor = VOLUME_UNITS["tablespoon"] if unit == "T" else VOLUME_UNITS[unit.lower()]
+    # a capital T alone means tablespoon, a lower t teaspoon
+    matches = [
+        (m, VOLUME_UNITS["tablespoon"] if m.group(2) == "T" else VOLUME_UNITS[m.group(2).lower()])
+        for m in _VOLUME_RE.finditer(text)
+    ]
+    metric = [m for m in matches if m[1] in (1.0, 1000.0)]
+    for found, factor in metric or matches:
         value = parse_number(found.group(1))
         if value is not None:
             return value * factor, False
@@ -442,14 +458,18 @@ def parse_line(
     if composition is None and line.food_name:
         found = catalog.match(line.food_name)
         composition = found.composition if found else None
+    name_source = first
     if composition is None:
         name_text = strip_amounts(first) or strip_amounts(text)
-        found = catalog.match(name_text) or catalog.match(strip_amounts(text))
+        found = catalog.match(name_text)
+        if found is None and (found := catalog.match(strip_amounts(text))):
+            # "packed light or dark brown sugar": only the full text names the food
+            name_source = text
         composition = found.composition if found else None
     known = composition is not None
     composition = composition or Composition(key=None, role="other")
 
-    display_name = (line.food_name or strip_amounts(first) or text or "Ingredient").strip()
+    display_name = (line.food_name or strip_amounts(name_source) or text or "Ingredient").strip()
     display_name = display_name[:1].upper() + display_name[1:]
 
     # stage

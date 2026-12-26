@@ -401,6 +401,7 @@ const { commonSettingsForm } = useCommonSettingsForm();
 const commonSettings = ref({
   makeGroupRecipesPublic: false,
   useSeedData: true,
+  useBakingSeedData: false,
 });
 
 const confirmationData = computed(() => {
@@ -434,6 +435,11 @@ const confirmationData = computed(() => {
       display: true,
       text: i18n.t("user-registration.use-seed-data"),
       value: commonSettings.value.useSeedData ? i18n.t("general.yes") : i18n.t("general.no"),
+    },
+    {
+      display: true,
+      text: i18n.t("baking.seed-baker"),
+      value: commonSettings.value.useBakingSeedData ? i18n.t("general.yes") : i18n.t("general.no"),
     },
   ];
 });
@@ -564,12 +570,21 @@ async function seedUnits() {
   }
 }
 
-async function seedData() {
-  if (!commonSettings.value.useSeedData) {
-    return;
+async function seedBaking() {
+  const { response } = await userApi.seeders.baking();
+  if (!response || response.status !== 200) {
+    alert.error(i18n.t("events.something-went-wrong"));
   }
+}
 
-  await Promise.all([seedFoods(), seedUnits()]);
+async function seedData() {
+  if (commonSettings.value.useSeedData) {
+    await Promise.all([seedFoods(), seedUnits()]);
+  }
+  // Runs after the food seed so the formulas link to the seeded foods.
+  if (commonSettings.value.useBakingSeedData) {
+    await seedBaking();
+  }
 }
 
 async function submitCommonSettings() {

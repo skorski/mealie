@@ -92,6 +92,9 @@ class BakingLineModel(SqlAlchemyBase, BaseMixins):
     fat_g: Mapped[float | None] = mapped_column(Float)
     sugar_g: Mapped[float | None] = mapped_column(Float)
     flour_class: Mapped[str | None] = mapped_column(String)
+    is_whole_grain: Mapped[bool] = mapped_column(Boolean, default=False)
+    is_dairy: Mapped[bool] = mapped_column(Boolean, default=False)
+    is_listed_liquid: Mapped[bool] = mapped_column(Boolean, default=False)
 
     @auto_init()
     def __init__(self, **_) -> None:

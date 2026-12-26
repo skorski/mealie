@@ -164,6 +164,13 @@ import {
   mdiCalendarEdit,
   mdiNoteTextOutline,
 
+  mdiBreadSlice,
+  mdiPizza,
+  mdiChartScatterPlot,
+  mdiCompareHorizontal,
+  mdiTuneVariant,
+  mdiBookshelf,
+  mdiOpenInNew,
 } from "@mdi/js";
 
 export const icons = {
@@ -344,4 +351,11 @@ export const icons = {
   circleOutline: mdiCircleOutline,
   chevronUp: mdiChevronUp,
   plusCircle: mdiPlusCircleOutline,
+  breadSlice: mdiBreadSlice,
+  pizza: mdiPizza,
+  scatterPlot: mdiChartScatterPlot,
+  compare: mdiCompareHorizontal,
+  tune: mdiTuneVariant,
+  bookshelf: mdiBookshelf,
+  openInNew: mdiOpenInNew,
 };

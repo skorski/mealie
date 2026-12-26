@@ -53,13 +53,20 @@ def format_pct(pct: float) -> str:
     return f"{text}%"
 
 
+def _item_name(item: BakingScaleItem) -> str:
+    return (item.plural_name or item.name) if item.count != 1 else item.name
+
+
 def yield_text(items: Sequence[BakingScaleItem]) -> tuple[float, str]:
     total = sum(i.count for i in items)
     if len(items) == 1:
-        item = items[0]
-        return total, (item.plural_name or item.name) if item.count != 1 else item.name
-    parts = ", ".join(f"{i.count:g} {(i.plural_name or i.name) if i.count != 1 else i.name}" for i in items)
-    return total, f"pieces ({parts})"
+        return total, _item_name(items[0])
+    return total, f"pieces ({batch_label(items)})"
+
+
+def batch_label(items: Sequence[BakingScaleItem]) -> str:
+    """What one batch makes, such as "2 loaves, 12 rolls"."""
+    return ", ".join(f"{i.count:g} {_item_name(i)}" for i in items)
 
 
 def round_grams(grams: float) -> float:

@@ -487,11 +487,30 @@ def test_scale_saves_new_recipe(api_client: TestClient, unique_user: TestUser):
     assert response.status_code == 200, response.text
     new = response.json()
     assert new["recipeYield"] == "pieces (2 loaves, 12 rolls)"
+    assert new["name"] == f"{challah['name']} (2 loaves, 12 rolls)"
     assert new["recipeYieldQuantity"] == 14
     flour = next(i for i in new["recipeIngredient"] if "bread flour" in i["note"].lower())
     assert flour["quantity"] == pytest.approx(1092, abs=1)
     assert flour["unit"]["name"] == "gram"
+    # gram amounts show as decimals, not fractions
+    assert flour["unit"]["fraction"] is False
     assert new["extras"]["sourceDoughRecipeId"] == challah["id"]
+
+    shopping = api_client.post(
+        api_routes.households_shopping_lists, json={"name": random_string()}, headers=unique_user.token
+    )
+    assert shopping.status_code == 201, shopping.text
+    list_id = shopping.json()["id"]
+    response = api_client.post(
+        api_routes.households_shopping_lists_item_id_recipe(list_id),
+        json=[{"recipeId": new["id"]}],
+        headers=unique_user.token,
+    )
+    assert response.status_code == 200, response.text
+    items = api_client.get(api_routes.households_shopping_lists_item_id(list_id), headers=unique_user.token).json()
+    flour_item = next(i for i in items["listItems"] if "bread flour" in (i["display"] or "").lower())
+    assert flour_item["quantity"] == pytest.approx(flour["quantity"])
+    assert flour_item["unit"]["name"] == "gram"
     total = sum(i["quantity"] for i in new["recipeIngredient"])
     assert abs(total - 1920) / 1920 * 100 <= 1
     assert bake(api_client, unique_user, new["slug"])["profile"]["totalPct"] == pytest.approx(175.8, abs=0.2)
@@ -574,3 +593,22 @@ def test_admin_rescan_writes_report(api_client: TestClient, unique_user: TestUse
     assert report.status_code == 200, report.text
     assert report.json()["status"] == "success"
     assert report.json()["entries"][0]["message"].startswith("Checked ")
+
+
+def test_item_types_start_with_defaults(api_client: TestClient, unique_user_fn_scoped: TestUser):
+    user = unique_user_fn_scoped
+    first = api_client.get(api_routes.baking_item_types, headers=user.token)
+    assert first.status_code == 200, first.text
+    by_key = {i["key"]: i for i in first.json()}
+    assert by_key["challah_loaf"]["defaultWeightG"] == 600
+    assert by_key["challah_loaf"]["strandOptions"] == [3, 4, 6]
+    assert by_key["bagel"]["defaultWeightG"] == 140
+
+    created = api_client.post(
+        api_routes.baking_item_types,
+        json={"key": "pan_loaf", "name": "Pan Loaf", "pluralName": "Pan Loaves", "defaultWeightG": 700, "shape": "pan"},
+        headers=user.token,
+    )
+    assert created.status_code == 201, created.text
+    second = api_client.get(api_routes.baking_item_types, headers=user.token).json()
+    assert len(second) == len(by_key) + 1

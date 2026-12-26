@@ -519,7 +519,7 @@ async function plan(reshuffle = false) {
     useProfile: useProfile.value,
     slots: slots() as PlanRequest["slots"],
     exclude: excluded.value.slice(-200),
-    nightTerms: Array.from({ length: nights }, (_, i) => termsFor(i)),
+    nightTerms: Array.from({ length: nights }, (_, i) => termsFor(i)) as PlanRequest["nightTerms"],
   });
   if (id === request) {
     result.value = data;

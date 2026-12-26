@@ -3,7 +3,7 @@
 import hashlib
 import json
 import re
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from datetime import UTC, datetime
 from urllib.parse import urlparse
 
@@ -43,12 +43,54 @@ _SHAPE_RULES: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("bun", re.compile(r"\bbuns?\b|\bhoagies?\b|\bbrioche\b", re.I)),
 )
 _SHAPE_WEIGHTS = {"bagel": 140.0, "roll": 50.0, "bun": 125.0, "braid": 600.0, "loaf": 850.0}
+# yeasted batters are not doughs
+_BATTER_RE = re.compile(r"\b(waffles?|pancakes?|crepes?|cr\u00eapes?|crumpets?|blinis?|blintz(?:es)?)\b", re.I)
+# roles that a filling, frosting or topping repeats after the main flour line
+_REPEATED_EXTRA_ROLES = ("sugar", "fat", "salt", "egg")
+_ALWAYS_EXTRA_AFTER_FLOUR = ("powdered_sugar", "cream_cheese")
 _UNSECTIONED_EXTRA_RE = re.compile(
     r"\b(sauce|tomato(?:es)?|mozzarella|cheese|pepperoni|sausage|pesto|topping|filling|frosting|icing|glaze|streusel)\b",
     re.I,
 )
 
 SOURCE_DOMAINS = {"kingarthurbaking.com": "king_arthur", "thefreshloaf.com": "fresh_loaf"}
+
+
+def _flat_list_extras(parsed: Sequence[ParsedLine], overrides: Mapping[str, BakingLineOverrideModel]) -> list[str]:
+    """Names of lines that look like a second component (filling, topping, bath) in a list without sections.
+
+    These only send the recipe to review. The user decides which lines are dough.
+    """
+    counted = [p for p in parsed if p.stage in ("preferment", "dough", "inclusion")]
+    flours = [p for p in counted if p.role == "flour" and p.grams]
+    flour_g = sum(p.grams or 0 for p in flours)
+    main_flour = max(flours, key=lambda p: p.grams or 0) if flours else None
+    waters = [p for p in counted if p.composition.key == "water" and p.grams]
+
+    found: list[ParsedLine] = []
+    seen_roles: set[str] = set()
+    bath = False
+    for p in counted:
+        after_flour = main_flour is not None and p.position > main_flour.position
+        if p.stage != "preferment" and not p.is_known_food and _UNSECTIONED_EXTRA_RE.search(p.text or p.display_name):
+            found.append(p)
+        elif after_flour and p.composition.key in _ALWAYS_EXTRA_AFTER_FLOUR:
+            found.append(p)
+        elif after_flour and p.role in _REPEATED_EXTRA_ROLES and p.role in seen_roles:
+            found.append(p)
+        elif flour_g and p.role == "fat" and (p.grams or 0) > flour_g:
+            # frying oil
+            found.append(p)
+        elif flour_g and len(waters) > 1 and p in waters and (p.grams or 0) > flour_g:
+            # a boiling bath for bagels or pretzels
+            found.append(p)
+            bath = True
+        seen_roles.add(p.role)
+    if bath:
+        found.extend(p for p in counted if p.composition.key == "baking_soda" and p not in found)
+    found.sort(key=lambda p: p.position)
+    # a line the user has already sorted needs no review
+    return [p.display_name for p in found if not (p.reference_id and p.reference_id in overrides)]
 
 
 def _now() -> datetime:
@@ -227,6 +269,8 @@ class BakingService:
         ) or any(p.stage == "preferment" and p.preferment_kind != "tangzhong" for p in dough)
         if not (has_flour and leavened):
             return "none"
+        if _BATTER_RE.search(recipe.name or ""):
+            return "none"
         words = [recipe.name, *(t.name for t in recipe.tags), *(c.name for c in recipe.recipe_category)]
         if any(_PIZZA_RE.search(w or "") for w in words):
             return "pizza"
@@ -272,15 +316,7 @@ class BakingService:
                 reasons.append("no_flour_weight")
             has_sections = any(p.section for p in parsed)
             if not has_sections:
-                extras_found = [
-                    p.display_name
-                    for p in parsed
-                    if p.stage in ("dough", "inclusion")
-                    and not p.is_known_food
-                    and _UNSECTIONED_EXTRA_RE.search(p.text or p.display_name)
-                    and not (p.reference_id and p.reference_id in overrides)
-                ]
-                reasons.extend(f"not_dough_line:{name}" for name in extras_found)
+                reasons.extend(f"not_dough_line:{name}" for name in _flat_list_extras(parsed, overrides))
             if reasons:
                 status = "needs_review"
 
@@ -365,6 +401,9 @@ class BakingService:
                     fat_g=fat_g,
                     sugar_g=sugar_g,
                     flour_class=comp.flour_class,
+                    is_whole_grain=comp.is_whole_grain,
+                    is_dairy=comp.is_dairy,
+                    is_listed_liquid=p.role == "liquid" and comp.is_listed_liquid,
                 )
             )
 

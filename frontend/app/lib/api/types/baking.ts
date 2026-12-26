@@ -72,6 +72,9 @@ export interface BakingLineOut {
   fatG: number | null;
   sugarG: number | null;
   flourClass: string | null;
+  isWholeGrain: boolean;
+  isDairy: boolean;
+  isListedLiquid: boolean;
 }
 export interface BakingLineOverrideIn {
   referenceId: string;

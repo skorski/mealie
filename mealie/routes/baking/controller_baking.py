@@ -44,7 +44,7 @@ from mealie.schema.reports.reports import (
 from mealie.schema.response.responses import ErrorResponse
 from mealie.services.baking import sources
 from mealie.services.baking.baking_service import BakingService
-from mealie.services.baking.scaling import ScaleError, scaled_ingredients, yield_text
+from mealie.services.baking.scaling import ScaleError, batch_label, scaled_ingredients, yield_text
 from mealie.services.baking.seeder import BakingSeeder
 from mealie.services.recipe.recipe_service import RecipeService
 from mealie.services.scraper.scraper import finalize_scraped_recipe
@@ -250,7 +250,7 @@ class BakingController(BaseUserController):
             update.recipe_yield = text
             return self.recipe_service.update_one(original.id, RecipeDraft.model_validate(update.model_dump()))
 
-        new_name = f"{original.name} ({text})"
+        new_name = f"{original.name} ({batch_label(data.items)})"
         duplicate = self.recipe_service.duplicate_one(original.id, RecipeDuplicate(name=new_name))
         update = duplicate.model_copy(deep=True)
         update.recipe_ingredient = ingredients
@@ -316,7 +316,13 @@ class BakingController(BaseUserController):
 
     @router.get("/item-types", response_model=list[DoughItemTypeOut])
     def get_item_types(self):
-        return sorted(self.item_types_repo.get_all(), key=lambda i: (i.shape, i.default_weight_g))
+        items = self.item_types_repo.get_all()
+        if not items:
+            # a new group gets the default item weights (PRD 3.8) the first time it asks
+            BakingSeeder(self.session, self.repos, self.group_id).seed_item_types()
+            self.session.commit()
+            items = self.item_types_repo.get_all()
+        return sorted(items, key=lambda i: (i.shape, i.default_weight_g))
 
     @router.post(
         "/item-types", response_model=DoughItemTypeOut, status_code=201, dependencies=[require(Perm.GROUP_ORGANIZE)]

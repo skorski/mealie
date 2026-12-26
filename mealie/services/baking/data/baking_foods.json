@@ -741,6 +741,115 @@
       "diet_flags": []
     },
     {
+      "key": "powdered_sugar",
+      "names": [
+        "powdered sugar",
+        "confectioners sugar",
+        "confectioners' sugar",
+        "confectioner's sugar",
+        "icing sugar"
+      ],
+      "role": "sugar",
+      "flour_class": null,
+      "is_whole_grain": false,
+      "water_pct": 0.0,
+      "fat_pct": 0.0,
+      "sugar_pct": 100,
+      "density_g_per_ml": 0.507,
+      "piece_g": null,
+      "diet_flags": []
+    },
+    {
+      "key": "cream_cheese",
+      "names": [
+        "cream cheese"
+      ],
+      "role": "other",
+      "flour_class": null,
+      "is_whole_grain": false,
+      "water_pct": 55,
+      "fat_pct": 34,
+      "sugar_pct": 3,
+      "density_g_per_ml": 1.0,
+      "piece_g": null,
+      "diet_flags": [
+        "dairy"
+      ]
+    },
+    {
+      "key": "mascarpone",
+      "names": [
+        "mascarpone"
+      ],
+      "role": "other",
+      "flour_class": null,
+      "is_whole_grain": false,
+      "water_pct": 45,
+      "fat_pct": 47,
+      "sugar_pct": 3,
+      "density_g_per_ml": 1.0,
+      "piece_g": null,
+      "diet_flags": [
+        "dairy"
+      ]
+    },
+    {
+      "key": "ricotta",
+      "names": [
+        "ricotta",
+        "ricotta cheese"
+      ],
+      "role": "other",
+      "flour_class": null,
+      "is_whole_grain": false,
+      "water_pct": 72,
+      "fat_pct": 13,
+      "sugar_pct": 3,
+      "density_g_per_ml": 1.04,
+      "piece_g": null,
+      "diet_flags": [
+        "dairy"
+      ]
+    },
+    {
+      "key": "pumpkin_puree",
+      "names": [
+        "pumpkin puree",
+        "pureed pumpkin",
+        "canned pumpkin",
+        "pumpkin pie filling"
+      ],
+      "role": "other",
+      "flour_class": null,
+      "is_whole_grain": false,
+      "water_pct": 90,
+      "fat_pct": 0.0,
+      "sugar_pct": 3,
+      "density_g_per_ml": 1.04,
+      "piece_g": null,
+      "diet_flags": []
+    },
+    {
+      "key": "mashed_potato",
+      "names": [
+        "mashed potatoes",
+        "mashed potato",
+        "riced potato",
+        "riced potatoes",
+        "cooked potato",
+        "cooked potatoes"
+      ],
+      "role": "other",
+      "flour_class": null,
+      "is_whole_grain": false,
+      "water_pct": 78,
+      "fat_pct": 0.0,
+      "sugar_pct": 1,
+      "density_g_per_ml": 1.04,
+      "piece_g": null,
+      "diet_flags": []
+    },
+    {
       "key": "baking_powder",
       "names": [
         "baking powder",

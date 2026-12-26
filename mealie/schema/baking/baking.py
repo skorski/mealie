@@ -72,6 +72,9 @@ class BakingLineOut(MealieOutModel):
     fat_g: float | None = None
     sugar_g: float | None = None
     flour_class: str | None = None
+    is_whole_grain: bool = False
+    is_dairy: bool = False
+    is_listed_liquid: bool = False
 
     model_config = ConfigDict(from_attributes=True)
 

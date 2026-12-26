@@ -22,6 +22,12 @@ export const useCommonSettingsForm = () => {
       type: fieldTypes.BOOLEAN,
       rules: [validators.required],
     },
+    {
+      label: i18n.t("baking.seed-baker"),
+      hint: i18n.t("baking.seed-baker-description"),
+      varName: "useBakingSeedData",
+      type: fieldTypes.BOOLEAN,
+    },
   ]);
 
   return {
