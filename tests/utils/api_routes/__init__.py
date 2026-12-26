@@ -139,6 +139,26 @@ households_webhooks = "/api/households/webhooks"
 """`/api/households/webhooks`"""
 households_webhooks_rerun = "/api/households/webhooks/rerun"
 """`/api/households/webhooks/rerun`"""
+insights_discover = "/api/insights/discover"
+"""`/api/insights/discover`"""
+insights_discover_asks = "/api/insights/discover/asks"
+"""`/api/insights/discover/asks`"""
+insights_discover_ratings = "/api/insights/discover/ratings"
+"""`/api/insights/discover/ratings`"""
+insights_discover_reset = "/api/insights/discover/reset"
+"""`/api/insights/discover/reset`"""
+insights_discover_swipes = "/api/insights/discover/swipes"
+"""`/api/insights/discover/swipes`"""
+insights_discover_undo = "/api/insights/discover/undo"
+"""`/api/insights/discover/undo`"""
+insights_dishes = "/api/insights/dishes"
+"""`/api/insights/dishes`"""
+insights_labels = "/api/insights/labels"
+"""`/api/insights/labels`"""
+insights_plan = "/api/insights/plan"
+"""`/api/insights/plan`"""
+insights_status = "/api/insights/status"
+"""`/api/insights/status`"""
 media_docker_validate_txt = "/api/media/docker/validate.txt"
 """`/api/media/docker/validate.txt`"""
 organizers_categories = "/api/organizers/categories"
@@ -495,6 +515,41 @@ def households_webhooks_item_id(item_id):
 def households_webhooks_item_id_test(item_id):
     """`/api/households/webhooks/{item_id}/test`"""
     return f"{prefix}/households/webhooks/{item_id}/test"
+
+
+def insights_dishes_dish_blend(dish):
+    """`/api/insights/dishes/{dish}/blend`"""
+    return f"{prefix}/insights/dishes/{dish}/blend"
+
+
+def insights_dishes_dish_cook(dish):
+    """`/api/insights/dishes/{dish}/cook`"""
+    return f"{prefix}/insights/dishes/{dish}/cook"
+
+
+def insights_dishes_dish_elevate(dish):
+    """`/api/insights/dishes/{dish}/elevate`"""
+    return f"{prefix}/insights/dishes/{dish}/elevate"
+
+
+def insights_dishes_dish_network(dish):
+    """`/api/insights/dishes/{dish}/network`"""
+    return f"{prefix}/insights/dishes/{dish}/network"
+
+
+def insights_recipes_slug_blend(slug):
+    """`/api/insights/recipes/{slug}/blend`"""
+    return f"{prefix}/insights/recipes/{slug}/blend"
+
+
+def insights_recipes_slug_elevate(slug):
+    """`/api/insights/recipes/{slug}/elevate`"""
+    return f"{prefix}/insights/recipes/{slug}/elevate"
+
+
+def insights_recipes_slug_weights(slug):
+    """`/api/insights/recipes/{slug}/weights`"""
+    return f"{prefix}/insights/recipes/{slug}/weights"
 
 
 def media_recipes_recipe_id_assets_file_name(recipe_id, file_name):

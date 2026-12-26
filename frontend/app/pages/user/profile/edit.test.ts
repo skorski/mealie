@@ -17,6 +17,7 @@ vi.mock("~/composables/api", () => ({
 }));
 vi.mock("~/composables/use-users/preferences", () => ({
   useUserActivityPreferences: () => ref({ defaultActivity: "recipes" }),
+  useRecipeLayoutPreferences: () => ref({ layout: "classic" }),
 }));
 vi.mock("~/composables/use-default-activity", () => ({
   default: () => ({

@@ -90,6 +90,13 @@ export interface UserExperiencePreferences {
   lockScreen: boolean;
 }
 
+/** "modernist" shows the recipe as a Modernist Cuisine table: ingredients by step, grams and scaling. */
+export type RecipeLayout = "classic" | "modernist";
+
+export interface UserRecipeLayoutPreferences {
+  layout: RecipeLayout;
+}
+
 export function useUserMealPlanPreferences(): Ref<UserMealPlanPreferences> {
   const fromStorage = useLocalStorage(
     "meal-planner-preferences",
@@ -263,6 +270,18 @@ export function useUserExperiencePreferences(): Ref<UserExperiencePreferences> {
     "user-experience-preferences",
     {
       lockScreen: true,
+    },
+    { mergeDefaults: true },
+  );
+
+  return fromStorage;
+}
+
+export function useRecipeLayoutPreferences(): Ref<UserRecipeLayoutPreferences> {
+  const fromStorage = useLocalStorage(
+    "recipe-layout-preferences",
+    {
+      layout: "classic" as RecipeLayout,
     },
     { mergeDefaults: true },
   );

@@ -1,0 +1,13 @@
+flavorgraph.json is derived from FlavorGraph
+https://github.com/lamypark/FlavorGraph (commit 8d3472d0823f4542b2ce47f83e28046c41d2f06a)
+Park, D., Kim, K., Kim, S. et al. FlavorGraph: a large-scale food-chemical graph for
+generating food representations and recommending food pairings. Sci Rep 11, 931 (2021).
+
+FlavorGraph is licensed under the Apache License 2.0; a copy is in FLAVORGRAPH_LICENSE.
+
+Changes: dev/scripts/insights_flavorgraph.py keeps only the ingredients whose names match
+an ingredient of the recipe labels or of the flavor atlas (with underscores replaced by
+spaces), keeps the pairs of kept ingredients with a score of 0.05 or more, and keeps the
+flavor compound IDs of the kept ingredients.
+
+flavor_atlas.json was written with GitHub Copilot by dev/scripts/insights_flavor_atlas.py.

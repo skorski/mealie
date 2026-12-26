@@ -1,3 +1,8 @@
+> [!NOTE]
+> This is a fork of Mealie v3.33.0 that adds **Recipe Blends** (compare the versions of a dish
+> with bakers' percentages) and **Discover** (swipe to find the recipes you like). See
+> [Recipe Blends and Discover](docs/docs/documentation/getting-started/insights.md).
+
 [![Latest Release][latest-release-shield]][latest-release-url]
 [![Contributors][contributors-shield]][contributors-url]
 [![Stargazers][stars-shield]][stars-url]
