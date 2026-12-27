@@ -1,4 +1,4 @@
-from .backfill_baking_profiles import backfill_baking_profiles
+from .backfill_baking_profiles import backfill_baking_profiles, seed_bread_and_pizza_defaults
 from .create_timeline_events import create_mealplan_timeline_events
 from .delete_old_checked_shopping_list_items import delete_old_checked_list_items
 from .post_webhooks import post_group_webhooks
@@ -10,6 +10,7 @@ from .reset_locked_users import locked_user_reset
 
 __all__ = [
     "backfill_baking_profiles",
+    "seed_bread_and_pizza_defaults",
     "create_mealplan_timeline_events",
     "delete_old_checked_list_items",
     "post_group_webhooks",
