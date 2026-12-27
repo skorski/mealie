@@ -153,6 +153,7 @@ import {
   PREFERMENTS,
   SHAPES,
   SOURCES,
+  STATUSES,
   TIMES,
   type BreadFilters,
 } from "~/lib/baking/filters";
@@ -171,7 +172,7 @@ function set<K extends keyof BreadFilters>(key: K, value: BreadFilters[K]) {
   model.value = { ...model.value, [key]: value };
 }
 
-type ListKey = "enrichment" | "flour" | "leavening" | "preferment" | "shape" | "time" | "source";
+type ListKey = "enrichment" | "flour" | "leavening" | "preferment" | "shape" | "time" | "source" | "status";
 
 const chipGroups = computed<{ key: ListKey; label: string; options: { value: string; label: string }[] }[]>(() => [
   { key: "enrichment", label: i18n.t("baking.enrichment"), options: ENRICHMENTS.map(v => ({ value: v, label: i18n.t(`baking.enrichment-${v}`) })) },
@@ -181,6 +182,7 @@ const chipGroups = computed<{ key: ListKey; label: string; options: { value: str
   { key: "shape", label: i18n.t("baking.shape"), options: SHAPES.map(v => ({ value: v, label: i18n.t(`baking.shape-${v}`) })) },
   { key: "time", label: i18n.t("baking.total-time"), options: TIMES.map(v => ({ value: v, label: i18n.t(`baking.time-${v}`) })) },
   { key: "source", label: i18n.t("baking.source"), options: SOURCES.map(v => ({ value: v, label: i18n.t(`baking.source-${v}`) })) },
+  { key: "status", label: i18n.t("baking.status"), options: STATUSES.map(v => ({ value: v, label: i18n.t(`baking.status-${v}`) })) },
 ]);
 </script>
 
