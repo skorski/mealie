@@ -612,3 +612,36 @@ def test_item_types_start_with_defaults(api_client: TestClient, unique_user_fn_s
     assert created.status_code == 201, created.text
     second = api_client.get(api_routes.baking_item_types, headers=user.token).json()
     assert len(second) == len(by_key) + 1
+
+
+def test_pasted_fresh_loaf_post_without_formula(api_client: TestClient, unique_user: TestUser):
+    html = (
+        "<html><body><div class='node'><h1>Rye</h1>"
+        "<div class='content'><p>No numbers here.</p></div></div></body></html>"
+    )
+    response = api_client.post(
+        api_routes.baking_sources_key_import("fresh_loaf"),
+        json={"url": "https://www.thefreshloaf.com/node/3/rye", "text": html},
+        headers=unique_user.token,
+    )
+    assert response.status_code == 422
+    assert response.json()["detail"]["message"] == "No formula found in this post"
+
+
+def test_pasted_page_without_schema_reads_the_text(api_client: TestClient, unique_user: TestUser):
+    html = (
+        "<html><body><h1>Plain Page Loaf</h1>"
+        "<ul><li>500g bread flour</li><li>350g water</li><li>10g salt</li></ul></body></html>"
+    )
+    response = api_client.post(
+        api_routes.baking_sources_key_import("fresh_loaf"), json={"text": html}, headers=unique_user.token
+    )
+    assert response.status_code == 201, response.text
+    recipe = api_client.get(api_routes.recipes_slug(response.json()["slug"]), headers=unique_user.token).json()
+    assert len(recipe["recipeIngredient"]) == 3
+
+
+def test_import_needs_a_link_or_text(api_client: TestClient, unique_user: TestUser):
+    response = api_client.post(api_routes.baking_sources_key_import("fresh_loaf"), json={}, headers=unique_user.token)
+    assert response.status_code == 400
+    assert response.json()["detail"]["message"] == "Paste a link or the recipe text."

@@ -4,11 +4,13 @@ from uuid import uuid4
 import pytest
 
 from mealie.schema.baking.baking import BakingScaleItem
+from mealie.schema.recipe.recipe_ingredient import IngredientUnitOut, RecipeIngredient
 from mealie.services.baking.scaling import (
     ScaleError,
     _flour_plan,
     format_pct,
     round_grams,
+    scaled_ingredients,
     starter_flour_fraction,
     yield_text,
 )
@@ -85,3 +87,72 @@ def test_formatting():
     assert format_pct(100.0) == "100%"
     assert round_grams(9.46) == 9.5
     assert round_grams(1092.4) == 1092
+
+
+def dough_line(role: str, stage: str, pct: float, name: str, flour_class=None):
+    return SimpleNamespace(
+        reference_id=uuid4(),
+        role=role,
+        stage=stage,
+        percent=pct,
+        grams=pct,
+        water_g=None,
+        flour_class=flour_class,
+        display_name=name,
+    )
+
+
+def scale(lines, ingredients, **kwargs):
+    options = {
+        "waste_pct": 0,
+        "percent_edits": {},
+        "flour_mix": None,
+        "gram": IngredientUnitOut(id=uuid4(), name="gram", abbreviation="g"),
+        "foods_by_class": {},
+        "keep_reference_ids": False,
+    }
+    options.update(kwargs)
+    items = [BakingScaleItem(name="loaf", count=1, weight_g=344)]
+    return scaled_ingredients(SimpleNamespace(recipe_ingredient=ingredients), lines, items, **options)
+
+
+def levain_bread():
+    lines = [
+        dough_line("flour", "preferment", 20, "levain flour", "bread"),
+        dough_line("water", "preferment", 20, "levain water"),
+        dough_line("flour", "dough", 50, "bread flour", "bread"),
+        dough_line("flour", "dough", 30, "whole wheat flour", "whole_wheat"),
+        dough_line("water", "dough", 50, "water"),
+        dough_line("salt", "dough", 2, "salt"),
+    ]
+    titles = ["Levain", None, None, "Second Flour", None, None]
+    ingredients = [RecipeIngredient(reference_id=ln.reference_id, title=t) for ln, t in zip(lines, titles, strict=True)]
+    ingredients.append(RecipeIngredient(quantity=2, note="seeds"))
+    return lines, ingredients
+
+
+def test_scaled_ingredients_with_flour_mix_and_levain():
+    lines, ingredients = levain_bread()
+    out, flour_g = scale(lines, ingredients, flour_mix={"bread": 60, "whole_wheat": 40})
+
+    assert flour_g == pytest.approx(200)
+    assert [(i.title, i.quantity, i.note) for i in out] == [
+        ("Levain", 40, "levain flour, 20%"),
+        (None, 40, "levain water, 20%"),
+        ("Final Dough", 80, "bread flour, 40%"),
+        (None, 80, "whole wheat flour, 40%"),
+        ("Second Flour", 100, "water, 50%"),
+        (None, 4, "salt, 2%"),
+        (None, 4, "seeds"),
+    ]
+    assert out[-1].reference_id != ingredients[-1].reference_id
+
+
+def test_scaled_ingredients_errors():
+    lines, ingredients = levain_bread()
+    with pytest.raises(ScaleError, match="no dough lines"):
+        scale([dough_line("topping", "topping", 5, "olives")], ingredients)
+    with pytest.raises(ScaleError, match=r"cannot be negative \(salt\)"):
+        scale(lines, ingredients, percent_edits={lines[5].reference_id: -1})
+    with pytest.raises(ScaleError, match="add up to 100%"):
+        scale(lines, ingredients, percent_edits={lines[2].reference_id: 40})

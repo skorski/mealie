@@ -83,3 +83,19 @@ async def test_fetch_needs_full_link(url: str):
     with pytest.raises(SourceImportError) as error:
         await fetch_page(url)
     assert error.value.status_code == 400
+
+
+def test_source_for_url():
+    assert sources.source_for_url(None) is None
+    assert sources.source_for_url("https://example.com/bread") is None
+    assert sources.source_for_url(URL).key == "fresh_loaf"
+
+
+def test_transport_uses_the_safe_transport():
+    assert isinstance(sources._transport(), sources.AsyncSafeTransport)
+
+
+def test_plain_text_without_ingredients():
+    with pytest.raises(SourceImportError) as error:
+        sources.draft_from_plain_text("Mix everything and bake it.")
+    assert error.value.status_code == 422

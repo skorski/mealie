@@ -486,3 +486,44 @@ def test_merging_foods_keeps_pizza_components(api_client: TestClient, seeded: Te
     assert after["hot_honey"]["id"] == comp["hot_honey"]["id"]
     assert after["hot_honey"]["foodId"] == target_id
     assert after["hot_honey"]["tastes"] == comp["hot_honey"]["tastes"]
+
+
+def test_plan_uses_the_linked_dough_recipe(api_client: TestClient, unique_user_fn_scoped: TestUser):
+    user = unique_user_fn_scoped
+    assert api_client.post(api_routes.groups_seeders_baking, headers=user.token).status_code == 200
+    seed(api_client, user, include_references=False)
+    comp = components(api_client, user)
+    style = styles(api_client, user)["your_pizza_dough"]
+    parts = [
+        {"componentId": comp["cooked_tomato"]["id"]},
+        {"componentId": comp["fresh_mozz"]["id"]},
+        {"componentId": comp["mushroom"]["id"]},
+    ]
+    body = {"styleId": style["id"], "diameterIn": 12, "pizzaCount": 2, "doughGPerSqin": 2, "parts": parts}
+    response = api_client.post(api_routes.pizza_plan, json=body, headers=user.token)
+    assert response.status_code == 200, response.text
+    plan = response.json()
+
+    # a 12 in round at 2 g per sq in is 226 g; the Pizza Dough formula sets the lines
+    assert plan["sizeLabel"] == "12 in round"
+    assert plan["ballG"] == 226
+    assert plan["doughRecipe"]["name"] == "Pizza Dough"
+    lines = {line["name"]: line for line in plan["dough"]}
+    assert lines["bread flour"]["pct"] == pytest.approx(86)
+    assert lines["whole wheat flour"]["pct"] == pytest.approx(14)
+    assert lines["water"]["pct"] == pytest.approx(62)
+    assert sum(line["grams"] for line in plan["dough"]) == pytest.approx(452, abs=2)
+    steps = {st["summary"]: st["text"] for st in plan["steps"]}
+    assert "Knead until smooth" in " ".join(st["text"] for st in plan["steps"])
+    assert "Slice and sauté until the liquid cooks off." in steps["Prepare"]
+    assert steps["Shape"] == "Divide the dough into 2 pieces of 226 g. Stretch each piece into a 12 in round."
+
+    build = {"name": f"Mushroom Test {random_string(4)}", **body}
+    created = api_client.post(api_routes.pizza_builds, json=build, headers=user.token)
+    assert created.status_code == 201, created.text
+    response = api_client.post(api_routes.pizza_builds_item_id_recipe(created.json()["id"]), headers=user.token)
+    assert response.status_code == 201, response.text
+    recipe = response.json()
+    assert recipe["extras"]["sourceDoughRecipeId"] == style["doughRecipeId"]
+    dough = [i for i in recipe["recipeIngredient"] if i["food"] and i["food"]["name"] == "whole wheat flour"]
+    assert dough and dough[0]["quantity"] == pytest.approx(lines["whole wheat flour"]["grams"])
