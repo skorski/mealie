@@ -185,19 +185,28 @@ When a recipe changes, its notes stay, but the Chef's Steps are not shown until
 the job runs again. The notes are AI text: check doneness and safe temperatures
 yourself.
 
-To write the notes, run the job. It selects a stable 15% of all recipes (the
-recipes with ingredients and steps that have the lowest hash of their ID), so
-repeat runs keep the same recipes and add new ones as the library grows:
+To write the notes, run the job. It writes notes for every recipe with at
+least three ingredient lines and some steps, and adds new recipes as the
+library grows. `--share 0.15` limits it to a stable 15% (the recipes with the
+lowest hash of their ID):
 
 ```bash
 export MEALIE_TOKEN=...   # API token of a user with "manage group" permission
 uv run dev/scripts/insights_chef_notes.py --base-url http://127.0.0.1:9000 --upload
 ```
 
+The job uses `gpt-6.3-astra` through the GitHub Copilot SDK (`--model` picks
+another). For each recipe it passes the flavor gaps and pairing ideas from
+Elevate, and asks for ideas specific to the dish rather than stock additions
+such as citrus zest or brown butter.
+
 The job caches notes in `~/.local/state/mealie-insights/chef_notes.jsonl` and
-writes notes only for new or changed recipes. Use `--share` to change the
-share, `--only` for some slugs, and `--upload-only` to send the cached notes
-again. Run the labeler first: the job uses the labels to skip section headings.
+writes notes only for new or changed recipes. Each note records the prompt
+version (`PROMPT_VERSION` in the script); after a prompt change, the next run
+rewrites the older notes, and Mealie keeps showing them until it does. Use `--share` to change the
+share, `--only` for some slugs. With `--upload`, notes are sent in groups of 30
+while the job runs, so they appear in Mealie before it ends; `--upload-only`
+sends the cached notes again. Run the labeler first: the job uses the labels to skip section headings.
 
 ## Scaling text ingredients
 

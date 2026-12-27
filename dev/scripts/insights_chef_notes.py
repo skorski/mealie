@@ -11,10 +11,12 @@ For each selected recipe, the model takes the view of a Michelin-starred chef an
 - the recipe's own method, rewritten as precise steps for the Modernist layout. The ingredients and amounts
   do not change. Each ingredient line goes with the step that first uses it.
 
-The selection is a stable share of the recipes (15% by default) that have ingredients and steps: the
-recipes with the lowest hash of their ID. Notes go to a local cache, keyed by recipe ID and fingerprint (name
-plus ingredient lines), so a repeat run writes notes only for new or changed recipes. With `--upload`, the
-cached notes go to `PUT /api/insights/chef-notes` (admin token).
+By default every recipe with at least three ingredient lines and some steps gets notes. With `--share`, the
+selection is a stable share of those recipes: the ones with the lowest hash of their ID. Notes go to a local
+cache, keyed by recipe ID and fingerprint (name plus ingredient lines), so a repeat run writes notes only for
+new or changed recipes, and for recipes whose notes came from an older version of the prompt. With
+`--upload`, notes go to `PUT /api/insights/chef-notes` (admin token) in groups of 30 as they are written,
+and all cached notes are sent again at the end.
 
     uv run dev/scripts/insights_chef_notes.py --upload
 """
@@ -47,8 +49,10 @@ STATE = Path(os.getenv("XDG_STATE_HOME") or Path.home() / ".local/state") / "mea
 CACHE = STATE / "chef_notes.jsonl"
 LABELS = STATE / "labels.jsonl"
 TOKEN_FILE = Path(os.getenv("XDG_CONFIG_HOME") or Path.home() / ".config") / "selfhost-setup/mealie.token"
-DEFAULT_MODEL = "claude-sonnet-5.5"
+DEFAULT_MODEL = "gpt-6.3-astra"
 ATTEMPTS = 3
+# Stored with each note, so notes from an older prompt can be found and rewritten.
+PROMPT_VERSION = 2
 CATEGORIES = ("texture", "sauce", "flavor")
 MIN_LINES = 3
 MAX_STEP_TEXT = 6000
@@ -96,18 +100,24 @@ practical advice in your own voice. Do not use the name of a real chef. Reply on
 1. summary: one sentence about what makes this dish good when it is done well.
 
 2. elevations: exactly three, one for each category, in this order:
-   - texture: add a contrast or refine a texture (a crisp crumb, a tuile, a quick pickle for snap, whipped
-     or emulsified elements, a better sear, toasting, a final crunch).
-   - sauce: a sauce, glaze, jus, syrup, vinaigrette, cream or finishing liquid that suits the dish. For a
-     dessert, a dessert sauce. For a drink, a syrup, a foam or a rim.
-   - flavor: an extra flavor that lifts the dish: acid, aromatics, spice, smoke, umami, a finishing oil, a
-     herb, zest or a classic pairing from the flavor bible tradition.
-   Rules for each elevation:
-   - It must fit this dish and its cuisine, and work in a home kitchen with normal equipment.
+   - texture: a change to the dish's texture or a textural contrast.
+   - sauce: a sauce, glaze, jus, syrup, dressing, cream or finishing liquid. For a dessert, a dessert sauce.
+     For a drink, a syrup, a foam or a rim.
+   - flavor: an added flavor that lifts the dish.
+   Before you write an elevation, decide what this particular dish lacks or could do better. Read its
+   ingredients, method, cuisine and flavor gaps (when given), and let that decide the idea. Rules:
+   - Specific to this dish: an elevation that would fit almost any dish of the same kind is not good enough.
+     The `why` must say what this dish lacks and how the idea fixes it.
+   - Avoid reflex additions. Citrus zest, brown butter, honey, caramel, flaky salt, cardamom, espresso,
+     cinnamon and toasted nuts are fine only when they are clearly the best idea for this dish; never use
+     them as a default. The three elevations of one recipe must use different main ingredients.
+   - Stay true to the dish's cuisine and tradition; prefer techniques and pairings from that tradition.
+   - It must work in a home kitchen with normal equipment.
    - Be specific: name ingredients, amounts for the whole recipe (US first, then metric in parentheses),
      temperatures in degrees F and C, and times.
-   - Do not only repeat an ingredient that the recipe already has, unless the technique changes it
-     (for example, browned butter).
+   - Do not only repeat an ingredient that the recipe already has, unless the technique changes it.
+   - Pairing ideas, when given, come from flavor-pairing data for this recipe. Use one only when it suits
+     the dish; you may ignore them all.
    - step: the exact title of the refined step (from your `steps`) where the cook does it, or null when it is
      made separately, for example a sauce made while the dish rests.
 
@@ -171,6 +181,22 @@ class Mealie:
         assert isinstance(data, dict)
         return data
 
+    def elevate(self, slug: str) -> dict:
+        """Flavor gaps and pairing ideas from the Elevate data, or {} when they are not available."""
+        try:
+            data = self.request("GET", f"/api/insights/recipes/{quote(slug, safe='')}/elevate")
+        except HTTPError, OSError:
+            return {}
+        if not isinstance(data, dict) or not data.get("available"):
+            return {}
+        return {
+            "gaps": [b["element"] for b in data.get("balance") or [] if b.get("status") == "low"],
+            "pairings": [
+                s["ingredient"] + (f" (goes with {', '.join(s['partners'][:3])})" if s.get("partners") else "")
+                for s in (data.get("suggestions") or [])[:6]
+            ],
+        }
+
 
 def stable_rank(recipe_id: str) -> str:
     return hashlib.sha256(recipe_id.encode()).hexdigest()
@@ -226,7 +252,8 @@ def read_cache() -> dict[tuple[str, str], dict]:
         for line in CACHE.read_text(encoding="utf-8").splitlines():
             if line.strip():
                 record = json.loads(line)
-                cached[(record["recipe_id"], record["fingerprint"])] = record
+                if record.get("prompt", 1) == PROMPT_VERSION:
+                    cached[(record["recipe_id"], record["fingerprint"])] = record
     return cached
 
 
@@ -271,12 +298,17 @@ def prompt_for(batch: list[dict], problems: dict[str, str] | None = None) -> str
             f"  {n}. {'[heading] ' if n in headings else ''}{line}" for n, line in enumerate(item["lines"])
         )
         steps = "\n".join(f"  {n + 1}. {text}" for n, text in enumerate(item["steps"]))[:MAX_STEP_TEXT]
+        context = item.get("elevate") or {}
+        gaps = ", ".join(context.get("gaps") or [])
+        pairings = "; ".join(context.get("pairings") or [])
         parts.append(
             f"\nid: r{number}\nname: {item['name']}"
             + (f"\ndish: {item['dish']}" if item["dish"] else "")
             + (f"\nyield: {item['yield']}" if item["yield"] else "")
             + f"\ningredients ({len(item['lines'])} lines, indexes 0-{len(item['lines']) - 1}):\n{lines}"
             + f"\nmethod:\n{steps}"
+            + (f"\nflavor gaps compared with similar dishes: {gaps}" if gaps else "")
+            + (f"\npairing ideas: {pairings}" if pairings else "")
         )
         if problems and item["id"] in problems:
             parts.append(f"note: a previous answer for r{number} was rejected: {problems[item['id']]}")
@@ -342,13 +374,40 @@ def save(model: str, written: list[tuple[dict, ChefNotes]]) -> None:
                 "slug": item["slug"],
                 "fingerprint": item["fingerprint"],
                 "model": model,
+                "prompt": PROMPT_VERSION,
                 "written_at": time.time(),
                 "notes": notes.model_dump(exclude={"id"}),
             }
             out.write(json.dumps(record, ensure_ascii=False) + "\n")
 
 
-async def write_all(pending: list[dict], model: str, batch_size: int, concurrency: int) -> int:
+UPLOAD_EVERY = 30
+
+
+def upload_written(mealie: Mealie, model: str, written: list[tuple[dict, ChefNotes]]) -> None:
+    """Send new notes to Mealie while the job runs. The final upload retries any that fail here."""
+    records = [
+        {
+            "recipeId": item["id"],
+            "fingerprint": item["fingerprint"],
+            "model": model,
+            **notes.model_dump(exclude={"id"}),
+        }
+        for item, notes in written
+    ]
+    try:
+        result = mealie.request("PUT", "/api/insights/chef-notes", {"notes": records})
+    except (HTTPError, OSError) as error:
+        say(f"Upload of {len(records)} notes failed ({error}); they are sent again at the end.", error=True)
+        return
+    assert isinstance(result, dict)
+    say(f"Uploaded {result.get('stored', 0)} notes to Mealie.")
+
+
+async def write_all(
+    pending: list[dict], model: str, batch_size: int, concurrency: int, mealie: Mealie | None = None
+) -> int:
+    """Write notes for the pending recipes. With `mealie`, fetch each batch's Elevate data and upload as it goes."""
     from copilot import CopilotClient
 
     os.environ.pop("COPILOT_CLI_PATH", None)
@@ -357,12 +416,24 @@ async def write_all(pending: list[dict], model: str, batch_size: int, concurrenc
     gate = asyncio.Semaphore(concurrency)
     done = failed = 0
     started = time.monotonic()
+    unsent: list[tuple[dict, ChefNotes]] = []
+
+    async def send(force: bool = False) -> None:
+        if mealie is None or not unsent or (len(unsent) < UPLOAD_EVERY and not force):
+            return
+        batch = unsent.copy()
+        unsent.clear()
+        await asyncio.to_thread(upload_written, mealie, model, batch)
 
     async with CopilotClient(mode="coding-agent") as client:
 
         async def run(batch: list[dict]) -> None:
             nonlocal done, failed
             async with gate:
+                if mealie is not None:
+                    contexts = await asyncio.to_thread(lambda: [mealie.elevate(i["slug"]) for i in batch])
+                    for item, context in zip(batch, contexts, strict=True):
+                        item["elevate"] = context
                 todo = batch
                 problems: dict[str, str] = {}
                 for attempt in range(1, ATTEMPTS + 1):
@@ -371,6 +442,7 @@ async def write_all(pending: list[dict], model: str, batch_size: int, concurrenc
                     except (ValidationError, ValueError, TimeoutError, AssertionError) as error:
                         written, retry = [], [(item, str(error)[:200]) for item in todo]
                     save(model, written)
+                    unsent.extend(written)
                     done += len(written)
                     if not retry:
                         break
@@ -384,8 +456,10 @@ async def write_all(pending: list[dict], model: str, batch_size: int, concurrenc
                 rate = done / max(time.monotonic() - started, 1)
                 left = (len(pending) - done - failed) / rate if rate else 0
                 say(f"[{done}/{len(pending)}] written · {failed} failed · ~{left / 60:.0f} min left")
+                await send()
 
         await asyncio.gather(*(run(b) for b in batches))
+        await send(force=True)
     return failed
 
 
@@ -421,7 +495,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--base-url", default=os.getenv("MEALIE_URL", "http://127.0.0.1:9925"))
     parser.add_argument("--model", default=DEFAULT_MODEL)
-    parser.add_argument("--share", type=float, default=0.15, help="Share of all recipes to write notes for.")
+    parser.add_argument("--share", type=float, default=1.0, help="Share of all recipes to write notes for.")
     parser.add_argument("--batch-size", type=int, default=3)
     parser.add_argument("--concurrency", type=int, default=4)
     parser.add_argument("--only", nargs="*", default=[], help="Write notes only for these recipe slugs.")
@@ -452,7 +526,12 @@ def main() -> int:
 
     failed = 0
     if pending and not args.upload_only:
-        failed = asyncio.run(write_all(pending, args.model, args.batch_size, args.concurrency))
+        live = mealie if args.upload else None
+        if live is None:
+            with ThreadPoolExecutor(8) as pool:
+                for item, context in zip(pending, pool.map(lambda i: mealie.elevate(i["slug"]), pending), strict=True):
+                    item["elevate"] = context
+        failed = asyncio.run(write_all(pending, args.model, args.batch_size, args.concurrency, live))
         cached = read_cache()
     if args.upload or args.upload_only:
         upload(mealie, {item["id"]: item for item in items}, cached)
