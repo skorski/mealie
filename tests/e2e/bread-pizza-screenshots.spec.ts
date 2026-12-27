@@ -421,7 +421,12 @@ test("15 clash", async ({ browser }) => {
     await finish.locator("summary").first().click();
     const reason = finish.getByText("Hot Honey and Anchovy clash.");
     await expect(reason).toBeVisible();
-    await reason.evaluate(el => el.scrollIntoView({ block: "center" }));
+    // show the locks too when the reason fits on the first screen
+    await reason.evaluate((el) => {
+      window.scrollTo(0, 0);
+      const below = el.getBoundingClientRect().bottom + 24 - window.innerHeight;
+      if (below > 0) window.scrollBy(0, below);
+    });
   });
 });
 
