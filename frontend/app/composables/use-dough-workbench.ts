@@ -10,6 +10,7 @@ import {
   type WorkItem,
   yieldNoun,
 } from "~/lib/baking/workbench";
+import { bakerScaleFactor, recipeItemSize } from "~/lib/baking/scale";
 
 export const RECIPE_ITEM_KEY = "recipe";
 
@@ -40,15 +41,14 @@ export function useDoughWorkbench(
 
   function recipeItem(): WorkItem {
     const profile = detail.value?.profile;
-    const count = detail.value?.recipe.recipeYieldQuantity || 1;
-    const weight = profile?.pieceG || (profile?.doughG ? profile.doughG / count : 0);
+    const { count, weightG } = recipeItemSize(profile?.doughG ?? 0, detail.value?.recipe.recipeYieldQuantity, profile?.pieceG);
     const noun = yieldNoun(detail.value?.recipe.recipeYield);
     return {
       key: RECIPE_ITEM_KEY,
       name: noun ?? labels.recipeItem,
       pluralName: noun ?? labels.recipeItemPlural,
       count,
-      weightG: Math.round(weight * 10) / 10,
+      weightG,
       strandOptions: [],
       strands: null,
     };
@@ -235,10 +235,7 @@ export function useDoughWorkbench(
   }
 
   /** How much bigger this batch is than the recipe as written. Shopping lists use it. */
-  const scaleFactor = computed(() => {
-    const original = detail.value?.profile.doughG;
-    return original && result.value.doughG ? result.value.doughG / original : 1;
-  });
+  const scaleFactor = computed(() => bakerScaleFactor(result.value.doughG, detail.value?.profile.doughG));
 
   watch([detail, itemTypes], reset, { immediate: true });
 

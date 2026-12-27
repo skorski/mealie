@@ -76,7 +76,7 @@
           <NuxtLink
             v-for="id in activeGroup"
             :key="id"
-            :to="`/g/${groupSlug}/bread/${byId[id]!.recipe.slug}`"
+            :to="`/g/${groupSlug}/r/${byId[id]!.recipe.slug}`"
             class="bread-map__picked-link"
           >
             <span class="bread-map__swatch" :style="{ background: SHELF_COLORS[byId[id]!.profile.shelf ?? ''] }" />
