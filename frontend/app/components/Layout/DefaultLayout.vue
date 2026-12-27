@@ -233,6 +233,18 @@ const topLinks = computed<SideBarLink[]>(() => [
     restricted: false,
   },
   {
+    icon: $globals.icons.breadSlice,
+    to: `/g/${groupSlug.value}/bread`,
+    title: i18n.t("baking.bread"),
+    restricted: true,
+  },
+  {
+    icon: $globals.icons.pizza,
+    to: `/g/${groupSlug.value}/pizza`,
+    title: i18n.t("pizza.pizza"),
+    restricted: true,
+  },
+  {
     icon: $globals.icons.cards,
     to: `/g/${groupSlug.value}/recipes/discover`,
     title: i18n.t("recipe-insights.discover"),

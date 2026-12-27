@@ -13,6 +13,7 @@ from .household_to_recipe import HouseholdToRecipe
 
 if TYPE_CHECKING:
     from ..group import Group
+    from ..pizza import PizzaBuildModel
     from ..recipe import IngredientFoodModel, RecipeModel, Tool
     from ..users import User
     from . import (
@@ -58,6 +59,7 @@ class Household(SqlAlchemyBase, BaseMixins):
     }
 
     recipe_actions: Mapped[list[GroupRecipeAction]] = orm.relationship("GroupRecipeAction", **COMMON_ARGS)
+    pizza_builds: Mapped[list[PizzaBuildModel]] = orm.relationship("PizzaBuildModel", cascade="all, delete-orphan")
     cookbooks: Mapped[list[CookBook]] = orm.relationship("CookBook", **COMMON_ARGS)
 
     webhooks: Mapped[list[GroupWebhooksModel]] = orm.relationship("GroupWebhooksModel", **COMMON_ARGS)
@@ -79,6 +81,7 @@ class Household(SqlAlchemyBase, BaseMixins):
 
     model_config = AutoInitOptions(
         exclude={
+            "pizza_builds",
             "users",
             "webhooks",
             "recipe_actions",

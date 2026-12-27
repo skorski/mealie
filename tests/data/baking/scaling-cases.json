@@ -1,0 +1,224 @@
+{
+ "note": "PRD section 3.7. Shared by pytest and Vitest. Percentages are total formula; preferment amounts are part of each total.",
+ "tolerancePct": 1.0,
+ "cases": [
+  {
+   "name": "challah",
+   "items": [
+    {
+     "count": 2,
+     "weightG": 600
+    },
+    {
+     "count": 12,
+     "weightG": 60
+    }
+   ],
+   "strands": 3,
+   "strandItemWeightG": 600,
+   "formula": [
+    {
+     "name": "bread flour",
+     "pct": 100
+    },
+    {
+     "name": "water",
+     "pct": 32.5
+    },
+    {
+     "name": "egg",
+     "pct": 16.1
+    },
+    {
+     "name": "egg yolk",
+     "pct": 5.8
+    },
+    {
+     "name": "oil",
+     "pct": 7.1
+    },
+    {
+     "name": "sugar",
+     "pct": 10.6
+    },
+    {
+     "name": "salt",
+     "pct": 1.9
+    },
+    {
+     "name": "instant yeast",
+     "pct": 1.8
+    }
+   ],
+   "expected": {
+    "doughG": 1920,
+    "flourG": 1092,
+    "strandG": 200,
+    "grams": {
+     "water": 355,
+     "egg": 176,
+     "egg yolk": 63,
+     "oil": 78,
+     "sugar": 116,
+     "salt": 21,
+     "instant yeast": 20
+    }
+   }
+  },
+  {
+   "name": "bagels",
+   "items": [
+    {
+     "count": 12,
+     "weightG": 140
+    }
+   ],
+   "formula": [
+    {
+     "name": "bread flour",
+     "pct": 100
+    },
+    {
+     "name": "water",
+     "pct": 48.8
+    },
+    {
+     "name": "sugar",
+     "pct": 4
+    },
+    {
+     "name": "oil",
+     "pct": 2.72
+    },
+    {
+     "name": "salt",
+     "pct": 2.08
+    },
+    {
+     "name": "malt syrup",
+     "pct": 2.08
+    },
+    {
+     "name": "instant yeast",
+     "pct": 0.24
+    }
+   ],
+   "expected": {
+    "doughG": 1680,
+    "flourG": 1051,
+    "grams": {
+     "water": 513,
+     "sugar": 42,
+     "oil": 29,
+     "salt": 22,
+     "malt syrup": 22,
+     "instant yeast": 2.5
+    }
+   }
+  },
+  {
+   "name": "sourdough",
+   "items": [
+    {
+     "count": 2,
+     "weightG": 900
+    }
+   ],
+   "formula": [
+    {
+     "name": "bread flour",
+     "pct": 100,
+     "prefermentPct": 16.88
+    },
+    {
+     "name": "water",
+     "pct": 71.43,
+     "prefermentPct": 16.88
+    },
+    {
+     "name": "wheat bran",
+     "pct": 1.73
+    },
+    {
+     "name": "diastatic malt",
+     "pct": 0.17
+    },
+    {
+     "name": "salt",
+     "pct": 2.08
+    }
+   ],
+   "expected": {
+    "doughG": 1800,
+    "flourG": 1026,
+    "prefermentG": 346,
+    "grams": {
+     "levain flour": 173,
+     "levain water": 173,
+     "final bread flour": 853,
+     "final water": 560,
+     "wheat bran": 18,
+     "diastatic malt": 1.8,
+     "salt": 21
+    }
+   }
+  },
+  {
+   "name": "hoagie",
+   "items": [
+    {
+     "count": 8,
+     "weightG": 125
+    }
+   ],
+   "formula": [
+    {
+     "name": "bread flour",
+     "pct": 100,
+     "prefermentPct": 13.71
+    },
+    {
+     "name": "water",
+     "pct": 58.06,
+     "prefermentPct": 8.06
+    },
+    {
+     "name": "sugar",
+     "pct": 1.94,
+     "prefermentPct": 0.32
+    },
+    {
+     "name": "oil",
+     "pct": 1.94,
+     "prefermentPct": 0.32
+    },
+    {
+     "name": "salt",
+     "pct": 0.97,
+     "prefermentPct": 0.32
+    },
+    {
+     "name": "instant yeast",
+     "pct": 0.97,
+     "prefermentPct": 0.16
+    },
+    {
+     "name": "malt syrup",
+     "pct": 0.65
+    }
+   ],
+   "expected": {
+    "doughG": 1000,
+    "flourG": 608,
+    "grams": {
+     "water": 353,
+     "sugar": 12,
+     "oil": 12,
+     "salt": 5.9,
+     "instant yeast": 5.9,
+     "malt syrup": 4.0
+    }
+   }
+  }
+ ]
+}

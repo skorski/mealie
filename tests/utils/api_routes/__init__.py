@@ -57,6 +57,16 @@ auth_reverse_proxy = "/api/auth/reverse-proxy"
 """`/api/auth/reverse-proxy`"""
 auth_token = "/api/auth/token"
 """`/api/auth/token`"""
+baking_item_types = "/api/baking/item-types"
+"""`/api/baking/item-types`"""
+baking_recipes = "/api/baking/recipes"
+"""`/api/baking/recipes`"""
+baking_rescan = "/api/baking/rescan"
+"""`/api/baking/rescan`"""
+baking_review = "/api/baking/review"
+"""`/api/baking/review`"""
+baking_sources = "/api/baking/sources"
+"""`/api/baking/sources`"""
 comments = "/api/comments"
 """`/api/comments`"""
 foods = "/api/foods"
@@ -89,8 +99,12 @@ groups_preferences = "/api/groups/preferences"
 """`/api/groups/preferences`"""
 groups_reports = "/api/groups/reports"
 """`/api/groups/reports`"""
+groups_seeders_baking = "/api/groups/seeders/baking"
+"""`/api/groups/seeders/baking`"""
 groups_seeders_foods = "/api/groups/seeders/foods"
 """`/api/groups/seeders/foods`"""
+groups_seeders_pizza = "/api/groups/seeders/pizza"
+"""`/api/groups/seeders/pizza`"""
 groups_seeders_units = "/api/groups/seeders/units"
 """`/api/groups/seeders/units`"""
 groups_self = "/api/groups/self"
@@ -183,6 +197,22 @@ parser_ingredient = "/api/parser/ingredient"
 """`/api/parser/ingredient`"""
 parser_ingredients = "/api/parser/ingredients"
 """`/api/parser/ingredients`"""
+pizza_builds = "/api/pizza/builds"
+"""`/api/pizza/builds`"""
+pizza_components = "/api/pizza/components"
+"""`/api/pizza/components`"""
+pizza_library = "/api/pizza/library"
+"""`/api/pizza/library`"""
+pizza_plan = "/api/pizza/plan"
+"""`/api/pizza/plan`"""
+pizza_recipes = "/api/pizza/recipes"
+"""`/api/pizza/recipes`"""
+pizza_recommend = "/api/pizza/recommend"
+"""`/api/pizza/recommend`"""
+pizza_score = "/api/pizza/score"
+"""`/api/pizza/score`"""
+pizza_styles = "/api/pizza/styles"
+"""`/api/pizza/styles`"""
 recipes = "/api/recipes"
 """`/api/recipes`"""
 recipes_bulk_actions_categorize = "/api/recipes/bulk-actions/categorize"
@@ -297,6 +327,36 @@ def admin_users_item_id(item_id):
     return f"{prefix}/admin/users/{item_id}"
 
 
+def baking_item_types_item_id(item_id):
+    """`/api/baking/item-types/{item_id}`"""
+    return f"{prefix}/baking/item-types/{item_id}"
+
+
+def baking_recipes_slug(slug):
+    """`/api/baking/recipes/{slug}`"""
+    return f"{prefix}/baking/recipes/{slug}"
+
+
+def baking_recipes_slug_overrides(slug):
+    """`/api/baking/recipes/{slug}/overrides`"""
+    return f"{prefix}/baking/recipes/{slug}/overrides"
+
+
+def baking_recipes_slug_scale(slug):
+    """`/api/baking/recipes/{slug}/scale`"""
+    return f"{prefix}/baking/recipes/{slug}/scale"
+
+
+def baking_recipes_slug_similar(slug):
+    """`/api/baking/recipes/{slug}/similar`"""
+    return f"{prefix}/baking/recipes/{slug}/similar"
+
+
+def baking_sources_key_import(key):
+    """`/api/baking/sources/{key}/import`"""
+    return f"{prefix}/baking/sources/{key}/import"
+
+
 def comments_item_id(item_id):
     """`/api/comments/{item_id}`"""
     return f"{prefix}/comments/{item_id}"
@@ -390,6 +450,21 @@ def explore_groups_group_slug_recipes_suggestions(group_slug):
 def foods_item_id(item_id):
     """`/api/foods/{item_id}`"""
     return f"{prefix}/foods/{item_id}"
+
+
+def foods_item_id_affinities(item_id):
+    """`/api/foods/{item_id}/affinities`"""
+    return f"{prefix}/foods/{item_id}/affinities"
+
+
+def foods_item_id_affinities_other_id(item_id, other_id):
+    """`/api/foods/{item_id}/affinities/{other_id}`"""
+    return f"{prefix}/foods/{item_id}/affinities/{other_id}"
+
+
+def foods_item_id_profile(item_id):
+    """`/api/foods/{item_id}/profile`"""
+    return f"{prefix}/foods/{item_id}/profile"
 
 
 def groups_ai_providers_prompts_prompt_name(prompt_name):
@@ -600,6 +675,36 @@ def organizers_tools_item_id(item_id):
 def organizers_tools_slug_tool_slug(tool_slug):
     """`/api/organizers/tools/slug/{tool_slug}`"""
     return f"{prefix}/organizers/tools/slug/{tool_slug}"
+
+
+def pizza_builds_item_id(item_id):
+    """`/api/pizza/builds/{item_id}`"""
+    return f"{prefix}/pizza/builds/{item_id}"
+
+
+def pizza_builds_item_id_recipe(item_id):
+    """`/api/pizza/builds/{item_id}/recipe`"""
+    return f"{prefix}/pizza/builds/{item_id}/recipe"
+
+
+def pizza_components_item_id(item_id):
+    """`/api/pizza/components/{item_id}`"""
+    return f"{prefix}/pizza/components/{item_id}"
+
+
+def pizza_explore_food_id(food_id):
+    """`/api/pizza/explore/{food_id}`"""
+    return f"{prefix}/pizza/explore/{food_id}"
+
+
+def pizza_recipes_slug(slug):
+    """`/api/pizza/recipes/{slug}`"""
+    return f"{prefix}/pizza/recipes/{slug}"
+
+
+def pizza_styles_item_id(item_id):
+    """`/api/pizza/styles/{item_id}`"""
+    return f"{prefix}/pizza/styles/{item_id}"
 
 
 def recipes_bulk_actions_export_export_id_download(export_id):

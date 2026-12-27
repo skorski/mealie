@@ -28,6 +28,7 @@ import {
   mdiCartCheck,
   mdiChartLine,
   mdiCheck,
+  mdiCheese,
   mdiCheckBold,
   mdiCheckboxMarkedCircle,
   mdiCheckboxMultipleBlankOutline,
@@ -164,6 +165,13 @@ import {
   mdiCalendarEdit,
   mdiNoteTextOutline,
 
+  mdiBreadSlice,
+  mdiPizza,
+  mdiChartScatterPlot,
+  mdiCompareHorizontal,
+  mdiTuneVariant,
+  mdiBookshelf,
+  mdiOpenInNew,
 } from "@mdi/js";
 
 export const icons = {
@@ -197,6 +205,7 @@ export const icons = {
   calendarWeekBegin: mdiCalendarWeekBegin,
   cartCheck: mdiCartCheck,
   check: mdiCheck,
+  cheese: mdiCheese,
   checkBold: mdiCheckBold,
   checkboxMultipleBlankOutline: mdiCheckboxMultipleBlankOutline,
   checkboxMultipleMarkedOutline: mdiCheckboxMultipleOutline,
@@ -344,4 +353,11 @@ export const icons = {
   circleOutline: mdiCircleOutline,
   chevronUp: mdiChevronUp,
   plusCircle: mdiPlusCircleOutline,
+  breadSlice: mdiBreadSlice,
+  pizza: mdiPizza,
+  scatterPlot: mdiChartScatterPlot,
+  compare: mdiCompareHorizontal,
+  tune: mdiTuneVariant,
+  bookshelf: mdiBookshelf,
+  openInNew: mdiOpenInNew,
 };

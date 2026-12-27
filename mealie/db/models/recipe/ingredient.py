@@ -14,8 +14,10 @@ from .._model_utils.auto_init import AutoInitOptions, auto_init
 from .._model_utils.guid import GUID
 
 if TYPE_CHECKING:
+    from ..baking import FoodAffinityGroupMemberModel, FoodAffinityModel, FoodProfileModel
     from ..group import Group
     from ..household import Household
+    from ..pizza import PizzaComponentModel
     from .recipe import RecipeModel
 
 households_to_ingredient_foods = sa.Table(
@@ -256,6 +258,29 @@ class IngredientFoodModel(SqlAlchemyBase, BaseMixins):
     )
     extras: Mapped[list[IngredientFoodExtras]] = orm.relationship("IngredientFoodExtras", cascade="all, delete-orphan")
 
+    # flavor and dough data; deleted with the food
+    food_profile: Mapped[FoodProfileModel | None] = orm.relationship(
+        "FoodProfileModel", back_populates="food", uselist=False, cascade="all, delete-orphan"
+    )
+    affinities_as_a: Mapped[list[FoodAffinityModel]] = orm.relationship(
+        "FoodAffinityModel",
+        back_populates="food_a",
+        foreign_keys="FoodAffinityModel.food_a_id",
+        cascade="all, delete-orphan",
+    )
+    affinities_as_b: Mapped[list[FoodAffinityModel]] = orm.relationship(
+        "FoodAffinityModel",
+        back_populates="food_b",
+        foreign_keys="FoodAffinityModel.food_b_id",
+        cascade="all, delete-orphan",
+    )
+    affinity_group_memberships: Mapped[list[FoodAffinityGroupMemberModel]] = orm.relationship(
+        "FoodAffinityGroupMemberModel", back_populates="food", cascade="all, delete-orphan"
+    )
+    pizza_components: Mapped[list[PizzaComponentModel]] = orm.relationship(
+        "PizzaComponentModel", back_populates="food", cascade="all, delete-orphan"
+    )
+
     label_id: FilterableColumn[GUID | None] = mapped_column(GUID, ForeignKey("multi_purpose_labels.id"), index=True)
     label: Mapped[MultiPurposeLabel | None] = orm.relationship(MultiPurposeLabel, uselist=False, back_populates="foods")
 
@@ -268,6 +293,11 @@ class IngredientFoodModel(SqlAlchemyBase, BaseMixins):
             "households_with_ingredient_food",
             # substitutions are resolved explicitly, since auto_init creates rows it can't find
             "substitutions",
+            "food_profile",
+            "affinities_as_a",
+            "affinities_as_b",
+            "affinity_group_memberships",
+            "pizza_components",
         }
     )
 

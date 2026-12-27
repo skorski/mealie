@@ -1,0 +1,2067 @@
+{
+  "_note": "Starter judgments from the Bread Lab and Pizza Builder PRD, sections 9.3 and 9.6. Tune them by cooking.",
+  "components": [
+    {
+      "key": "crushed_tomato",
+      "name": "Crushed Tomato",
+      "slot": "sauce",
+      "tastes": {
+        "salt": 1,
+        "sweet": 1,
+        "acid": 2,
+        "bitter": 0,
+        "umami": 2,
+        "fat": 0,
+        "heat": 0
+      },
+      "intensity": 2,
+      "moisture": 2,
+      "texture": "juicy",
+      "diet_flags": [],
+      "precook": false,
+      "accent_only": false,
+      "foods": [
+        "crushed tomatoes",
+        "crushed tomato",
+        "canned crushed tomatoes",
+        "tomato passata",
+        "passata"
+      ]
+    },
+    {
+      "key": "cooked_tomato",
+      "name": "Cooked Tomato Sauce",
+      "slot": "sauce",
+      "tastes": {
+        "salt": 1,
+        "sweet": 2,
+        "acid": 1,
+        "bitter": 0,
+        "umami": 2,
+        "fat": 1,
+        "heat": 0
+      },
+      "intensity": 2,
+      "moisture": 1,
+      "texture": "creamy",
+      "diet_flags": [],
+      "precook": false,
+      "accent_only": false,
+      "foods": [
+        "tomato sauce",
+        "pizza sauce",
+        "marinara sauce",
+        "marinara"
+      ]
+    },
+    {
+      "key": "vodka_sauce",
+      "name": "Vodka Sauce",
+      "slot": "sauce",
+      "tastes": {
+        "salt": 1,
+        "sweet": 1,
+        "acid": 1,
+        "bitter": 0,
+        "umami": 2,
+        "fat": 2,
+        "heat": 1
+      },
+      "intensity": 2,
+      "moisture": 2,
+      "texture": "creamy",
+      "diet_flags": [
+        "dairy"
+      ],
+      "precook": false,
+      "accent_only": false,
+      "foods": [
+        "vodka sauce"
+      ]
+    },
+    {
+      "key": "garlic_oil",
+      "name": "Garlic Oil",
+      "slot": "sauce",
+      "tastes": {
+        "salt": 1,
+        "sweet": 0,
+        "acid": 0,
+        "bitter": 0,
+        "umami": 0,
+        "fat": 3,
+        "heat": 0
+      },
+      "intensity": 2,
+      "moisture": 0,
+      "texture": "none",
+      "diet_flags": [],
+      "precook": false,
+      "accent_only": false,
+      "foods": [
+        "garlic oil",
+        "garlic-infused oil",
+        "garlic infused oil"
+      ]
+    },
+    {
+      "key": "bechamel",
+      "name": "Béchamel",
+      "slot": "sauce",
+      "tastes": {
+        "salt": 1,
+        "sweet": 1,
+        "acid": 0,
+        "bitter": 0,
+        "umami": 0,
+        "fat": 2,
+        "heat": 0
+      },
+      "intensity": 1,
+      "moisture": 1,
+      "texture": "creamy",
+      "diet_flags": [
+        "dairy"
+      ],
+      "precook": false,
+      "accent_only": false,
+      "foods": [
+        "béchamel",
+        "bechamel",
+        "béchamel sauce",
+        "bechamel sauce",
+        "white sauce"
+      ]
+    },
+    {
+      "key": "ricotta_cream",
+      "name": "Ricotta Cream",
+      "slot": "sauce",
+      "tastes": {
+        "salt": 1,
+        "sweet": 1,
+        "acid": 0,
+        "bitter": 0,
+        "umami": 0,
+        "fat": 2,
+        "heat": 0
+      },
+      "intensity": 1,
+      "moisture": 2,
+      "texture": "creamy",
+      "diet_flags": [
+        "dairy"
+      ],
+      "precook": false,
+      "accent_only": false,
+      "foods": [
+        "ricotta cheese",
+        "ricotta",
+        "whole milk ricotta"
+      ]
+    },
+    {
+      "key": "basil_pesto",
+      "name": "Basil Pesto",
+      "slot": "sauce",
+      "tastes": {
+        "salt": 2,
+        "sweet": 0,
+        "acid": 0,
+        "bitter": 1,
+        "umami": 2,
+        "fat": 3,
+        "heat": 0
+      },
+      "intensity": 3,
+      "moisture": 1,
+      "texture": "creamy",
+      "diet_flags": [
+        "dairy",
+        "nut"
+      ],
+      "precook": false,
+      "accent_only": false,
+      "foods": [
+        "pesto",
+        "basil pesto",
+        "pesto sauce"
+      ]
+    },
+    {
+      "key": "bbq",
+      "name": "Barbecue Sauce",
+      "slot": "sauce",
+      "tastes": {
+        "salt": 1,
+        "sweet": 3,
+        "acid": 1,
+        "bitter": 0,
+        "umami": 1,
+        "fat": 0,
+        "heat": 1
+      },
+      "intensity": 3,
+      "moisture": 1,
+      "texture": "creamy",
+      "diet_flags": [],
+      "precook": false,
+      "accent_only": false,
+      "foods": [
+        "bbq sauce",
+        "barbecue sauce"
+      ]
+    },
+    {
+      "key": "fig_jam",
+      "name": "Fig Jam",
+      "slot": "sauce",
+      "tastes": {
+        "salt": 0,
+        "sweet": 3,
+        "acid": 1,
+        "bitter": 0,
+        "umami": 0,
+        "fat": 0,
+        "heat": 0
+      },
+      "intensity": 2,
+      "moisture": 1,
+      "texture": "creamy",
+      "diet_flags": [],
+      "precook": false,
+      "accent_only": false,
+      "foods": [
+        "fig jam",
+        "fig preserves"
+      ]
+    },
+    {
+      "key": "fresh_mozz",
+      "name": "Fresh Mozzarella",
+      "slot": "cheese",
+      "tastes": {
+        "salt": 1,
+        "sweet": 1,
+        "acid": 0,
+        "bitter": 0,
+        "umami": 0,
+        "fat": 2,
+        "heat": 0
+      },
+      "intensity": 1,
+      "moisture": 3,
+      "texture": "chewy",
+      "diet_flags": [
+        "dairy"
+      ],
+      "precook": false,
+      "accent_only": false,
+      "foods": [
+        "fresh mozzarella",
+        "fior di latte",
+        "buffalo mozzarella",
+        "mozzarella di bufala"
+      ]
+    },
+    {
+      "key": "lm_mozz",
+      "name": "Low-Moisture Mozzarella",
+      "slot": "cheese",
+      "tastes": {
+        "salt": 1,
+        "sweet": 0,
+        "acid": 0,
+        "bitter": 0,
+        "umami": 1,
+        "fat": 2,
+        "heat": 0
+      },
+      "intensity": 1,
+      "moisture": 1,
+      "texture": "chewy",
+      "diet_flags": [
+        "dairy"
+      ],
+      "precook": false,
+      "accent_only": false,
+      "foods": [
+        "mozzarella cheese",
+        "low-moisture mozzarella",
+        "low moisture mozzarella",
+        "mozzarella",
+        "shredded mozzarella"
+      ]
+    },
+    {
+      "key": "brick",
+      "name": "Brick Cheese",
+      "slot": "cheese",
+      "tastes": {
+        "salt": 1,
+        "sweet": 0,
+        "acid": 0,
+        "bitter": 0,
+        "umami": 1,
+        "fat": 3,
+        "heat": 0
+      },
+      "intensity": 2,
+      "moisture": 1,
+      "texture": "chewy",
+      "diet_flags": [
+        "dairy"
+      ],
+      "precook": false,
+      "accent_only": false,
+      "foods": [
+        "brick cheese",
+        "wisconsin brick cheese"
+      ]
+    },
+    {
+      "key": "provolone",
+      "name": "Provolone",
+      "slot": "cheese",
+      "tastes": {
+        "salt": 2,
+        "sweet": 0,
+        "acid": 1,
+        "bitter": 0,
+        "umami": 2,
+        "fat": 2,
+        "heat": 0
+      },
+      "intensity": 2,
+      "moisture": 1,
+      "texture": "chewy",
+      "diet_flags": [
+        "dairy"
+      ],
+      "precook": false,
+      "accent_only": false,
+      "foods": [
+        "provolone",
+        "provolone cheese"
+      ]
+    },
+    {
+      "key": "fontina",
+      "name": "Fontina",
+      "slot": "cheese",
+      "tastes": {
+        "salt": 1,
+        "sweet": 0,
+        "acid": 0,
+        "bitter": 0,
+        "umami": 2,
+        "fat": 3,
+        "heat": 0
+      },
+      "intensity": 2,
+      "moisture": 1,
+      "texture": "creamy",
+      "diet_flags": [
+        "dairy"
+      ],
+      "precook": false,
+      "accent_only": false,
+      "foods": [
+        "fontina",
+        "fontina cheese"
+      ]
+    },
+    {
+      "key": "goat_cheese",
+      "name": "Goat Cheese",
+      "slot": "cheese",
+      "tastes": {
+        "salt": 1,
+        "sweet": 0,
+        "acid": 2,
+        "bitter": 0,
+        "umami": 1,
+        "fat": 2,
+        "heat": 0
+      },
+      "intensity": 2,
+      "moisture": 1,
+      "texture": "creamy",
+      "diet_flags": [
+        "dairy"
+      ],
+      "precook": false,
+      "accent_only": false,
+      "foods": [
+        "goat cheese",
+        "chèvre",
+        "chevre"
+      ]
+    },
+    {
+      "key": "gorgonzola",
+      "name": "Gorgonzola",
+      "slot": "cheese",
+      "tastes": {
+        "salt": 3,
+        "sweet": 0,
+        "acid": 1,
+        "bitter": 1,
+        "umami": 2,
+        "fat": 3,
+        "heat": 0
+      },
+      "intensity": 3,
+      "moisture": 1,
+      "texture": "creamy",
+      "diet_flags": [
+        "dairy"
+      ],
+      "precook": false,
+      "accent_only": false,
+      "foods": [
+        "gorgonzola",
+        "gorgonzola cheese",
+        "gorgonzola dolce"
+      ]
+    },
+    {
+      "key": "smoked_gouda",
+      "name": "Smoked Gouda",
+      "slot": "cheese",
+      "tastes": {
+        "salt": 2,
+        "sweet": 1,
+        "acid": 0,
+        "bitter": 0,
+        "umami": 2,
+        "fat": 2,
+        "heat": 0
+      },
+      "intensity": 2,
+      "moisture": 1,
+      "texture": "creamy",
+      "diet_flags": [
+        "dairy"
+      ],
+      "precook": false,
+      "accent_only": false,
+      "foods": [
+        "smoked gouda"
+      ]
+    },
+    {
+      "key": "pecorino",
+      "name": "Pecorino Romano",
+      "slot": "cheese",
+      "tastes": {
+        "salt": 3,
+        "sweet": 0,
+        "acid": 0,
+        "bitter": 0,
+        "umami": 3,
+        "fat": 2,
+        "heat": 0
+      },
+      "intensity": 3,
+      "moisture": 0,
+      "texture": "none",
+      "diet_flags": [
+        "dairy"
+      ],
+      "precook": false,
+      "accent_only": true,
+      "foods": [
+        "pecorino romano",
+        "pecorino",
+        "pecorino cheese"
+      ]
+    },
+    {
+      "key": "pepperoni",
+      "name": "Pepperoni",
+      "slot": "topping",
+      "tastes": {
+        "salt": 3,
+        "sweet": 0,
+        "acid": 1,
+        "bitter": 0,
+        "umami": 2,
+        "fat": 3,
+        "heat": 1
+      },
+      "intensity": 3,
+      "moisture": 0,
+      "texture": "crisp",
+      "diet_flags": [
+        "meat"
+      ],
+      "precook": false,
+      "accent_only": false,
+      "foods": [
+        "pepperoni",
+        "cup and char pepperoni"
+      ],
+      "amount_g_per_sqin": 0.8
+    },
+    {
+      "key": "fennel_sausage",
+      "name": "Fennel Sausage",
+      "slot": "topping",
+      "tastes": {
+        "salt": 2,
+        "sweet": 0,
+        "acid": 0,
+        "bitter": 0,
+        "umami": 2,
+        "fat": 3,
+        "heat": 1
+      },
+      "intensity": 3,
+      "moisture": 1,
+      "texture": "chewy",
+      "diet_flags": [
+        "meat"
+      ],
+      "precook": false,
+      "accent_only": false,
+      "foods": [
+        "italian sausage",
+        "fennel sausage",
+        "sweet italian sausage",
+        "sausage"
+      ],
+      "amount_g_per_sqin": 0.8
+    },
+    {
+      "key": "soppressata",
+      "name": "Soppressata",
+      "slot": "topping",
+      "tastes": {
+        "salt": 3,
+        "sweet": 0,
+        "acid": 1,
+        "bitter": 0,
+        "umami": 2,
+        "fat": 2,
+        "heat": 2
+      },
+      "intensity": 3,
+      "moisture": 0,
+      "texture": "crisp",
+      "diet_flags": [
+        "meat"
+      ],
+      "precook": false,
+      "accent_only": false,
+      "foods": [
+        "soppressata",
+        "sopressata"
+      ],
+      "amount_g_per_sqin": 0.8
+    },
+    {
+      "key": "nduja",
+      "name": "Nduja",
+      "slot": "topping",
+      "tastes": {
+        "salt": 2,
+        "sweet": 0,
+        "acid": 0,
+        "bitter": 0,
+        "umami": 2,
+        "fat": 3,
+        "heat": 3
+      },
+      "intensity": 3,
+      "moisture": 0,
+      "texture": "creamy",
+      "diet_flags": [
+        "meat"
+      ],
+      "precook": false,
+      "accent_only": false,
+      "foods": [
+        "nduja",
+        "'nduja"
+      ],
+      "amount_g_per_sqin": 0.8
+    },
+    {
+      "key": "bacon",
+      "name": "Bacon",
+      "slot": "topping",
+      "tastes": {
+        "salt": 3,
+        "sweet": 1,
+        "acid": 0,
+        "bitter": 0,
+        "umami": 2,
+        "fat": 3,
+        "heat": 0
+      },
+      "intensity": 3,
+      "moisture": 0,
+      "texture": "crisp",
+      "diet_flags": [
+        "meat"
+      ],
+      "precook": true,
+      "accent_only": false,
+      "foods": [
+        "bacon",
+        "pancetta"
+      ],
+      "amount_g_per_sqin": 0.8,
+      "precook_note": "Cook until the fat renders and the edges crisp, then drain."
+    },
+    {
+      "key": "chicken",
+      "name": "Chicken",
+      "slot": "topping",
+      "tastes": {
+        "salt": 1,
+        "sweet": 0,
+        "acid": 0,
+        "bitter": 0,
+        "umami": 1,
+        "fat": 1,
+        "heat": 0
+      },
+      "intensity": 1,
+      "moisture": 1,
+      "texture": "chewy",
+      "diet_flags": [
+        "meat"
+      ],
+      "precook": true,
+      "accent_only": false,
+      "foods": [
+        "chicken",
+        "chicken breast",
+        "cooked chicken"
+      ],
+      "amount_g_per_sqin": 0.8,
+      "precook_note": "Cook through, then slice or shred."
+    },
+    {
+      "key": "mushroom",
+      "name": "Mushroom",
+      "slot": "topping",
+      "tastes": {
+        "salt": 0,
+        "sweet": 0,
+        "acid": 0,
+        "bitter": 0,
+        "umami": 3,
+        "fat": 0,
+        "heat": 0
+      },
+      "intensity": 2,
+      "moisture": 1,
+      "texture": "chewy",
+      "diet_flags": [],
+      "precook": true,
+      "accent_only": false,
+      "foods": [
+        "mushroom",
+        "cremini mushroom",
+        "button mushroom"
+      ],
+      "amount_g_per_sqin": 0.8,
+      "precook_note": "Slice and sauté until the liquid cooks off."
+    },
+    {
+      "key": "caramelized_onion",
+      "name": "Caramelized Onion",
+      "slot": "topping",
+      "tastes": {
+        "salt": 0,
+        "sweet": 3,
+        "acid": 0,
+        "bitter": 0,
+        "umami": 1,
+        "fat": 1,
+        "heat": 0
+      },
+      "intensity": 2,
+      "moisture": 1,
+      "texture": "creamy",
+      "diet_flags": [],
+      "precook": true,
+      "accent_only": false,
+      "foods": [
+        "caramelized onion",
+        "caramelized onions"
+      ],
+      "amount_g_per_sqin": 0.8,
+      "precook_note": "Cook slowly in butter or oil until deep brown, 30 to 45 minutes."
+    },
+    {
+      "key": "red_onion",
+      "name": "Red Onion",
+      "slot": "topping",
+      "tastes": {
+        "salt": 0,
+        "sweet": 1,
+        "acid": 1,
+        "bitter": 1,
+        "umami": 0,
+        "fat": 0,
+        "heat": 0
+      },
+      "intensity": 2,
+      "moisture": 1,
+      "texture": "crisp",
+      "diet_flags": [],
+      "precook": false,
+      "accent_only": false,
+      "foods": [
+        "red onion"
+      ],
+      "amount_g_per_sqin": 0.8
+    },
+    {
+      "key": "roasted_pepper",
+      "name": "Roasted Pepper",
+      "slot": "topping",
+      "tastes": {
+        "salt": 0,
+        "sweet": 2,
+        "acid": 1,
+        "bitter": 0,
+        "umami": 0,
+        "fat": 0,
+        "heat": 0
+      },
+      "intensity": 2,
+      "moisture": 2,
+      "texture": "juicy",
+      "diet_flags": [],
+      "precook": true,
+      "accent_only": false,
+      "foods": [
+        "roasted red pepper",
+        "roasted pepper",
+        "roasted peppers"
+      ],
+      "amount_g_per_sqin": 0.8,
+      "precook_note": "Roast until charred, peel and slice, then blot dry."
+    },
+    {
+      "key": "pickled_jalapeno",
+      "name": "Pickled Jalapeño",
+      "slot": "topping",
+      "tastes": {
+        "salt": 1,
+        "sweet": 0,
+        "acid": 3,
+        "bitter": 0,
+        "umami": 0,
+        "fat": 0,
+        "heat": 3
+      },
+      "intensity": 3,
+      "moisture": 1,
+      "texture": "crisp",
+      "diet_flags": [],
+      "precook": false,
+      "accent_only": false,
+      "foods": [
+        "pickled jalapeño",
+        "pickled jalapeno",
+        "pickled jalapenos",
+        "jalapeño",
+        "jalapeno"
+      ],
+      "amount_g_per_sqin": 0.8
+    },
+    {
+      "key": "giardiniera",
+      "name": "Giardiniera",
+      "slot": "topping",
+      "tastes": {
+        "salt": 2,
+        "sweet": 0,
+        "acid": 3,
+        "bitter": 0,
+        "umami": 0,
+        "fat": 1,
+        "heat": 2
+      },
+      "intensity": 3,
+      "moisture": 1,
+      "texture": "crisp",
+      "diet_flags": [],
+      "precook": false,
+      "accent_only": false,
+      "foods": [
+        "giardiniera",
+        "hot giardiniera"
+      ],
+      "amount_g_per_sqin": 0.8
+    },
+    {
+      "key": "olive",
+      "name": "Olive",
+      "slot": "topping",
+      "tastes": {
+        "salt": 3,
+        "sweet": 0,
+        "acid": 1,
+        "bitter": 1,
+        "umami": 1,
+        "fat": 2,
+        "heat": 0
+      },
+      "intensity": 3,
+      "moisture": 0,
+      "texture": "chewy",
+      "diet_flags": [],
+      "precook": false,
+      "accent_only": false,
+      "foods": [
+        "olive",
+        "black olive",
+        "kalamata olive",
+        "castelvetrano olive"
+      ],
+      "amount_g_per_sqin": 0.8
+    },
+    {
+      "key": "anchovy",
+      "name": "Anchovy",
+      "slot": "topping",
+      "tastes": {
+        "salt": 3,
+        "sweet": 0,
+        "acid": 0,
+        "bitter": 0,
+        "umami": 3,
+        "fat": 1,
+        "heat": 0
+      },
+      "intensity": 3,
+      "moisture": 0,
+      "texture": "none",
+      "diet_flags": [
+        "fish"
+      ],
+      "precook": false,
+      "accent_only": false,
+      "foods": [
+        "anchovy",
+        "anchovies",
+        "anchovy fillet",
+        "anchovy fillets"
+      ],
+      "amount_g_per_sqin": 0.8
+    },
+    {
+      "key": "artichoke",
+      "name": "Artichoke",
+      "slot": "topping",
+      "tastes": {
+        "salt": 1,
+        "sweet": 1,
+        "acid": 1,
+        "bitter": 1,
+        "umami": 1,
+        "fat": 0,
+        "heat": 0
+      },
+      "intensity": 1,
+      "moisture": 1,
+      "texture": "chewy",
+      "diet_flags": [],
+      "precook": false,
+      "accent_only": false,
+      "foods": [
+        "artichoke",
+        "artichoke heart",
+        "artichoke hearts"
+      ],
+      "amount_g_per_sqin": 0.8
+    },
+    {
+      "key": "potato",
+      "name": "Potato",
+      "slot": "topping",
+      "tastes": {
+        "salt": 0,
+        "sweet": 1,
+        "acid": 0,
+        "bitter": 0,
+        "umami": 0,
+        "fat": 0,
+        "heat": 0
+      },
+      "intensity": 1,
+      "moisture": 1,
+      "texture": "crisp",
+      "diet_flags": [],
+      "precook": true,
+      "accent_only": false,
+      "foods": [
+        "potato",
+        "yukon gold potato"
+      ],
+      "amount_g_per_sqin": 0.8,
+      "precook_note": "Slice paper thin and parboil or salt and drain, then blot dry."
+    },
+    {
+      "key": "pear",
+      "name": "Pear",
+      "slot": "topping",
+      "tastes": {
+        "salt": 0,
+        "sweet": 3,
+        "acid": 1,
+        "bitter": 0,
+        "umami": 0,
+        "fat": 0,
+        "heat": 0
+      },
+      "intensity": 1,
+      "moisture": 2,
+      "texture": "juicy",
+      "diet_flags": [],
+      "precook": false,
+      "accent_only": false,
+      "foods": [
+        "pear"
+      ],
+      "amount_g_per_sqin": 0.8
+    },
+    {
+      "key": "pineapple",
+      "name": "Pineapple",
+      "slot": "topping",
+      "tastes": {
+        "salt": 0,
+        "sweet": 3,
+        "acid": 2,
+        "bitter": 0,
+        "umami": 0,
+        "fat": 0,
+        "heat": 0
+      },
+      "intensity": 2,
+      "moisture": 3,
+      "texture": "juicy",
+      "diet_flags": [],
+      "precook": false,
+      "accent_only": false,
+      "foods": [
+        "pineapple"
+      ],
+      "amount_g_per_sqin": 0.8
+    },
+    {
+      "key": "broccoli_rabe",
+      "name": "Broccoli Rabe",
+      "slot": "topping",
+      "tastes": {
+        "salt": 0,
+        "sweet": 0,
+        "acid": 0,
+        "bitter": 3,
+        "umami": 0,
+        "fat": 0,
+        "heat": 0
+      },
+      "intensity": 2,
+      "moisture": 1,
+      "texture": "chewy",
+      "diet_flags": [],
+      "precook": true,
+      "accent_only": false,
+      "foods": [
+        "broccoli rabe",
+        "rapini"
+      ],
+      "amount_g_per_sqin": 0.8,
+      "precook_note": "Blanch, squeeze dry and chop."
+    },
+    {
+      "key": "cherry_tomato",
+      "name": "Cherry Tomato",
+      "slot": "topping",
+      "tastes": {
+        "salt": 0,
+        "sweet": 2,
+        "acid": 2,
+        "bitter": 0,
+        "umami": 1,
+        "fat": 0,
+        "heat": 0
+      },
+      "intensity": 2,
+      "moisture": 3,
+      "texture": "juicy",
+      "diet_flags": [],
+      "precook": false,
+      "accent_only": false,
+      "foods": [
+        "cherry tomato",
+        "grape tomato"
+      ],
+      "amount_g_per_sqin": 0.8
+    },
+    {
+      "key": "basil",
+      "name": "Basil",
+      "slot": "finish",
+      "tastes": {
+        "salt": 0,
+        "sweet": 1,
+        "acid": 0,
+        "bitter": 0,
+        "umami": 0,
+        "fat": 0,
+        "heat": 0
+      },
+      "intensity": 2,
+      "moisture": 0,
+      "texture": "leafy",
+      "diet_flags": [],
+      "precook": false,
+      "accent_only": false,
+      "foods": [
+        "basil",
+        "fresh basil"
+      ],
+      "amount_g_per_sqin": 0.04
+    },
+    {
+      "key": "arugula",
+      "name": "Arugula",
+      "slot": "finish",
+      "tastes": {
+        "salt": 0,
+        "sweet": 0,
+        "acid": 0,
+        "bitter": 2,
+        "umami": 0,
+        "fat": 0,
+        "heat": 1
+      },
+      "intensity": 2,
+      "moisture": 1,
+      "texture": "leafy",
+      "diet_flags": [],
+      "precook": false,
+      "accent_only": false,
+      "foods": [
+        "arugula",
+        "rocket"
+      ],
+      "amount_g_per_sqin": 0.18
+    },
+    {
+      "key": "hot_honey",
+      "name": "Hot Honey",
+      "slot": "finish",
+      "tastes": {
+        "salt": 0,
+        "sweet": 3,
+        "acid": 1,
+        "bitter": 0,
+        "umami": 0,
+        "fat": 0,
+        "heat": 2
+      },
+      "intensity": 2,
+      "moisture": 0,
+      "texture": "none",
+      "diet_flags": [],
+      "precook": false,
+      "accent_only": false,
+      "foods": [
+        "hot honey"
+      ],
+      "amount_g_per_sqin": 0.13
+    },
+    {
+      "key": "prosciutto",
+      "name": "Prosciutto",
+      "slot": "finish",
+      "tastes": {
+        "salt": 3,
+        "sweet": 1,
+        "acid": 0,
+        "bitter": 0,
+        "umami": 2,
+        "fat": 2,
+        "heat": 0
+      },
+      "intensity": 2,
+      "moisture": 0,
+      "texture": "chewy",
+      "diet_flags": [
+        "meat"
+      ],
+      "precook": false,
+      "accent_only": false,
+      "foods": [
+        "prosciutto",
+        "prosciutto di parma"
+      ],
+      "amount_g_per_sqin": 0.4
+    },
+    {
+      "key": "burrata",
+      "name": "Burrata",
+      "slot": "finish",
+      "tastes": {
+        "salt": 1,
+        "sweet": 1,
+        "acid": 0,
+        "bitter": 0,
+        "umami": 0,
+        "fat": 3,
+        "heat": 0
+      },
+      "intensity": 1,
+      "moisture": 2,
+      "texture": "creamy",
+      "diet_flags": [
+        "dairy"
+      ],
+      "precook": false,
+      "accent_only": false,
+      "foods": [
+        "burrata"
+      ],
+      "amount_g_per_sqin": 0.9
+    },
+    {
+      "key": "lemon_zest",
+      "name": "Lemon Zest",
+      "slot": "finish",
+      "tastes": {
+        "salt": 0,
+        "sweet": 0,
+        "acid": 2,
+        "bitter": 1,
+        "umami": 0,
+        "fat": 0,
+        "heat": 0
+      },
+      "intensity": 2,
+      "moisture": 0,
+      "texture": "none",
+      "diet_flags": [],
+      "precook": false,
+      "accent_only": false,
+      "foods": [
+        "lemon zest"
+      ],
+      "amount_g_per_sqin": 0.01
+    },
+    {
+      "key": "balsamic",
+      "name": "Balsamic",
+      "slot": "finish",
+      "tastes": {
+        "salt": 0,
+        "sweet": 2,
+        "acid": 2,
+        "bitter": 0,
+        "umami": 1,
+        "fat": 0,
+        "heat": 0
+      },
+      "intensity": 2,
+      "moisture": 0,
+      "texture": "none",
+      "diet_flags": [],
+      "precook": false,
+      "accent_only": false,
+      "foods": [
+        "balsamic glaze",
+        "balsamic vinegar",
+        "balsamic reduction"
+      ],
+      "amount_g_per_sqin": 0.09
+    },
+    {
+      "key": "parmesan",
+      "name": "Parmesan",
+      "slot": "finish",
+      "tastes": {
+        "salt": 2,
+        "sweet": 0,
+        "acid": 0,
+        "bitter": 0,
+        "umami": 3,
+        "fat": 1,
+        "heat": 0
+      },
+      "intensity": 2,
+      "moisture": 0,
+      "texture": "none",
+      "diet_flags": [
+        "dairy"
+      ],
+      "precook": false,
+      "accent_only": false,
+      "foods": [
+        "parmesan cheese",
+        "parmesan",
+        "parmigiano-reggiano",
+        "parmigiano reggiano",
+        "grana padano"
+      ],
+      "amount_g_per_sqin": 0.09
+    },
+    {
+      "key": "oregano",
+      "name": "Oregano",
+      "slot": "finish",
+      "tastes": {
+        "salt": 0,
+        "sweet": 0,
+        "acid": 0,
+        "bitter": 1,
+        "umami": 0,
+        "fat": 0,
+        "heat": 0
+      },
+      "intensity": 2,
+      "moisture": 0,
+      "texture": "none",
+      "diet_flags": [],
+      "precook": false,
+      "accent_only": false,
+      "foods": [
+        "oregano",
+        "dried oregano"
+      ],
+      "amount_g_per_sqin": 0.01
+    },
+    {
+      "key": "rosemary",
+      "name": "Rosemary",
+      "slot": "finish",
+      "tastes": {
+        "salt": 0,
+        "sweet": 0,
+        "acid": 0,
+        "bitter": 1,
+        "umami": 0,
+        "fat": 0,
+        "heat": 0
+      },
+      "intensity": 2,
+      "moisture": 0,
+      "texture": "none",
+      "diet_flags": [],
+      "precook": false,
+      "accent_only": false,
+      "foods": [
+        "rosemary",
+        "fresh rosemary"
+      ],
+      "amount_g_per_sqin": 0.01
+    },
+    {
+      "key": "chili_crisp",
+      "name": "Chili Crisp",
+      "slot": "finish",
+      "tastes": {
+        "salt": 1,
+        "sweet": 0,
+        "acid": 0,
+        "bitter": 0,
+        "umami": 2,
+        "fat": 2,
+        "heat": 2
+      },
+      "intensity": 3,
+      "moisture": 0,
+      "texture": "crisp",
+      "diet_flags": [],
+      "precook": false,
+      "accent_only": false,
+      "foods": [
+        "chili crisp",
+        "chili oil crisp"
+      ],
+      "amount_g_per_sqin": 0.13
+    },
+    {
+      "key": "walnut",
+      "name": "Walnut",
+      "slot": "finish",
+      "tastes": {
+        "salt": 0,
+        "sweet": 0,
+        "acid": 0,
+        "bitter": 1,
+        "umami": 0,
+        "fat": 2,
+        "heat": 0
+      },
+      "intensity": 1,
+      "moisture": 0,
+      "texture": "crisp",
+      "diet_flags": [
+        "nut"
+      ],
+      "precook": false,
+      "accent_only": false,
+      "foods": [
+        "walnut",
+        "walnuts"
+      ],
+      "amount_g_per_sqin": 0.18
+    },
+    {
+      "key": "pickled_onion",
+      "name": "Pickled Onion",
+      "slot": "finish",
+      "tastes": {
+        "salt": 0,
+        "sweet": 1,
+        "acid": 3,
+        "bitter": 0,
+        "umami": 0,
+        "fat": 0,
+        "heat": 0
+      },
+      "intensity": 2,
+      "moisture": 1,
+      "texture": "crisp",
+      "diet_flags": [],
+      "precook": false,
+      "accent_only": false,
+      "foods": [
+        "pickled red onion",
+        "pickled onion",
+        "pickled onions"
+      ],
+      "amount_g_per_sqin": 0.22
+    },
+    {
+      "key": "breadcrumb",
+      "name": "Toasted Breadcrumbs",
+      "slot": "finish",
+      "tastes": {
+        "salt": 1,
+        "sweet": 0,
+        "acid": 0,
+        "bitter": 0,
+        "umami": 0,
+        "fat": 1,
+        "heat": 0
+      },
+      "intensity": 1,
+      "moisture": 0,
+      "texture": "crisp",
+      "diet_flags": [
+        "gluten"
+      ],
+      "precook": false,
+      "accent_only": false,
+      "foods": [
+        "breadcrumbs",
+        "bread crumbs",
+        "toasted breadcrumbs",
+        "pangrattato",
+        "panko"
+      ],
+      "amount_g_per_sqin": 0.09
+    },
+    {
+      "key": "dill_pickle",
+      "name": "Dill Pickle",
+      "slot": "topping",
+      "tastes": {
+        "salt": 2,
+        "sweet": 0,
+        "acid": 3,
+        "bitter": 0,
+        "umami": 0,
+        "fat": 0,
+        "heat": 0
+      },
+      "intensity": 3,
+      "moisture": 1,
+      "texture": "crisp",
+      "diet_flags": [],
+      "precook": false,
+      "accent_only": false,
+      "foods": [
+        "dill pickle",
+        "pickle",
+        "dill pickles"
+      ],
+      "amount_g_per_sqin": 0.8
+    },
+    {
+      "key": "sauerkraut",
+      "name": "Sauerkraut",
+      "slot": "topping",
+      "tastes": {
+        "salt": 2,
+        "sweet": 0,
+        "acid": 3,
+        "bitter": 0,
+        "umami": 1,
+        "fat": 0,
+        "heat": 0
+      },
+      "intensity": 3,
+      "moisture": 1,
+      "texture": "crisp",
+      "diet_flags": [],
+      "precook": false,
+      "accent_only": false,
+      "foods": [
+        "sauerkraut"
+      ],
+      "amount_g_per_sqin": 0.8
+    },
+    {
+      "key": "hot_peppers",
+      "name": "Hot Peppers",
+      "slot": "topping",
+      "tastes": {
+        "salt": 1,
+        "sweet": 1,
+        "acid": 2,
+        "bitter": 0,
+        "umami": 0,
+        "fat": 0,
+        "heat": 3
+      },
+      "intensity": 3,
+      "moisture": 1,
+      "texture": "crisp",
+      "diet_flags": [],
+      "precook": false,
+      "accent_only": false,
+      "foods": [
+        "hot peppers",
+        "hot cherry peppers",
+        "calabrian chili",
+        "calabrian chilies"
+      ],
+      "amount_g_per_sqin": 0.8
+    },
+    {
+      "key": "bratwurst",
+      "name": "Bratwurst",
+      "slot": "topping",
+      "tastes": {
+        "salt": 2,
+        "sweet": 0,
+        "acid": 0,
+        "bitter": 0,
+        "umami": 2,
+        "fat": 3,
+        "heat": 0
+      },
+      "intensity": 2,
+      "moisture": 1,
+      "texture": "chewy",
+      "diet_flags": [
+        "meat"
+      ],
+      "precook": false,
+      "accent_only": false,
+      "foods": [
+        "bratwurst"
+      ],
+      "amount_g_per_sqin": 0.8
+    },
+    {
+      "key": "lamb_sausage",
+      "name": "Lamb Sausage",
+      "slot": "topping",
+      "tastes": {
+        "salt": 2,
+        "sweet": 0,
+        "acid": 0,
+        "bitter": 0,
+        "umami": 2,
+        "fat": 3,
+        "heat": 1
+      },
+      "intensity": 3,
+      "moisture": 1,
+      "texture": "chewy",
+      "diet_flags": [
+        "meat"
+      ],
+      "precook": false,
+      "accent_only": false,
+      "foods": [
+        "lamb sausage",
+        "merguez"
+      ],
+      "amount_g_per_sqin": 0.8
+    },
+    {
+      "key": "pulled_pork",
+      "name": "Pulled Pork",
+      "slot": "topping",
+      "tastes": {
+        "salt": 2,
+        "sweet": 1,
+        "acid": 0,
+        "bitter": 0,
+        "umami": 2,
+        "fat": 3,
+        "heat": 0
+      },
+      "intensity": 3,
+      "moisture": 1,
+      "texture": "chewy",
+      "diet_flags": [
+        "meat"
+      ],
+      "precook": false,
+      "accent_only": false,
+      "foods": [
+        "pulled pork",
+        "smoked pork shoulder",
+        "pork shoulder"
+      ],
+      "amount_g_per_sqin": 0.8
+    },
+    {
+      "key": "ham",
+      "name": "Ham",
+      "slot": "topping",
+      "tastes": {
+        "salt": 3,
+        "sweet": 1,
+        "acid": 0,
+        "bitter": 0,
+        "umami": 2,
+        "fat": 1,
+        "heat": 0
+      },
+      "intensity": 2,
+      "moisture": 1,
+      "texture": "chewy",
+      "diet_flags": [
+        "meat"
+      ],
+      "precook": false,
+      "accent_only": false,
+      "foods": [
+        "ham"
+      ],
+      "amount_g_per_sqin": 0.8
+    },
+    {
+      "key": "mortadella",
+      "name": "Mortadella",
+      "slot": "topping",
+      "tastes": {
+        "salt": 2,
+        "sweet": 0,
+        "acid": 0,
+        "bitter": 0,
+        "umami": 2,
+        "fat": 3,
+        "heat": 0
+      },
+      "intensity": 2,
+      "moisture": 0,
+      "texture": "chewy",
+      "diet_flags": [
+        "meat"
+      ],
+      "precook": false,
+      "accent_only": false,
+      "foods": [
+        "mortadella"
+      ],
+      "amount_g_per_sqin": 0.8
+    },
+    {
+      "key": "roasted_garlic",
+      "name": "Roasted Garlic",
+      "slot": "topping",
+      "tastes": {
+        "salt": 0,
+        "sweet": 2,
+        "acid": 0,
+        "bitter": 0,
+        "umami": 1,
+        "fat": 0,
+        "heat": 0
+      },
+      "intensity": 2,
+      "moisture": 0,
+      "texture": "creamy",
+      "diet_flags": [],
+      "precook": true,
+      "accent_only": false,
+      "foods": [
+        "roasted garlic"
+      ],
+      "amount_g_per_sqin": 0.8,
+      "precook_note": "Roast whole heads until soft, then squeeze out the cloves."
+    },
+    {
+      "key": "peach",
+      "name": "Peach",
+      "slot": "topping",
+      "tastes": {
+        "salt": 0,
+        "sweet": 3,
+        "acid": 1,
+        "bitter": 0,
+        "umami": 0,
+        "fat": 0,
+        "heat": 0
+      },
+      "intensity": 2,
+      "moisture": 2,
+      "texture": "juicy",
+      "diet_flags": [],
+      "precook": false,
+      "accent_only": false,
+      "foods": [
+        "peach"
+      ],
+      "amount_g_per_sqin": 0.8
+    },
+    {
+      "key": "sweet_corn",
+      "name": "Sweet Corn",
+      "slot": "topping",
+      "tastes": {
+        "salt": 0,
+        "sweet": 3,
+        "acid": 0,
+        "bitter": 0,
+        "umami": 0,
+        "fat": 0,
+        "heat": 0
+      },
+      "intensity": 1,
+      "moisture": 1,
+      "texture": "juicy",
+      "diet_flags": [],
+      "precook": false,
+      "accent_only": false,
+      "foods": [
+        "sweet corn",
+        "corn"
+      ],
+      "amount_g_per_sqin": 0.8
+    },
+    {
+      "key": "beet",
+      "name": "Beet",
+      "slot": "topping",
+      "tastes": {
+        "salt": 0,
+        "sweet": 2,
+        "acid": 0,
+        "bitter": 1,
+        "umami": 0,
+        "fat": 0,
+        "heat": 0
+      },
+      "intensity": 2,
+      "moisture": 1,
+      "texture": "chewy",
+      "diet_flags": [],
+      "precook": true,
+      "accent_only": false,
+      "foods": [
+        "beet",
+        "beets",
+        "roasted beets"
+      ],
+      "amount_g_per_sqin": 0.8,
+      "precook_note": "Roast until tender, then peel and slice."
+    },
+    {
+      "key": "kale",
+      "name": "Kale",
+      "slot": "topping",
+      "tastes": {
+        "salt": 0,
+        "sweet": 0,
+        "acid": 0,
+        "bitter": 2,
+        "umami": 0,
+        "fat": 0,
+        "heat": 0
+      },
+      "intensity": 2,
+      "moisture": 0,
+      "texture": "crisp",
+      "diet_flags": [],
+      "precook": false,
+      "accent_only": false,
+      "foods": [
+        "kale",
+        "lacinato kale"
+      ],
+      "amount_g_per_sqin": 0.8
+    },
+    {
+      "key": "clam",
+      "name": "Clam",
+      "slot": "topping",
+      "tastes": {
+        "salt": 3,
+        "sweet": 0,
+        "acid": 0,
+        "bitter": 0,
+        "umami": 3,
+        "fat": 0,
+        "heat": 0
+      },
+      "intensity": 2,
+      "moisture": 2,
+      "texture": "chewy",
+      "diet_flags": [
+        "fish"
+      ],
+      "precook": false,
+      "accent_only": false,
+      "foods": [
+        "clam",
+        "clams",
+        "littleneck clams"
+      ],
+      "amount_g_per_sqin": 0.8
+    },
+    {
+      "key": "mustard_sauce",
+      "name": "Mustard Sauce",
+      "slot": "sauce",
+      "tastes": {
+        "salt": 2,
+        "sweet": 1,
+        "acid": 2,
+        "bitter": 1,
+        "umami": 0,
+        "fat": 1,
+        "heat": 1
+      },
+      "intensity": 3,
+      "moisture": 1,
+      "texture": "creamy",
+      "diet_flags": [],
+      "precook": false,
+      "accent_only": false,
+      "foods": [
+        "mustard sauce",
+        "mustard"
+      ]
+    },
+    {
+      "key": "miso_garlic_sauce",
+      "name": "Miso Garlic Sauce",
+      "slot": "sauce",
+      "tastes": {
+        "salt": 2,
+        "sweet": 1,
+        "acid": 0,
+        "bitter": 0,
+        "umami": 3,
+        "fat": 2,
+        "heat": 0
+      },
+      "intensity": 3,
+      "moisture": 1,
+      "texture": "creamy",
+      "diet_flags": [],
+      "precook": false,
+      "accent_only": false,
+      "foods": [
+        "miso garlic sauce"
+      ]
+    },
+    {
+      "key": "feta",
+      "name": "Feta",
+      "slot": "cheese",
+      "tastes": {
+        "salt": 3,
+        "sweet": 0,
+        "acid": 2,
+        "bitter": 0,
+        "umami": 1,
+        "fat": 2,
+        "heat": 0
+      },
+      "intensity": 2,
+      "moisture": 1,
+      "texture": "creamy",
+      "diet_flags": [
+        "dairy"
+      ],
+      "precook": false,
+      "accent_only": false,
+      "foods": [
+        "feta cheese",
+        "feta"
+      ]
+    },
+    {
+      "key": "cheddar",
+      "name": "Cheddar",
+      "slot": "cheese",
+      "tastes": {
+        "salt": 2,
+        "sweet": 0,
+        "acid": 1,
+        "bitter": 0,
+        "umami": 2,
+        "fat": 3,
+        "heat": 0
+      },
+      "intensity": 2,
+      "moisture": 1,
+      "texture": "creamy",
+      "diet_flags": [
+        "dairy"
+      ],
+      "precook": false,
+      "accent_only": false,
+      "foods": [
+        "cheddar cheese",
+        "cheddar",
+        "sharp cheddar"
+      ]
+    },
+    {
+      "key": "smoked_mozz",
+      "name": "Smoked Mozzarella",
+      "slot": "cheese",
+      "tastes": {
+        "salt": 2,
+        "sweet": 0,
+        "acid": 0,
+        "bitter": 0,
+        "umami": 2,
+        "fat": 2,
+        "heat": 0
+      },
+      "intensity": 2,
+      "moisture": 1,
+      "texture": "chewy",
+      "diet_flags": [
+        "dairy"
+      ],
+      "precook": false,
+      "accent_only": false,
+      "foods": [
+        "smoked mozzarella",
+        "scamorza"
+      ]
+    },
+    {
+      "key": "stracciatella",
+      "name": "Stracciatella",
+      "slot": "cheese",
+      "tastes": {
+        "salt": 1,
+        "sweet": 1,
+        "acid": 0,
+        "bitter": 0,
+        "umami": 0,
+        "fat": 3,
+        "heat": 0
+      },
+      "intensity": 1,
+      "moisture": 2,
+      "texture": "creamy",
+      "diet_flags": [
+        "dairy"
+      ],
+      "precook": false,
+      "accent_only": false,
+      "foods": [
+        "stracciatella"
+      ]
+    },
+    {
+      "key": "hard_cheese",
+      "name": "Hard Cheese",
+      "slot": "cheese",
+      "tastes": {
+        "salt": 2,
+        "sweet": 0,
+        "acid": 0,
+        "bitter": 0,
+        "umami": 3,
+        "fat": 1,
+        "heat": 0
+      },
+      "intensity": 2,
+      "moisture": 0,
+      "texture": "none",
+      "diet_flags": [
+        "dairy"
+      ],
+      "precook": false,
+      "accent_only": true,
+      "same_food_as": "parmesan"
+    },
+    {
+      "key": "pistachio",
+      "name": "Pistachio",
+      "slot": "finish",
+      "tastes": {
+        "salt": 0,
+        "sweet": 1,
+        "acid": 0,
+        "bitter": 0,
+        "umami": 0,
+        "fat": 2,
+        "heat": 0
+      },
+      "intensity": 1,
+      "moisture": 0,
+      "texture": "crisp",
+      "diet_flags": [
+        "nut"
+      ],
+      "precook": false,
+      "accent_only": false,
+      "foods": [
+        "pistachio",
+        "pistachios"
+      ],
+      "amount_g_per_sqin": 0.13
+    },
+    {
+      "key": "scallion",
+      "name": "Scallion",
+      "slot": "finish",
+      "tastes": {
+        "salt": 0,
+        "sweet": 1,
+        "acid": 0,
+        "bitter": 1,
+        "umami": 0,
+        "fat": 0,
+        "heat": 0
+      },
+      "intensity": 2,
+      "moisture": 0,
+      "texture": "leafy",
+      "diet_flags": [],
+      "precook": false,
+      "accent_only": false,
+      "foods": [
+        "scallion",
+        "green onion"
+      ],
+      "amount_g_per_sqin": 0.05
+    },
+    {
+      "key": "fried_onion",
+      "name": "Fried Onion",
+      "slot": "finish",
+      "tastes": {
+        "salt": 1,
+        "sweet": 1,
+        "acid": 0,
+        "bitter": 0,
+        "umami": 0,
+        "fat": 2,
+        "heat": 0
+      },
+      "intensity": 2,
+      "moisture": 0,
+      "texture": "crisp",
+      "diet_flags": [],
+      "precook": false,
+      "accent_only": false,
+      "foods": [
+        "fried onions",
+        "crispy fried onions",
+        "crispy onions"
+      ],
+      "amount_g_per_sqin": 0.13
+    },
+    {
+      "key": "tzatziki",
+      "name": "Tzatziki",
+      "slot": "finish",
+      "tastes": {
+        "salt": 1,
+        "sweet": 0,
+        "acid": 2,
+        "bitter": 0,
+        "umami": 0,
+        "fat": 1,
+        "heat": 0
+      },
+      "intensity": 2,
+      "moisture": 1,
+      "texture": "creamy",
+      "diet_flags": [
+        "dairy"
+      ],
+      "precook": false,
+      "accent_only": false,
+      "foods": [
+        "tzatziki"
+      ],
+      "amount_g_per_sqin": 0.4
+    },
+    {
+      "key": "pepper_jam",
+      "name": "Pepper Jam",
+      "slot": "finish",
+      "tastes": {
+        "salt": 0,
+        "sweet": 3,
+        "acid": 1,
+        "bitter": 0,
+        "umami": 0,
+        "fat": 0,
+        "heat": 2
+      },
+      "intensity": 2,
+      "moisture": 0,
+      "texture": "none",
+      "diet_flags": [],
+      "precook": false,
+      "accent_only": false,
+      "foods": [
+        "pepper jelly",
+        "hot pepper jelly",
+        "pepper jam"
+      ],
+      "amount_g_per_sqin": 0.18
+    },
+    {
+      "key": "bbq_drizzle",
+      "name": "Barbecue Drizzle",
+      "slot": "finish",
+      "tastes": {
+        "salt": 1,
+        "sweet": 3,
+        "acid": 1,
+        "bitter": 0,
+        "umami": 1,
+        "fat": 0,
+        "heat": 1
+      },
+      "intensity": 3,
+      "moisture": 0,
+      "texture": "none",
+      "diet_flags": [],
+      "precook": false,
+      "accent_only": false,
+      "same_food_as": "bbq",
+      "amount_g_per_sqin": 0.18
+    }
+  ]
+}

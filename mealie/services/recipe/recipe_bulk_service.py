@@ -11,7 +11,9 @@ from mealie.schema.recipe.recipe_settings import RecipeSettings
 from mealie.schema.response.pagination import PaginationQuery
 from mealie.schema.user.user import GroupOut, PrivateUser
 from mealie.services._base_service import BaseService
+from mealie.services.baking.baking_service import BakingService
 from mealie.services.exporter import Exporter, RecipeExporter
+from mealie.services.pizza.pizza_service import PizzaService
 
 
 class RecipeBulkActionsService(BaseService):
@@ -75,8 +77,22 @@ class RecipeBulkActionsService(BaseService):
 
         return recipes
 
+    def _refresh_baking(self, recipes: list[RecipeOut]) -> None:
+        """Rebuild baking profiles after a bulk change. It never blocks the change."""
+        try:
+            service = BakingService(self.repos.session, self.group.id)
+            for recipe in recipes:
+                service.derive_safely(recipe.id)
+        except Exception as e:
+            self.logger.error(f"Failed to refresh baking profiles: {e}")
+        try:
+            PizzaService(self.repos.session, self.group.id).sync([r.id for r in recipes])
+        except Exception as e:
+            self.logger.error(f"Failed to refresh pizza profiles: {e}")
+
     def set_settings(self, recipes: list[str], settings: RecipeSettings) -> None:
-        for recipe in self._get_recipes(recipes):
+        found = self._get_recipes(recipes)
+        for recipe in found:
             if recipe.settings is None:
                 raise UnexpectedNone(f"Failed to set settings for recipe {recipe.slug}, no settings found")
 
@@ -89,8 +105,11 @@ class RecipeBulkActionsService(BaseService):
                 self.logger.error(f"Failed to set settings for recipe {recipe.slug}")
                 self.logger.error(e)
 
+        self._refresh_baking(found)
+
     def assign_tags(self, recipes: list[str], tags: list[TagDraft]) -> None:
-        for recipe in self._get_recipes(recipes):
+        found = self._get_recipes(recipes)
+        for recipe in found:
             data = recipe.model_dump()
             data["tags"] += [tag.model_dump() for tag in tags]
 
@@ -100,8 +119,11 @@ class RecipeBulkActionsService(BaseService):
                 self.logger.error(f"Failed to tag recipe {recipe.slug}")
                 self.logger.error(e)
 
+        self._refresh_baking(found)
+
     def assign_categories(self, recipes: list[str], categories: list[CategoryDraft]) -> None:
-        for recipe in self._get_recipes(recipes):
+        found = self._get_recipes(recipes)
+        for recipe in found:
             data = recipe.model_dump()
             data["recipe_category"] += [category.model_dump() for category in categories]
 
@@ -110,3 +132,5 @@ class RecipeBulkActionsService(BaseService):
             except Exception as e:
                 self.logger.error(f"Failed to categorize recipe {recipe.slug}")
                 self.logger.error(e)
+
+        self._refresh_baking(found)

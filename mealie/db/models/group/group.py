@@ -19,10 +19,12 @@ from .ai_providers import AIProviderSettings
 from .preferences import GroupPreferencesModel
 
 if TYPE_CHECKING:
+    from ..baking import BakingSeedRecordModel, DoughItemTypeModel, FoodAffinityGroupModel
     from ..household import Household
     from ..household.events import GroupEventNotifierModel
     from ..household.recipe_action import GroupRecipeAction
     from ..household.shopping_list import ShoppingList
+    from ..pizza import PizzaStyleModel
     from ..recipe import IngredientFoodModel, IngredientUnitModel, RecipeModel, Tag, Tool
     from ..users import User
     from .exports import GroupDataExportsModel
@@ -93,6 +95,16 @@ class Group(SqlAlchemyBase, BaseMixins):
     ingredient_foods: Mapped[list[IngredientFoodModel]] = orm.relationship("IngredientFoodModel", **common_args)
     tools: Mapped[list[Tool]] = orm.relationship("Tool", **common_args)
     tags: Mapped[list[Tag]] = orm.relationship("Tag", **common_args)
+    dough_item_types: Mapped[list[DoughItemTypeModel]] = orm.relationship(
+        "DoughItemTypeModel", cascade="all, delete-orphan"
+    )
+    food_affinity_groups: Mapped[list[FoodAffinityGroupModel]] = orm.relationship(
+        "FoodAffinityGroupModel", cascade="all, delete-orphan"
+    )
+    baking_seed_records: Mapped[list[BakingSeedRecordModel]] = orm.relationship(
+        "BakingSeedRecordModel", cascade="all, delete-orphan"
+    )
+    pizza_styles: Mapped[list[PizzaStyleModel]] = orm.relationship("PizzaStyleModel", cascade="all, delete-orphan")
     model_config = AutoInitOptions(
         exclude={
             "households",
@@ -106,6 +118,10 @@ class Group(SqlAlchemyBase, BaseMixins):
             "invite_tokens",
             "mealplans",
             "data_exports",
+            "dough_item_types",
+            "food_affinity_groups",
+            "baking_seed_records",
+            "pizza_styles",
         }
     )
 

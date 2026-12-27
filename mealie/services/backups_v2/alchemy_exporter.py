@@ -66,6 +66,7 @@ class AlchemyExporter(BaseService):
         "last_made",
         "completed_date",
         "tokens_valid_after",
+        "derived_at",
     }
     """Column names restored back into datetimes. Anything stored as a `NaiveDateTime` and missing
     here comes back from a backup as a string; `test_every_datetime_column_survives_a_backup` guards
@@ -115,9 +116,9 @@ class AlchemyExporter(BaseService):
         """
         for key, value in data.items():
             if isinstance(value, dict):
-                data = self.convert_types(value)
-            elif isinstance(value, list):  # assume that this is a list of dictionaries
-                data[key] = [self.convert_types(item) for item in value]
+                data[key] = self.convert_types(value)
+            elif isinstance(value, list):
+                data[key] = [self.convert_types(item) if isinstance(item, dict) else item for item in value]
             elif isinstance(value, str):
                 if self.is_uuid(value):
                     # convert the data to the current database's native GUID type

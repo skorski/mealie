@@ -109,6 +109,22 @@
       @cancel="aliasManagerDialog = false"
     />
 
+    <!-- Pairings Sub-Dialog -->
+    <v-dialog v-model="pairingsDialog" max-width="1040" scrollable :fullscreen="$vuetify.display.xs">
+      <v-card rounded="xl">
+        <v-card-title class="d-flex align-center">
+          {{ $t("pizza.pairings") }}
+          <v-spacer />
+          <v-btn icon variant="text" :aria-label="$t('general.close')" @click="pairingsDialog = false">
+            <v-icon :icon="$globals.icons.close" />
+          </v-btn>
+        </v-card-title>
+        <v-card-text>
+          <PizzaAffinityExplorer v-if="pairingsDialog && editForm.data?.id" :food-id="editForm.data.id" />
+        </v-card-text>
+      </v-card>
+    </v-dialog>
+
     <!-- Substitution Sub-Dialog -->
     <RecipeDataSubstitutionManagerDialog
       v-if="editForm.data"
@@ -234,6 +250,12 @@
         <BaseButton edit @click="substitutionManagerDialog = true">
           {{ $t("data-pages.foods.manage-substitutions") }}
         </BaseButton>
+        <BaseButton edit @click="pairingsDialog = true">
+          <template #icon>
+            {{ $globals.icons.graph }}
+          </template>
+          {{ $t("pizza.pairings") }}
+        </BaseButton>
       </template>
 
       <template #edit-dialog-bottom>
@@ -285,6 +307,7 @@ import type {
   IngredientFoodSubstitution,
 } from "~/lib/api/types/recipe";
 import MultiPurposeLabel from "~/components/Domain/ShoppingList/MultiPurposeLabel.vue";
+import PizzaAffinityExplorer from "~/components/Domain/Pizza/PizzaAffinityExplorer.vue";
 import { useLocales } from "~/composables/use-locales";
 import { normalizeFilter } from "~/composables/use-utils";
 import { alert } from "~/composables/use-toast";
@@ -538,6 +561,7 @@ function updateFoodAlias(newAliases: IngredientFoodAlias[]) {
 // Substitution Manager
 
 const substitutionManagerDialog = ref(false);
+const pairingsDialog = ref(false);
 
 // reverse substitutions live on other foods, so they can't ride along with the food being edited.
 // they're held until the edit is confirmed, and tagged with the food they were built for so

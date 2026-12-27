@@ -18,6 +18,7 @@ from mealie.schema.recipe.recipe_ingredient import (
 )
 from mealie.schema.response.pagination import PaginationQuery
 from mealie.schema.response.responses import SuccessResponse
+from mealie.services.baking.baking_service import BakingService
 
 router = APIRouter(prefix="/units", tags=["Recipes: Units"], route_class=MealieCrudRoute)
 
@@ -47,6 +48,13 @@ class IngredientUnitsController(BaseUserController):
         response.set_pagination_guides(router.url_path_for("get_all"), q.model_dump())
         return response
 
+    def _mark_baking_stale(self, unit_id: UUID4) -> None:
+        """Baking profiles that use this unit get rebuilt by the next sync."""
+        try:
+            BakingService(self.session, self.group_id).mark_stale_for_unit(unit_id)
+        except Exception as e:
+            self.logger.error(f"Failed to mark baking profiles stale for unit {unit_id}: {e}")
+
     @router.post("", response_model=IngredientUnitOut, status_code=201, dependencies=[require(Perm.GROUP_ORGANIZE)])
     def create_one(self, data: IngredientUnitCreate):
         save_data = mapper.cast(data, IngredientUnitSave, group_id=self.group_id)
@@ -56,6 +64,7 @@ class IngredientUnitsController(BaseUserController):
     def merge_one(self, data: IngredientUnitMerge):
         try:
             self.repo.merge(data.from_unit, data.to_unit)
+            self._mark_baking_stale(data.to_unit)
             return SuccessResponse.respond("Successfully merged units")
         except Exception as e:
             self.logger.error(e)
@@ -67,7 +76,9 @@ class IngredientUnitsController(BaseUserController):
 
     @router.put("/{item_id}", response_model=IngredientUnitOut, dependencies=[require(Perm.GROUP_ORGANIZE)])
     def update_one(self, item_id: UUID4, data: IngredientUnitCreate):
-        return self.mixins.update_one(data, item_id)
+        updated = self.mixins.update_one(data, item_id)
+        self._mark_baking_stale(item_id)
+        return updated
 
     @router.delete("/{item_id}", response_model=IngredientUnitOut, dependencies=[require(Perm.GROUP_ORGANIZE)])
     def delete_one(self, item_id: UUID4):

@@ -37,8 +37,10 @@ from mealie.schema.recipe.recipe_timeline_events import RecipeTimelineEventCreat
 from mealie.schema.recipe.request_helpers import RecipeDuplicate
 from mealie.schema.user.user import PrivateUser, UserRatingSave
 from mealie.services._base_service import BaseService
+from mealie.services.baking.baking_service import BakingService
 from mealie.services.household_services.household_service import HouseholdService
 from mealie.services.parser_services._base import DataMatcher
+from mealie.services.pizza.pizza_service import PizzaService
 from mealie.services.recipe.mealie_export import InvalidMealieExportError
 from mealie.services.recipe.recipe_data_service import RecipeDataService
 
@@ -74,6 +76,20 @@ class RecipeServiceBase(BaseService):
 
 
 class RecipeService(RecipeServiceBase):
+    def _refresh_baking(self, recipe_id: UUID | None) -> None:
+        """Rebuild the recipe's baking profile after a save. It never blocks the save."""
+        if recipe_id is None:
+            return
+        try:
+            BakingService(self.repos.session, self.user.group_id).derive_safely(recipe_id)
+        except Exception as e:
+            self.logger.error(f"Failed to refresh baking profile for recipe {recipe_id}: {e}")
+        # pizza parts read the dough lines, so this runs after the baking profile
+        try:
+            PizzaService(self.repos.session, self.user.group_id).refresh_recipe(recipe_id)
+        except Exception as e:
+            self.logger.error(f"Failed to refresh pizza profile for recipe {recipe_id}: {e}")
+
     def _get_recipe(self, data: str | UUID, key: str | None = None) -> RecipeOut:
         recipe = self.group_recipes.get_one(data, key)
         if recipe is None:
@@ -245,6 +261,7 @@ class RecipeService(RecipeServiceBase):
         )
 
         self.repos.recipe_timeline_events.create(timeline_event_data)
+        self._refresh_baking(new_recipe.id)
         return new_recipe
 
     def _transform_user_id(self, user_id: str) -> str:
@@ -594,6 +611,7 @@ class RecipeService(RecipeServiceBase):
         except Exception as e:
             self.logger.error(f"Failed to copy assets from {old_recipe.slug} to {new_recipe.slug}: {e}")
 
+        self._refresh_baking(new_recipe.id)
         return new_recipe
 
     def has_recursive_recipe_link(self, recipe: RecipeOut | RecipeDraft, path: set[str] | None = None):
@@ -784,6 +802,7 @@ class RecipeService(RecipeServiceBase):
 
         new_data = self.group_recipes.update(recipe.slug, update_data)
         self.check_assets(new_data, recipe.slug)
+        self._refresh_baking(new_data.id)
         return new_data
 
     def update_recipe_image(self, slug: str, image: bytes, extension: str):
@@ -814,6 +833,7 @@ class RecipeService(RecipeServiceBase):
         new_data = self.group_recipes.patch(recipe.slug, patch_data.model_dump(exclude_unset=True))
 
         self.check_assets(new_data, recipe.slug)
+        self._refresh_baking(new_data.id)
         return new_data
 
     def update_last_made(self, slug_or_id: str | UUID, timestamp: datetime | None) -> RecipeOut:
@@ -839,6 +859,10 @@ class RecipeService(RecipeServiceBase):
             raise exceptions.PermissionDenied(msg)
 
         data = self.group_recipes.delete_many(recipe_slugs)
+        try:
+            PizzaService(self.repos.session, self.user.group_id).forget_recipes([r.id for r in data])
+        except Exception as e:
+            self.logger.error(f"Failed to refresh pizza data after deleting recipes: {e}")
         for r in data:
             try:
                 self.delete_assets(r)

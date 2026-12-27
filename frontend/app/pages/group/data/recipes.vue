@@ -217,6 +217,8 @@
       </v-card>
     </section>
 
+    <BakingSeedCard />
+
     <section class="mt-10">
       <!-- Data Table -->
       <BaseCardSectionTitle
@@ -240,6 +242,7 @@
 </template>
 
 <script setup lang="ts">
+import BakingSeedCard from "~/components/Domain/Baking/BakingSeedCard.vue";
 import RecipeDataTable from "~/components/Domain/Recipe/RecipeDataTable.vue";
 import RecipeOrganizerSelector from "~/components/Domain/Recipe/RecipeOrganizerSelector.vue";
 import { useUserApi } from "~/composables/api";

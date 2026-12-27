@@ -1,0 +1,1096 @@
+{
+  "foods": [
+    {
+      "key": "bread_flour",
+      "names": [
+        "bread flour",
+        "strong flour",
+        "strong white flour",
+        "high-gluten flour",
+        "high gluten flour",
+        "unbleached bread flour"
+      ],
+      "role": "flour",
+      "flour_class": "bread",
+      "is_whole_grain": false,
+      "water_pct": 0.0,
+      "fat_pct": 0.0,
+      "sugar_pct": 0.0,
+      "density_g_per_ml": 0.5072108475493262,
+      "piece_g": null,
+      "diet_flags": [
+        "gluten"
+      ]
+    },
+    {
+      "key": "all_purpose_flour",
+      "names": [
+        "all-purpose flour",
+        "all purpose flour",
+        "ap flour",
+        "plain flour",
+        "unbleached all-purpose flour",
+        "unbleached flour",
+        "flour"
+      ],
+      "role": "flour",
+      "flour_class": "all_purpose",
+      "is_whole_grain": false,
+      "water_pct": 0.0,
+      "fat_pct": 0.0,
+      "sugar_pct": 0.0,
+      "density_g_per_ml": 0.5072108475493262,
+      "piece_g": null,
+      "diet_flags": [
+        "gluten"
+      ]
+    },
+    {
+      "key": "00_flour",
+      "names": [
+        "00 flour",
+        "tipo 00 flour",
+        "tipo 00",
+        "pizza flour",
+        "caputo flour",
+        "doppio zero flour"
+      ],
+      "role": "flour",
+      "flour_class": "00",
+      "is_whole_grain": false,
+      "water_pct": 0.0,
+      "fat_pct": 0.0,
+      "sugar_pct": 0.0,
+      "density_g_per_ml": 0.5072108475493262,
+      "piece_g": null,
+      "diet_flags": [
+        "gluten"
+      ]
+    },
+    {
+      "key": "whole_wheat_flour",
+      "names": [
+        "whole wheat flour",
+        "whole-wheat flour",
+        "white whole wheat flour",
+        "wholemeal flour",
+        "whole grain flour",
+        "graham flour",
+        "golden wheat flour",
+        "premium whole wheat flour"
+      ],
+      "role": "flour",
+      "flour_class": "whole_wheat",
+      "is_whole_grain": true,
+      "water_pct": 0.0,
+      "fat_pct": 0.0,
+      "sugar_pct": 0.0,
+      "density_g_per_ml": 0.4776235481089489,
+      "piece_g": null,
+      "diet_flags": [
+        "gluten"
+      ]
+    },
+    {
+      "key": "rye_flour",
+      "names": [
+        "rye flour",
+        "medium rye flour",
+        "whole rye flour",
+        "dark rye flour",
+        "light rye flour",
+        "pumpernickel flour",
+        "pumpernickel"
+      ],
+      "role": "flour",
+      "flour_class": "rye",
+      "is_whole_grain": true,
+      "water_pct": 0.0,
+      "fat_pct": 0.0,
+      "sugar_pct": 0.0,
+      "density_g_per_ml": 0.44803624866857156,
+      "piece_g": null,
+      "diet_flags": [
+        "gluten"
+      ]
+    },
+    {
+      "key": "spelt_flour",
+      "names": [
+        "spelt flour",
+        "whole spelt flour"
+      ],
+      "role": "flour",
+      "flour_class": "spelt",
+      "is_whole_grain": true,
+      "water_pct": 0.0,
+      "fat_pct": 0.0,
+      "sugar_pct": 0.0,
+      "density_g_per_ml": 0.41844894922819414,
+      "piece_g": null,
+      "diet_flags": [
+        "gluten"
+      ]
+    },
+    {
+      "key": "semolina_flour",
+      "names": [
+        "semolina flour",
+        "semolina",
+        "durum flour",
+        "semola rimacinata",
+        "durum semolina"
+      ],
+      "role": "flour",
+      "flour_class": "semolina",
+      "is_whole_grain": false,
+      "water_pct": 0.0,
+      "fat_pct": 0.0,
+      "sugar_pct": 0.0,
+      "density_g_per_ml": 0.6889614012545016,
+      "piece_g": null,
+      "diet_flags": [
+        "gluten"
+      ]
+    },
+    {
+      "key": "cake_flour",
+      "names": [
+        "cake flour",
+        "pastry flour"
+      ],
+      "role": "flour",
+      "flour_class": "other",
+      "is_whole_grain": false,
+      "water_pct": 0.0,
+      "fat_pct": 0.0,
+      "sugar_pct": 0.0,
+      "density_g_per_ml": 0.4776235481089489,
+      "piece_g": null,
+      "diet_flags": [
+        "gluten"
+      ]
+    },
+    {
+      "key": "water",
+      "names": [
+        "water",
+        "lukewarm water",
+        "warm water",
+        "cold water",
+        "ice water",
+        "tap water",
+        "filtered water"
+      ],
+      "role": "liquid",
+      "flour_class": null,
+      "is_whole_grain": false,
+      "water_pct": 100,
+      "fat_pct": 0.0,
+      "sugar_pct": 0.0,
+      "density_g_per_ml": 1.0,
+      "piece_g": null,
+      "diet_flags": []
+    },
+    {
+      "key": "whole_milk",
+      "names": [
+        "whole milk",
+        "milk",
+        "warm milk",
+        "lukewarm milk",
+        "2% milk",
+        "low-fat milk",
+        "skim milk",
+        "nonfat milk"
+      ],
+      "role": "liquid",
+      "flour_class": null,
+      "is_whole_grain": false,
+      "water_pct": 87,
+      "fat_pct": 3.5,
+      "sugar_pct": 0.0,
+      "density_g_per_ml": 1.03,
+      "piece_g": null,
+      "diet_flags": [
+        "dairy"
+      ]
+    },
+    {
+      "key": "buttermilk",
+      "names": [
+        "buttermilk"
+      ],
+      "role": "liquid",
+      "flour_class": null,
+      "is_whole_grain": false,
+      "water_pct": 90,
+      "fat_pct": 1,
+      "sugar_pct": 0.0,
+      "density_g_per_ml": 1.03,
+      "piece_g": null,
+      "diet_flags": [
+        "dairy"
+      ]
+    },
+    {
+      "key": "heavy_cream",
+      "names": [
+        "heavy cream",
+        "heavy whipping cream",
+        "double cream",
+        "whipping cream",
+        "cream"
+      ],
+      "role": "liquid",
+      "flour_class": null,
+      "is_whole_grain": false,
+      "water_pct": 58,
+      "fat_pct": 36,
+      "sugar_pct": 0.0,
+      "density_g_per_ml": 1.0,
+      "piece_g": null,
+      "diet_flags": [
+        "dairy"
+      ]
+    },
+    {
+      "key": "yogurt",
+      "names": [
+        "greek yogurt",
+        "plain yogurt",
+        "yogurt",
+        "yoghurt",
+        "sour cream"
+      ],
+      "role": "liquid",
+      "flour_class": null,
+      "is_whole_grain": false,
+      "water_pct": 80,
+      "fat_pct": 5,
+      "sugar_pct": 0.0,
+      "density_g_per_ml": 1.04,
+      "piece_g": null,
+      "diet_flags": [
+        "dairy"
+      ]
+    },
+    {
+      "key": "egg",
+      "names": [
+        "eggs",
+        "egg",
+        "whole eggs",
+        "whole egg",
+        "beaten egg",
+        "beaten eggs"
+      ],
+      "role": "egg",
+      "flour_class": null,
+      "is_whole_grain": false,
+      "water_pct": 75,
+      "fat_pct": 10,
+      "sugar_pct": 0.0,
+      "density_g_per_ml": 1.03,
+      "piece_g": 50,
+      "diet_flags": [
+        "egg"
+      ]
+    },
+    {
+      "key": "egg_yolk",
+      "names": [
+        "egg yolks",
+        "egg yolk",
+        "yolks",
+        "yolk"
+      ],
+      "role": "egg",
+      "flour_class": null,
+      "is_whole_grain": false,
+      "water_pct": 50,
+      "fat_pct": 27,
+      "sugar_pct": 0.0,
+      "density_g_per_ml": 1.03,
+      "piece_g": 18,
+      "diet_flags": [
+        "egg"
+      ]
+    },
+    {
+      "key": "egg_white",
+      "names": [
+        "egg whites",
+        "egg white",
+        "whites"
+      ],
+      "role": "egg",
+      "flour_class": null,
+      "is_whole_grain": false,
+      "water_pct": 88,
+      "fat_pct": 0,
+      "sugar_pct": 0.0,
+      "density_g_per_ml": 1.03,
+      "piece_g": 33,
+      "diet_flags": [
+        "egg"
+      ]
+    },
+    {
+      "key": "butter",
+      "names": [
+        "unsalted butter",
+        "salted butter",
+        "butter",
+        "melted butter",
+        "softened butter"
+      ],
+      "role": "fat",
+      "flour_class": null,
+      "is_whole_grain": false,
+      "water_pct": 16,
+      "fat_pct": 82,
+      "sugar_pct": 0.0,
+      "density_g_per_ml": 0.9594738532808088,
+      "piece_g": null,
+      "diet_flags": [
+        "dairy"
+      ]
+    },
+    {
+      "key": "oil",
+      "names": [
+        "olive oil",
+        "extra virgin olive oil",
+        "extra-virgin olive oil",
+        "vegetable oil",
+        "canola oil",
+        "neutral oil",
+        "sunflower oil",
+        "avocado oil",
+        "oil"
+      ],
+      "role": "fat",
+      "flour_class": null,
+      "is_whole_grain": false,
+      "water_pct": 0.0,
+      "fat_pct": 100,
+      "sugar_pct": 0.0,
+      "density_g_per_ml": 0.92,
+      "piece_g": null,
+      "diet_flags": []
+    },
+    {
+      "key": "lard",
+      "names": [
+        "lard",
+        "shortening",
+        "vegetable shortening"
+      ],
+      "role": "fat",
+      "flour_class": null,
+      "is_whole_grain": false,
+      "water_pct": 0.0,
+      "fat_pct": 100,
+      "sugar_pct": 0.0,
+      "density_g_per_ml": 0.8664851978967657,
+      "piece_g": null,
+      "diet_flags": []
+    },
+    {
+      "key": "sugar",
+      "names": [
+        "granulated sugar",
+        "white sugar",
+        "cane sugar",
+        "caster sugar",
+        "superfine sugar",
+        "sugar"
+      ],
+      "role": "sugar",
+      "flour_class": null,
+      "is_whole_grain": false,
+      "water_pct": 0.0,
+      "fat_pct": 0.0,
+      "sugar_pct": 100,
+      "density_g_per_ml": 0.8368978984563883,
+      "piece_g": null,
+      "diet_flags": []
+    },
+    {
+      "key": "brown_sugar",
+      "names": [
+        "light brown sugar",
+        "dark brown sugar",
+        "brown sugar"
+      ],
+      "role": "sugar",
+      "flour_class": null,
+      "is_whole_grain": false,
+      "water_pct": 1.5,
+      "fat_pct": 0.0,
+      "sugar_pct": 97,
+      "density_g_per_ml": 0.9002992544000541,
+      "piece_g": null,
+      "diet_flags": []
+    },
+    {
+      "key": "honey",
+      "names": [
+        "honey"
+      ],
+      "role": "sugar",
+      "flour_class": null,
+      "is_whole_grain": false,
+      "water_pct": 17,
+      "fat_pct": 0.0,
+      "sugar_pct": 80,
+      "density_g_per_ml": 1.42,
+      "piece_g": null,
+      "diet_flags": []
+    },
+    {
+      "key": "malt_syrup",
+      "names": [
+        "barley malt syrup",
+        "malt syrup",
+        "non-diastatic malt syrup",
+        "malt extract"
+      ],
+      "role": "sugar",
+      "flour_class": null,
+      "is_whole_grain": false,
+      "water_pct": 20,
+      "fat_pct": 0.0,
+      "sugar_pct": 70,
+      "density_g_per_ml": 1.4,
+      "piece_g": null,
+      "diet_flags": []
+    },
+    {
+      "key": "maple_syrup",
+      "names": [
+        "maple syrup"
+      ],
+      "role": "sugar",
+      "flour_class": null,
+      "is_whole_grain": false,
+      "water_pct": 32,
+      "fat_pct": 0.0,
+      "sugar_pct": 67,
+      "density_g_per_ml": 1.32,
+      "piece_g": null,
+      "diet_flags": []
+    },
+    {
+      "key": "molasses",
+      "names": [
+        "molasses",
+        "black treacle"
+      ],
+      "role": "sugar",
+      "flour_class": null,
+      "is_whole_grain": false,
+      "water_pct": 22,
+      "fat_pct": 0.0,
+      "sugar_pct": 75,
+      "density_g_per_ml": 1.4,
+      "piece_g": null,
+      "diet_flags": []
+    },
+    {
+      "key": "non_diastatic_malt_powder",
+      "names": [
+        "non-diastatic malt powder",
+        "nondiastatic malt powder"
+      ],
+      "role": "sugar",
+      "flour_class": null,
+      "is_whole_grain": false,
+      "water_pct": 3,
+      "fat_pct": 0.0,
+      "sugar_pct": 70,
+      "density_g_per_ml": 0.62,
+      "piece_g": null,
+      "diet_flags": []
+    },
+    {
+      "key": "milk_powder",
+      "names": [
+        "whole milk powder",
+        "dry milk powder",
+        "milk powder",
+        "dried milk"
+      ],
+      "role": "other",
+      "flour_class": null,
+      "is_whole_grain": false,
+      "water_pct": 3,
+      "fat_pct": 27,
+      "sugar_pct": 0.0,
+      "density_g_per_ml": 0.43,
+      "piece_g": null,
+      "diet_flags": [
+        "dairy"
+      ]
+    },
+    {
+      "key": "nonfat_dry_milk",
+      "names": [
+        "nonfat dry milk",
+        "non-fat dry milk",
+        "skim milk powder",
+        "nonfat milk powder"
+      ],
+      "role": "other",
+      "flour_class": null,
+      "is_whole_grain": false,
+      "water_pct": 3,
+      "fat_pct": 1,
+      "sugar_pct": 0.0,
+      "density_g_per_ml": 0.43,
+      "piece_g": null,
+      "diet_flags": [
+        "dairy"
+      ]
+    },
+    {
+      "key": "salt",
+      "names": [
+        "fine sea salt",
+        "sea salt",
+        "table salt",
+        "fine salt",
+        "kosher salt",
+        "salt"
+      ],
+      "role": "salt",
+      "flour_class": null,
+      "is_whole_grain": false,
+      "water_pct": 0.0,
+      "fat_pct": 0.0,
+      "sugar_pct": 0.0,
+      "density_g_per_ml": 1.22,
+      "piece_g": null,
+      "diet_flags": []
+    },
+    {
+      "key": "instant_yeast",
+      "names": [
+        "instant dry yeast",
+        "instant yeast",
+        "rapid rise yeast",
+        "rapid-rise yeast",
+        "quick-rise yeast",
+        "bread machine yeast",
+        "saf instant yeast"
+      ],
+      "role": "yeast",
+      "flour_class": null,
+      "is_whole_grain": false,
+      "water_pct": 0.0,
+      "fat_pct": 0.0,
+      "sugar_pct": 0.0,
+      "density_g_per_ml": 0.64,
+      "piece_g": 7,
+      "diet_flags": []
+    },
+    {
+      "key": "active_dry_yeast",
+      "names": [
+        "active dry yeast",
+        "dry yeast",
+        "active yeast",
+        "yeast"
+      ],
+      "role": "yeast",
+      "flour_class": null,
+      "is_whole_grain": false,
+      "water_pct": 0.0,
+      "fat_pct": 0.0,
+      "sugar_pct": 0.0,
+      "density_g_per_ml": 0.64,
+      "piece_g": 7,
+      "diet_flags": []
+    },
+    {
+      "key": "fresh_yeast",
+      "names": [
+        "fresh yeast",
+        "cake yeast",
+        "compressed yeast"
+      ],
+      "role": "yeast",
+      "flour_class": null,
+      "is_whole_grain": false,
+      "water_pct": 70,
+      "fat_pct": 0.0,
+      "sugar_pct": 0.0,
+      "density_g_per_ml": 0.64,
+      "piece_g": null,
+      "diet_flags": []
+    },
+    {
+      "key": "sourdough_starter",
+      "names": [
+        "ripe sourdough starter",
+        "sourdough starter",
+        "active starter",
+        "ripe starter",
+        "fed starter",
+        "starter",
+        "levain",
+        "mother dough"
+      ],
+      "role": "starter",
+      "flour_class": null,
+      "is_whole_grain": false,
+      "water_pct": 0.0,
+      "fat_pct": 0.0,
+      "sugar_pct": 0.0,
+      "density_g_per_ml": 1.0,
+      "piece_g": null,
+      "diet_flags": []
+    },
+    {
+      "key": "vital_wheat_gluten",
+      "names": [
+        "vital wheat gluten",
+        "vital gluten",
+        "wheat gluten"
+      ],
+      "role": "improver",
+      "flour_class": null,
+      "is_whole_grain": false,
+      "water_pct": 0.0,
+      "fat_pct": 0.0,
+      "sugar_pct": 0.0,
+      "density_g_per_ml": 0.6,
+      "piece_g": null,
+      "diet_flags": [
+        "gluten"
+      ]
+    },
+    {
+      "key": "diastatic_malt",
+      "names": [
+        "diastatic malt powder",
+        "diastatic malt"
+      ],
+      "role": "improver",
+      "flour_class": null,
+      "is_whole_grain": false,
+      "water_pct": 0.0,
+      "fat_pct": 0.0,
+      "sugar_pct": 0.0,
+      "density_g_per_ml": 0.62,
+      "piece_g": null,
+      "diet_flags": []
+    },
+    {
+      "key": "potato_flakes",
+      "names": [
+        "potato flakes",
+        "instant potato flakes",
+        "potato flour",
+        "instant mashed potatoes"
+      ],
+      "role": "other",
+      "flour_class": null,
+      "is_whole_grain": false,
+      "water_pct": 0,
+      "fat_pct": 0.0,
+      "sugar_pct": 0.0,
+      "density_g_per_ml": 0.25,
+      "piece_g": null,
+      "diet_flags": []
+    },
+    {
+      "key": "wheat_bran",
+      "names": [
+        "wheat bran",
+        "bran"
+      ],
+      "role": "other",
+      "flour_class": null,
+      "is_whole_grain": false,
+      "water_pct": 0.0,
+      "fat_pct": 0.0,
+      "sugar_pct": 0.0,
+      "density_g_per_ml": 0.25,
+      "piece_g": null,
+      "diet_flags": [
+        "gluten"
+      ]
+    },
+    {
+      "key": "nutritional_yeast",
+      "names": [
+        "nutritional yeast",
+        "nutritional yeast flakes",
+        "nooch"
+      ],
+      "role": "other",
+      "flour_class": null,
+      "is_whole_grain": false,
+      "water_pct": 5.0,
+      "fat_pct": 4.0,
+      "sugar_pct": 0.0,
+      "density_g_per_ml": 0.24,
+      "piece_g": null,
+      "diet_flags": []
+    },
+    {
+      "key": "powdered_sugar",
+      "names": [
+        "powdered sugar",
+        "confectioners sugar",
+        "confectioners' sugar",
+        "confectioner's sugar",
+        "icing sugar"
+      ],
+      "role": "sugar",
+      "flour_class": null,
+      "is_whole_grain": false,
+      "water_pct": 0.0,
+      "fat_pct": 0.0,
+      "sugar_pct": 100,
+      "density_g_per_ml": 0.507,
+      "piece_g": null,
+      "diet_flags": []
+    },
+    {
+      "key": "cream_cheese",
+      "names": [
+        "cream cheese"
+      ],
+      "role": "other",
+      "flour_class": null,
+      "is_whole_grain": false,
+      "water_pct": 55,
+      "fat_pct": 34,
+      "sugar_pct": 3,
+      "density_g_per_ml": 1.0,
+      "piece_g": null,
+      "diet_flags": [
+        "dairy"
+      ]
+    },
+    {
+      "key": "mascarpone",
+      "names": [
+        "mascarpone"
+      ],
+      "role": "other",
+      "flour_class": null,
+      "is_whole_grain": false,
+      "water_pct": 45,
+      "fat_pct": 47,
+      "sugar_pct": 3,
+      "density_g_per_ml": 1.0,
+      "piece_g": null,
+      "diet_flags": [
+        "dairy"
+      ]
+    },
+    {
+      "key": "ricotta",
+      "names": [
+        "ricotta",
+        "ricotta cheese"
+      ],
+      "role": "other",
+      "flour_class": null,
+      "is_whole_grain": false,
+      "water_pct": 72,
+      "fat_pct": 13,
+      "sugar_pct": 3,
+      "density_g_per_ml": 1.04,
+      "piece_g": null,
+      "diet_flags": [
+        "dairy"
+      ]
+    },
+    {
+      "key": "pumpkin_puree",
+      "names": [
+        "pumpkin puree",
+        "pureed pumpkin",
+        "canned pumpkin",
+        "pumpkin pie filling"
+      ],
+      "role": "other",
+      "flour_class": null,
+      "is_whole_grain": false,
+      "water_pct": 90,
+      "fat_pct": 0.0,
+      "sugar_pct": 3,
+      "density_g_per_ml": 1.04,
+      "piece_g": null,
+      "diet_flags": []
+    },
+    {
+      "key": "mashed_potato",
+      "names": [
+        "mashed potatoes",
+        "mashed potato",
+        "riced potato",
+        "riced potatoes",
+        "cooked potato",
+        "cooked potatoes"
+      ],
+      "role": "other",
+      "flour_class": null,
+      "is_whole_grain": false,
+      "water_pct": 78,
+      "fat_pct": 0.0,
+      "sugar_pct": 1,
+      "density_g_per_ml": 1.04,
+      "piece_g": null,
+      "diet_flags": []
+    },
+    {
+      "key": "baking_powder",
+      "names": [
+        "baking powder",
+        "double-acting baking powder"
+      ],
+      "role": "other",
+      "flour_class": null,
+      "is_whole_grain": false,
+      "water_pct": 0.0,
+      "fat_pct": 0.0,
+      "sugar_pct": 0.0,
+      "density_g_per_ml": 0.81,
+      "piece_g": null,
+      "diet_flags": []
+    },
+    {
+      "key": "baking_soda",
+      "names": [
+        "baking soda",
+        "bicarbonate of soda",
+        "sodium bicarbonate"
+      ],
+      "role": "other",
+      "flour_class": null,
+      "is_whole_grain": false,
+      "water_pct": 0.0,
+      "fat_pct": 0.0,
+      "sugar_pct": 0.0,
+      "density_g_per_ml": 1.22,
+      "piece_g": null,
+      "diet_flags": []
+    },
+    {
+      "key": "potato_starch",
+      "names": [
+        "potato starch",
+        "cornstarch",
+        "corn starch",
+        "tapioca starch"
+      ],
+      "role": "other",
+      "flour_class": null,
+      "is_whole_grain": false,
+      "water_pct": 0.0,
+      "fat_pct": 0.0,
+      "sugar_pct": 0.0,
+      "density_g_per_ml": 0.68,
+      "piece_g": null,
+      "diet_flags": []
+    },
+    {
+      "key": "black_pepper",
+      "names": [
+        "black pepper",
+        "ground black pepper",
+        "white pepper",
+        "red pepper flakes",
+        "crushed red pepper"
+      ],
+      "role": "other",
+      "flour_class": null,
+      "is_whole_grain": false,
+      "water_pct": 0.0,
+      "fat_pct": 0.0,
+      "sugar_pct": 0.0,
+      "density_g_per_ml": 0.49,
+      "piece_g": null,
+      "diet_flags": []
+    },
+    {
+      "key": "raisins",
+      "names": [
+        "raisins",
+        "currants",
+        "dried cranberries",
+        "dried fruit"
+      ],
+      "role": "inclusion",
+      "flour_class": null,
+      "is_whole_grain": false,
+      "water_pct": 0.0,
+      "fat_pct": 0.0,
+      "sugar_pct": 0.0,
+      "density_g_per_ml": 0.5,
+      "piece_g": null,
+      "diet_flags": []
+    },
+    {
+      "key": "seeds",
+      "names": [
+        "sesame seeds",
+        "poppy seeds",
+        "sunflower seeds",
+        "pumpkin seeds",
+        "flax seeds",
+        "seeds"
+      ],
+      "role": "inclusion",
+      "flour_class": null,
+      "is_whole_grain": false,
+      "water_pct": 0.0,
+      "fat_pct": 0.0,
+      "sugar_pct": 0.0,
+      "density_g_per_ml": 0.5,
+      "piece_g": null,
+      "diet_flags": []
+    },
+    {
+      "key": "nuts",
+      "names": [
+        "walnuts",
+        "pecans",
+        "almonds",
+        "hazelnuts",
+        "nuts"
+      ],
+      "role": "inclusion",
+      "flour_class": null,
+      "is_whole_grain": false,
+      "water_pct": 0.0,
+      "fat_pct": 0.0,
+      "sugar_pct": 0.0,
+      "density_g_per_ml": 0.5,
+      "piece_g": null,
+      "diet_flags": []
+    },
+    {
+      "key": "chocolate",
+      "names": [
+        "chocolate chips",
+        "chocolate"
+      ],
+      "role": "inclusion",
+      "flour_class": null,
+      "is_whole_grain": false,
+      "water_pct": 0.0,
+      "fat_pct": 0.0,
+      "sugar_pct": 0.0,
+      "density_g_per_ml": 0.5,
+      "piece_g": null,
+      "diet_flags": []
+    },
+    {
+      "key": "oats",
+      "names": [
+        "rolled oats",
+        "oats",
+        "oatmeal"
+      ],
+      "role": "inclusion",
+      "flour_class": null,
+      "is_whole_grain": false,
+      "water_pct": 0.0,
+      "fat_pct": 0.0,
+      "sugar_pct": 0.0,
+      "density_g_per_ml": 0.5,
+      "piece_g": null,
+      "diet_flags": []
+    },
+    {
+      "key": "cinnamon",
+      "names": [
+        "ground cinnamon",
+        "cinnamon"
+      ],
+      "role": "inclusion",
+      "flour_class": null,
+      "is_whole_grain": false,
+      "water_pct": 0.0,
+      "fat_pct": 0.0,
+      "sugar_pct": 0.0,
+      "density_g_per_ml": 0.5,
+      "piece_g": null,
+      "diet_flags": []
+    },
+    {
+      "key": "herbs",
+      "names": [
+        "rosemary",
+        "thyme",
+        "oregano",
+        "herbs"
+      ],
+      "role": "inclusion",
+      "flour_class": null,
+      "is_whole_grain": false,
+      "water_pct": 0.0,
+      "fat_pct": 0.0,
+      "sugar_pct": 0.0,
+      "density_g_per_ml": 0.5,
+      "piece_g": null,
+      "diet_flags": []
+    },
+    {
+      "key": "garlic",
+      "names": [
+        "garlic",
+        "garlic clove",
+        "garlic cloves",
+        "minced garlic"
+      ],
+      "role": "inclusion",
+      "flour_class": null,
+      "is_whole_grain": false,
+      "water_pct": 0.0,
+      "fat_pct": 0.0,
+      "sugar_pct": 0.0,
+      "density_g_per_ml": 0.6,
+      "piece_g": 5.0,
+      "diet_flags": []
+    },
+    {
+      "key": "flavorings",
+      "names": [
+        "vanilla extract",
+        "vanilla",
+        "almond extract",
+        "lemon zest",
+        "orange zest",
+        "zest",
+        "cardamom",
+        "nutmeg",
+        "ground ginger",
+        "anise",
+        "caraway seeds",
+        "caraway",
+        "fennel seeds",
+        "saffron",
+        "espresso powder",
+        "cocoa powder",
+        "spices"
+      ],
+      "role": "inclusion",
+      "flour_class": null,
+      "is_whole_grain": false,
+      "water_pct": 0,
+      "fat_pct": 0,
+      "sugar_pct": 0,
+      "density_g_per_ml": 0.5,
+      "piece_g": null,
+      "diet_flags": []
+    }
+  ]
+}

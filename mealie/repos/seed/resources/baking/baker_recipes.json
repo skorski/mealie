@@ -1,0 +1,1170 @@
+{
+ "source": "https://github.com/skorski/Baker (commit 6404f5b)",
+ "note": "Percentages follow PRD 9.1: total formula, preferment flour included in the 100%.",
+ "recipes": [
+  {
+   "seedKey": "baker_app:bagels",
+   "name": "Bagels",
+   "description": "Boiled, baked, perfectly chewy",
+   "yieldQuantity": 7,
+   "yield": "bagels",
+   "tags": [
+    "Bread"
+   ],
+   "sections": [
+    {
+     "title": null,
+     "lines": [
+      {
+       "name": "bread flour",
+       "food": "bread_flour",
+       "grams": 625,
+       "note": null
+      },
+      {
+       "name": "water",
+       "food": "water",
+       "grams": 305.0,
+       "note": null
+      },
+      {
+       "name": "sugar",
+       "food": "sugar",
+       "grams": 25.0,
+       "note": null
+      },
+      {
+       "name": "vegetable oil",
+       "food": "oil",
+       "grams": 17.0,
+       "note": null
+      },
+      {
+       "name": "fine salt",
+       "food": "salt",
+       "grams": 13.0,
+       "note": null
+      },
+      {
+       "name": "barley malt syrup",
+       "food": "malt_syrup",
+       "grams": 13.0,
+       "note": null
+      },
+      {
+       "name": "instant yeast",
+       "food": "instant_yeast",
+       "grams": 1.5,
+       "note": null
+      }
+     ]
+    },
+    {
+     "title": "To Finish",
+     "lines": [
+      {
+       "name": "lye solution or baking soda bath",
+       "food": null,
+       "grams": null,
+       "note": "as needed"
+      },
+      {
+       "name": "bagel toppings",
+       "food": null,
+       "grams": null,
+       "note": "as needed"
+      }
+     ]
+    }
+   ],
+   "steps": [
+    {
+     "title": "Mix Dough",
+     "text": "Combine all dough ingredients. Mix until a homogeneous mass forms, then continue mixing to full gluten development. Dough should be stiff and elastic.",
+     "seconds": 720
+    },
+    {
+     "title": "Bulk Fermentation",
+     "text": "Ferment dough, covered. No folds.",
+     "seconds": 3600
+    },
+    {
+     "title": "Divide",
+     "text": "Divide dough into 140g portions.",
+     "seconds": 180
+    },
+    {
+     "title": "Preshape",
+     "text": "Roll each portion into a tight rope.",
+     "seconds": 240
+    },
+    {
+     "title": "Bench Rest",
+     "text": "Allow dough to rest, covered.",
+     "seconds": 1200
+    },
+    {
+     "title": "Shape Bagels",
+     "text": "Shape ropes into rings and seal ends firmly.",
+     "seconds": 240
+    },
+    {
+     "title": "Cold Proof",
+     "text": "Cold proof shaped bagels on parchment-lined sheet pans in the refrigerator.",
+     "seconds": 54000
+    },
+    {
+     "title": "Prepare Lye Solution",
+     "text": "Dissolve lye completely in water. Use gloves and eye protection when handling lye.",
+     "seconds": 300
+    },
+    {
+     "title": "Boil Bagels",
+     "text": "Bring lye solution to a gentle boil. Boil bagels 30 seconds per side. Remove and drain.",
+     "seconds": 600
+    },
+    {
+     "title": "Apply Toppings",
+     "text": "Apply toppings immediately after boiling.",
+     "seconds": 120
+    },
+    {
+     "title": "Bake",
+     "text": "Bake in a convection oven at 190°C (375°F) until deeply browned.",
+     "seconds": 1200
+    }
+   ],
+   "bake": {
+    "temperatureF": 375,
+    "timeMinutes": 15,
+    "container": "sheet-pan"
+   },
+   "notes": [
+    "Lye produces a darker crust and characteristic bagel flavor. Dough is intentionally stiff; avoid adding water. Cold proof is essential for flavor and surface integrity. Use gloves and eye protection when handling lye."
+   ],
+   "credit": "Adapted from Modernist Bread, volume 6. Formula from the Baker app.",
+   "totalSeconds": 63300
+  },
+  {
+   "seedKey": "baker_app:basic_bread",
+   "name": "Basic Bread",
+   "description": "The one that started it all",
+   "yieldQuantity": 1,
+   "yield": "loaf",
+   "tags": [
+    "Bread"
+   ],
+   "sections": [
+    {
+     "title": null,
+     "lines": [
+      {
+       "name": "bread flour",
+       "food": "bread_flour",
+       "grams": 500,
+       "note": null
+      },
+      {
+       "name": "water",
+       "food": "water",
+       "grams": 325.0,
+       "note": null
+      },
+      {
+       "name": "salt",
+       "food": "salt",
+       "grams": 10.0,
+       "note": null
+      },
+      {
+       "name": "active dry yeast",
+       "food": "active_dry_yeast",
+       "grams": 10.0,
+       "note": null
+      }
+     ]
+    }
+   ],
+   "steps": [
+    {
+     "title": "Mix Ingredients",
+     "text": "Combine flour, water, yeast, and salt in a large bowl. Mix until no dry flour remains.",
+     "seconds": 300
+    },
+    {
+     "title": "Knead Dough",
+     "text": "Knead the dough on a lightly floured surface for 10 minutes until smooth and elastic.",
+     "seconds": 600
+    },
+    {
+     "title": "Bulk Fermentation",
+     "text": "Place dough in a lightly oiled bowl, cover, and let rise until doubled in size.",
+     "seconds": 5520
+    },
+    {
+     "title": "Shape Loaf",
+     "text": "Gently deflate dough, shape into a loaf, and place in a greased 9x5 pan.",
+     "seconds": 300
+    },
+    {
+     "title": "Final Proof",
+     "text": "Cover and let rise until dough is about 1 inch above the rim of the pan.",
+     "seconds": 2760
+    },
+    {
+     "title": "Bake",
+     "text": "Bake in preheated oven until golden brown and internal temperature reaches 190°F.",
+     "seconds": 2400
+    }
+   ],
+   "bake": {
+    "temperatureF": 375,
+    "timeMinutes": 35,
+    "container": "loaf-pan"
+   },
+   "notes": [
+    "This is a simple, reliable recipe perfect for beginners."
+   ],
+   "credit": "Traditional formula from the Baker app.",
+   "totalSeconds": 13980
+  },
+  {
+   "seedKey": "baker_app:hoagie_buns",
+   "name": "Hoagie Buns",
+   "description": "Crusty outside, pillowy inside",
+   "yieldQuantity": 8,
+   "yield": "buns",
+   "tags": [
+    "Bread"
+   ],
+   "sections": [
+    {
+     "title": "Pâte Fermentée",
+     "lines": [
+      {
+       "name": "bread flour",
+       "food": "bread_flour",
+       "grams": 85.0,
+       "note": null
+      },
+      {
+       "name": "water",
+       "food": "water",
+       "grams": 50.0,
+       "note": null
+      },
+      {
+       "name": "sugar",
+       "food": "sugar",
+       "grams": 2.0,
+       "note": null
+      },
+      {
+       "name": "vegetable oil",
+       "food": "oil",
+       "grams": 2.0,
+       "note": null
+      },
+      {
+       "name": "fine salt",
+       "food": "salt",
+       "grams": 2.0,
+       "note": null
+      },
+      {
+       "name": "instant yeast",
+       "food": "instant_yeast",
+       "grams": 1.0,
+       "note": null
+      }
+     ]
+    },
+    {
+     "title": "Final Dough",
+     "lines": [
+      {
+       "name": "bread flour",
+       "food": "bread_flour",
+       "grams": 535.0,
+       "note": null
+      },
+      {
+       "name": "water",
+       "food": "water",
+       "grams": 310.0,
+       "note": null
+      },
+      {
+       "name": "sugar",
+       "food": "sugar",
+       "grams": 10.0,
+       "note": null
+      },
+      {
+       "name": "vegetable oil",
+       "food": "oil",
+       "grams": 10.0,
+       "note": null
+      },
+      {
+       "name": "fine salt",
+       "food": "salt",
+       "grams": 4.0,
+       "note": null
+      },
+      {
+       "name": "instant yeast",
+       "food": "instant_yeast",
+       "grams": 5.0,
+       "note": null
+      },
+      {
+       "name": "barley malt syrup",
+       "food": "malt_syrup",
+       "grams": 4.0,
+       "note": null
+      }
+     ]
+    },
+    {
+     "title": "To Finish",
+     "lines": [
+      {
+       "name": "egg wash",
+       "food": null,
+       "grams": null,
+       "note": "as needed"
+      }
+     ]
+    }
+   ],
+   "steps": [
+    {
+     "title": "Prepare Preferment",
+     "text": "Mix 85g of the bread flour, 50g water, 2g sugar, 2g oil, 2g salt, and 1g yeast on medium speed to full gluten development. Ferment in an airtight container for 12 hours in the refrigerator.",
+     "seconds": 43500
+    },
+    {
+     "title": "Mix Final Dough",
+     "text": "Combine remaining flour, water, sugar, oil, salt, yeast, malt syrup, and pâte fermentée with the preferment. Mix on medium speed until full gluten development.",
+     "seconds": 720
+    },
+    {
+     "title": "Bulk Fermentation",
+     "text": "Ferment dough lightly oiled and covered. No folds.",
+     "seconds": 5400
+    },
+    {
+     "title": "Divide",
+     "text": "Divide dough into 125g portions.",
+     "seconds": 180
+    },
+    {
+     "title": "Preshape",
+     "text": "Preshape each portion into a short bâtard.",
+     "seconds": 420
+    },
+    {
+     "title": "Bench Rest",
+     "text": "Rest preshaped dough, covered.",
+     "seconds": 1200
+    },
+    {
+     "title": "Final Shape",
+     "text": "Shape into hoagie-style bâtards and place on parchment-lined sheet pans.",
+     "seconds": 420
+    },
+    {
+     "title": "Final Proof",
+     "text": "Proof at 27°C and 65% RH until fully aerated.",
+     "seconds": 3600
+    },
+    {
+     "title": "Score",
+     "text": "Apply egg wash if desired, then score each bun with a single cut down the center.",
+     "seconds": 120
+    },
+    {
+     "title": "Bake",
+     "text": "Bake in a convection oven at 190°C (375°F) for 20–25 minutes until golden. Buns should remain soft with a thin crust.",
+     "seconds": 1800
+    }
+   ],
+   "bake": {
+    "temperatureF": 375,
+    "timeMinutes": 25,
+    "container": "sheet-pan"
+   },
+   "notes": [
+    "Apply egg wash before scoring if desired. Preferment provides strength and mild acidity. Buns should remain soft with a thin crust. Preferment uses 85g of the total 620g bread flour."
+   ],
+   "credit": "Adapted from Modernist Bread. Formula from the Baker app.",
+   "totalSeconds": 58860
+  },
+  {
+   "seedKey": "baker_app:white_sandwich_bread",
+   "name": "White Sandwich Bread",
+   "description": "Soft enough to make store‑bought jealous",
+   "yieldQuantity": 1,
+   "yield": "loaf",
+   "tags": [
+    "Bread"
+   ],
+   "sections": [
+    {
+     "title": null,
+     "lines": [
+      {
+       "name": "bread flour",
+       "food": "bread_flour",
+       "grams": 525,
+       "note": null
+      },
+      {
+       "name": "whole milk",
+       "food": "whole_milk",
+       "grams": 415.0,
+       "note": null
+      },
+      {
+       "name": "sugar",
+       "food": "sugar",
+       "grams": 40.0,
+       "note": null
+      },
+      {
+       "name": "vital wheat gluten",
+       "food": "vital_wheat_gluten",
+       "grams": 10.0,
+       "note": null
+      },
+      {
+       "name": "salt",
+       "food": "salt",
+       "grams": 8.0,
+       "note": null
+      },
+      {
+       "name": "instant yeast",
+       "food": "instant_yeast",
+       "grams": 8.0,
+       "note": null
+      }
+     ]
+    },
+    {
+     "title": "To Finish",
+     "lines": [
+      {
+       "name": "oil, for brushing",
+       "food": null,
+       "grams": null,
+       "note": "as needed"
+      },
+      {
+       "name": "egg wash",
+       "food": null,
+       "grams": null,
+       "note": "as needed"
+      }
+     ]
+    }
+   ],
+   "steps": [
+    {
+     "title": "Hydrate yeast",
+     "text": "Combine milk and yeast in mixer bowl, stir to dissolve yeast.",
+     "seconds": 120
+    },
+    {
+     "title": "Mix",
+     "text": "Add flour, sugar, salt, and gluten. Mix on low to medium speed until full gluten development.",
+     "seconds": 1800
+    },
+    {
+     "title": "Bulk ferment",
+     "text": "1 book fold after 30 minutes, rest another 30 minutes, repeat fold, then rest again.",
+     "seconds": 3600
+    },
+    {
+     "title": "Divide and shape",
+     "text": "Divide for large loaf or small loaf (500g). Shape into oblong bâtard, brush with oil before proofing.",
+     "seconds": 180
+    },
+    {
+     "title": "Final proof",
+     "text": "Proof at 27°C/80°F for 45–60 min, or at 21°C/70°F for 90–120 min.",
+     "seconds": 3600
+    },
+    {
+     "title": "Score",
+     "text": "Single score down the center. Apply oil or egg wash before baking.",
+     "seconds": 300
+    },
+    {
+     "title": "Bake",
+     "text": "Bake according to White Sandwich Bread Baking Times and Temperatures. Remove from pans 5 minutes before done, finish on wire rack in oven with vent open.",
+     "seconds": 4200
+    }
+   ],
+   "bake": {
+    "temperatureF": 350,
+    "timeMinutes": 40,
+    "container": "loaf-pan"
+   },
+   "notes": [
+    "Yield ~1.0 kg dough. Timings based on Modernist Bread recommendations for white sandwich bread."
+   ],
+   "credit": "Adapted from Modernist Bread, volume 6, page 184. Formula from the Baker app.",
+   "totalSeconds": 16200
+  },
+  {
+   "seedKey": "baker_app:hamburger_buns",
+   "name": "Hamburger Buns",
+   "description": "Soft, seeded, worth the overnight wait",
+   "yieldQuantity": 12,
+   "yield": "buns",
+   "tags": [
+    "Bread"
+   ],
+   "sections": [
+    {
+     "title": "Sponge",
+     "lines": [
+      {
+       "name": "bread flour",
+       "food": "bread_flour",
+       "grams": 270.0,
+       "note": null
+      },
+      {
+       "name": "water",
+       "food": "water",
+       "grams": 235.0,
+       "note": null
+      },
+      {
+       "name": "instant yeast",
+       "food": "instant_yeast",
+       "grams": 5.0,
+       "note": null
+      }
+     ]
+    },
+    {
+     "title": "Final Dough",
+     "lines": [
+      {
+       "name": "bread flour",
+       "food": "bread_flour",
+       "grams": 500.0,
+       "note": null
+      },
+      {
+       "name": "whole milk",
+       "food": "whole_milk",
+       "grams": 270.0,
+       "note": null
+      },
+      {
+       "name": "unsalted butter",
+       "food": "butter",
+       "grams": 120.0,
+       "note": null
+      },
+      {
+       "name": "sugar",
+       "food": "sugar",
+       "grams": 40.0,
+       "note": null
+      },
+      {
+       "name": "fine salt",
+       "food": "salt",
+       "grams": 10.0,
+       "note": null
+      },
+      {
+       "name": "barley malt syrup",
+       "food": "malt_syrup",
+       "grams": 2.0,
+       "note": null
+      }
+     ]
+    },
+    {
+     "title": "To Finish",
+     "lines": [
+      {
+       "name": "egg wash",
+       "food": null,
+       "grams": null,
+       "note": "as needed"
+      },
+      {
+       "name": "sesame seeds",
+       "food": null,
+       "grams": null,
+       "note": "as needed"
+      }
+     ]
+    }
+   ],
+   "steps": [
+    {
+     "title": "Prepare Sponge",
+     "text": "Mix 270g of the bread flour, all water, and all yeast on low speed until a cohesive mass forms.",
+     "seconds": 120
+    },
+    {
+     "title": "Ferment Sponge",
+     "text": "Cover tightly and ferment at 27°C for 3 hours, then refrigerate overnight (12–24 hours).",
+     "seconds": 86400
+    },
+    {
+     "title": "Final Dough Mix",
+     "text": "Add remaining bread flour, milk, softened butter, sugar, salt, and malt syrup to sponge. Mix on medium speed until medium gluten development. Dough should be smooth and elastic.",
+     "seconds": 900
+    },
+    {
+     "title": "Bulk Fermentation",
+     "text": "Cover and ferment at room temperature. Perform one fold after 30 minutes.",
+     "seconds": 3720
+    },
+    {
+     "title": "Divide and Shape",
+     "text": "Divide dough into 125g portions. Shape into round rolls and place on parchment-lined sheet pan.",
+     "seconds": 300
+    },
+    {
+     "title": "Final Proof",
+     "text": "Proof at 27°C until slightly springy and well aerated.",
+     "seconds": 5400
+    },
+    {
+     "title": "Egg Wash and Seed",
+     "text": "Brush buns with egg wash and apply seeds if desired.",
+     "seconds": 180
+    },
+    {
+     "title": "Bake",
+     "text": "Bake in a convection oven at 190°C (375°F) with low fan speed for 25–30 minutes until golden brown. Core temperature should reach 90–93°C (195–200°F).",
+     "seconds": 2100
+    }
+   ],
+   "bake": {
+    "temperatureF": 375,
+    "timeMinutes": 30,
+    "container": "sheet-pan"
+   },
+   "notes": [
+    "Core temperature should reach 90–93°C (195–200°F). Dough can be frozen after shaping. Yield excludes toppings. Sponge uses 270g of the total 770g bread flour."
+   ],
+   "credit": "Adapted from Modernist Bread, volume 6. Formula from the Baker app.",
+   "totalSeconds": 100920
+  },
+  {
+   "seedKey": "baker_app:parker_house_rolls",
+   "name": "Parker House Rolls",
+   "description": "Buttery, folded, impossibly soft",
+   "yieldQuantity": 14,
+   "yield": "rolls",
+   "tags": [
+    "Bread"
+   ],
+   "sections": [
+    {
+     "title": null,
+     "lines": [
+      {
+       "name": "bread flour",
+       "food": "bread_flour",
+       "grams": 480,
+       "note": null
+      },
+      {
+       "name": "whole milk",
+       "food": "whole_milk",
+       "grams": 365.0,
+       "note": null
+      },
+      {
+       "name": "eggs",
+       "food": "egg",
+       "grams": 100.0,
+       "note": null
+      },
+      {
+       "name": "potato flakes",
+       "food": "potato_flakes",
+       "grams": 65.0,
+       "note": null
+      },
+      {
+       "name": "unsalted butter, softened",
+       "food": "butter",
+       "grams": 60.0,
+       "note": null
+      },
+      {
+       "name": "sugar",
+       "food": "sugar",
+       "grams": 55.0,
+       "note": null
+      },
+      {
+       "name": "fine salt",
+       "food": "salt",
+       "grams": 10.0,
+       "note": null
+      },
+      {
+       "name": "instant yeast (osmotolerant)",
+       "food": "instant_yeast",
+       "grams": 10.0,
+       "note": null
+      }
+     ]
+    },
+    {
+     "title": "To Finish",
+     "lines": [
+      {
+       "name": "unsalted butter, melted",
+       "food": "butter",
+       "grams": 100.0,
+       "note": null
+      }
+     ]
+    }
+   ],
+   "steps": [
+    {
+     "title": "Mix Dough",
+     "text": "Combine all dough ingredients in a mixer bowl. Mix on low speed until yeast is dissolved, then increase to medium speed and mix until full gluten development.",
+     "seconds": 600
+    },
+    {
+     "title": "Bulk Fermentation",
+     "text": "Cover dough and ferment at room temperature. Perform one fold after 30 minutes, then allow to rest.",
+     "seconds": 3720
+    },
+    {
+     "title": "Divide",
+     "text": "Divide dough into 80g portions.",
+     "seconds": 300
+    },
+    {
+     "title": "Preshape",
+     "text": "Preshape portions into loose rounds.",
+     "seconds": 300
+    },
+    {
+     "title": "Bench Rest",
+     "text": "Allow preshaped dough to rest, covered.",
+     "seconds": 600
+    },
+    {
+     "title": "Shape Parker House Rolls",
+     "text": "Roll each piece into an oval, fold in half lengthwise, and place in prepared pan.",
+     "seconds": 420
+    },
+    {
+     "title": "Final Proof",
+     "text": "Proof at 27°C and 65% RH until rolls are well aerated.",
+     "seconds": 5400
+    },
+    {
+     "title": "Bake",
+     "text": "Bake in a convection oven at 190°C (375°F) for 15–20 minutes until golden.",
+     "seconds": 1500
+    },
+    {
+     "title": "Butter Finish",
+     "text": "Brush baked rolls generously with melted butter.",
+     "seconds": 120
+    }
+   ],
+   "bake": {
+    "temperatureF": 375,
+    "timeMinutes": 20,
+    "container": "sheet-pan"
+   },
+   "notes": [
+    "Rolls may be placed close together for soft sides. Brushing with butter immediately after baking improves flavor and crust softness. Dough can be frozen after shaping."
+   ],
+   "credit": "Adapted from Modernist Bread. Formula from the Baker app.",
+   "totalSeconds": 14160
+  },
+  {
+   "seedKey": "baker_app:master_sourdough",
+   "name": "Master Sourdough",
+   "description": "Wild yeast, big crust energy",
+   "yieldQuantity": 1,
+   "yield": "boule",
+   "tags": [
+    "Bread"
+   ],
+   "sections": [
+    {
+     "title": "Levain",
+     "lines": [
+      {
+       "name": "bread flour",
+       "food": "bread_flour",
+       "grams": 97.5,
+       "note": null
+      },
+      {
+       "name": "water",
+       "food": "water",
+       "grams": 97.5,
+       "note": null
+      }
+     ]
+    },
+    {
+     "title": "Final Dough",
+     "lines": [
+      {
+       "name": "bread flour",
+       "food": "bread_flour",
+       "grams": 480.0,
+       "note": null
+      },
+      {
+       "name": "water",
+       "food": "water",
+       "grams": 315.0,
+       "note": null
+      },
+      {
+       "name": "wheat bran",
+       "food": "wheat_bran",
+       "grams": 10.0,
+       "note": null
+      },
+      {
+       "name": "diastatic malt powder",
+       "food": "diastatic_malt",
+       "grams": 1.0,
+       "note": null
+      },
+      {
+       "name": "salt",
+       "food": "salt",
+       "grams": 12.0,
+       "note": null
+      }
+     ]
+    }
+   ],
+   "steps": [
+    {
+     "title": "Autolyse",
+     "text": "Combine flour and water until shaggy. Cover and rest.",
+     "seconds": 2100
+    },
+    {
+     "title": "Incorporate Levain",
+     "text": "Add mature liquid levain to autolysed dough. Mix until homogeneous.",
+     "seconds": 180
+    },
+    {
+     "title": "Add Salt, Bran, and Malt",
+     "text": "Sprinkle salt, wheat bran, and diastatic malt over dough. Mix until fully incorporated.",
+     "seconds": 180
+    },
+    {
+     "title": "Gluten Development",
+     "text": "Hand method: stretch-and-folds every 30 min, 6 folds total. Machine method: mix on low to combine, then medium speed until medium gluten development.",
+     "seconds": 14700
+    },
+    {
+     "title": "Bulk Fermentation",
+     "text": "Allow dough to ferment until full gluten development. Verify using windowpane test.",
+     "seconds": 14700
+    },
+    {
+     "title": "Divide",
+     "text": "Divide dough according to final shape: single boule/batard (no divide), small boules (500g pieces), or rolls (75g pieces).",
+     "seconds": 300
+    },
+    {
+     "title": "Preshape",
+     "text": "Preshape dough into loose rounds. Rest before final shaping.",
+     "seconds": 1500
+    },
+    {
+     "title": "Final Shape",
+     "text": "Shape dough into final form (boule, batard, or roll).",
+     "seconds": 300
+    },
+    {
+     "title": "Final Proof",
+     "text": "Cold proof dough in refrigerator.",
+     "seconds": 43200
+    },
+    {
+     "title": "Score",
+     "text": "Score dough as desired.",
+     "seconds": 60
+    },
+    {
+     "title": "Bake",
+     "text": "Bake according to oven type and loaf size.",
+     "seconds": 2700
+    }
+   ],
+   "bake": {
+    "temperatureF": 450,
+    "timeMinutes": 30,
+    "container": "dutch-oven"
+   },
+   "notes": [
+    "Diastatic malt is recommended for cold proofing longer than 12 hours. Multiply recipe by two for a miche. Windowpane test is the authoritative gluten development check. DDT 24-26°C (75-78°F)."
+   ],
+   "credit": "Adapted from Modernist Bread, volume 6. Formula from the Baker app.",
+   "totalSeconds": 81720
+  },
+  {
+   "seedKey": "baker_app:pizza_dough",
+   "name": "Pizza Dough",
+   "description": "Crispy, chewy, worth the wait",
+   "yieldQuantity": 1,
+   "yield": "pizza (16 in)",
+   "tags": [
+    "Pizza"
+   ],
+   "sections": [
+    {
+     "title": null,
+     "lines": [
+      {
+       "name": "bread flour",
+       "food": "bread_flour",
+       "grams": 430.0,
+       "note": null
+      },
+      {
+       "name": "whole wheat flour",
+       "food": "whole_wheat_flour",
+       "grams": 70.0,
+       "note": null
+      },
+      {
+       "name": "water",
+       "food": "water",
+       "grams": 310.0,
+       "note": null
+      },
+      {
+       "name": "instant yeast",
+       "food": "instant_yeast",
+       "grams": 3.0,
+       "note": null
+      },
+      {
+       "name": "salt",
+       "food": "salt",
+       "grams": 8.8,
+       "note": null
+      },
+      {
+       "name": "extra virgin olive oil",
+       "food": "oil",
+       "grams": 2.5,
+       "note": null
+      },
+      {
+       "name": "sugar",
+       "food": "sugar",
+       "grams": 2.5,
+       "note": null
+      },
+      {
+       "name": "diastatic malt powder",
+       "food": "diastatic_malt",
+       "grams": 5.0,
+       "note": null
+      }
+     ]
+    }
+   ],
+   "steps": [
+    {
+     "title": "Mix",
+     "text": "Combine flours, water, yeast, salt, oil, sugar, and malt. Mix until a shaggy dough forms.",
+     "seconds": 300
+    },
+    {
+     "title": "Knead",
+     "text": "Knead until smooth and elastic, about 8-10 minutes by hand or 5-6 minutes in a stand mixer.",
+     "seconds": 480
+    },
+    {
+     "title": "Bulk ferment",
+     "text": "Cover and let rise at room temperature until doubled, or cold ferment in refrigerator for 24-72 hours for better flavor.",
+     "seconds": 5400
+    },
+    {
+     "title": "Divide and ball",
+     "text": "Divide dough into portions. Shape into tight balls and let rest 15-30 minutes before stretching.",
+     "seconds": 1500
+    },
+    {
+     "title": "Stretch",
+     "text": "Gently stretch dough into a round, working from the center outward. Leave a slightly thicker edge for the crust.",
+     "seconds": 120
+    },
+    {
+     "title": "Bake",
+     "text": "Top as desired and bake at the highest temperature your oven allows, ideally 500-550°F or in a pizza oven at 700°F+.",
+     "seconds": 600
+    }
+   ],
+   "bake": {
+    "temperatureF": 500,
+    "timeMinutes": 8,
+    "container": "pizza-stone"
+   },
+   "notes": [
+    "Cold fermentation produces better flavor and texture. For best results, make dough 1-3 days ahead."
+   ],
+   "credit": "Formula from the Baker app.",
+   "totalSeconds": 8880
+  },
+  {
+   "seedKey": "baker_app:sfincione",
+   "name": "Sfincione",
+   "description": "Sicily's thick, saucy, pan-baked pizza",
+   "yieldQuantity": 1,
+   "yield": "pizza (16 in pan)",
+   "tags": [
+    "Pizza"
+   ],
+   "sections": [
+    {
+     "title": "Dough",
+     "lines": [
+      {
+       "name": "bread flour",
+       "food": "bread_flour",
+       "grams": 570,
+       "note": null
+      },
+      {
+       "name": "water",
+       "food": "water",
+       "grams": 390.0,
+       "note": null
+      },
+      {
+       "name": "olive oil",
+       "food": "oil",
+       "grams": 30.0,
+       "note": null
+      },
+      {
+       "name": "fine salt",
+       "food": "salt",
+       "grams": 11.0,
+       "note": null
+      },
+      {
+       "name": "instant yeast",
+       "food": "instant_yeast",
+       "grams": 5.0,
+       "note": null
+      }
+     ]
+    },
+    {
+     "title": "Topping",
+     "lines": [
+      {
+       "name": "olive oil",
+       "food": "oil",
+       "grams": 40,
+       "note": null
+      },
+      {
+       "name": "tomato sauce",
+       "food": null,
+       "grams": 90,
+       "note": null
+      },
+      {
+       "name": "aged caciocavallo",
+       "food": null,
+       "grams": 45,
+       "note": null
+      },
+      {
+       "name": "bread crumbs",
+       "food": null,
+       "grams": 30,
+       "note": null
+      }
+     ]
+    }
+   ],
+   "steps": [
+    {
+     "title": "Autolyse",
+     "text": "Combine water and flour to form a shaggy mass. Cover and rest.",
+     "seconds": 2100
+    },
+    {
+     "title": "Final Mix",
+     "text": "Add yeast and salt, mix until homogeneous. Add olive oil and mix to medium gluten development.",
+     "seconds": 900
+    },
+    {
+     "title": "Bulk Fermentation",
+     "text": "Ferment dough with folds every 30 minutes for the first 90 minutes, then rest until complete.",
+     "seconds": 9300
+    },
+    {
+     "title": "Preshape",
+     "text": "Preshape dough into a boule.",
+     "seconds": 120
+    },
+    {
+     "title": "Bench Rest",
+     "text": "Rest preshaped dough, covered.",
+     "seconds": 1200
+    },
+    {
+     "title": "Pan Shape",
+     "text": "Heavily oil a 38cm pan (5cm deep). Place dough in pan and gently dimple to spread evenly.",
+     "seconds": 720
+    },
+    {
+     "title": "Final Proof",
+     "text": "Proof at 27°C and 65% RH until dough is aerated and relaxed.",
+     "seconds": 7200
+    },
+    {
+     "title": "Apply Toppings",
+     "text": "Spread tomato sauce evenly, sprinkle with cheese, then finish with toasted bread crumbs.",
+     "seconds": 300
+    },
+    {
+     "title": "Bake",
+     "text": "Bake until deeply golden and cooked through. Cool completely before cutting.",
+     "seconds": 1500
+    }
+   ],
+   "bake": {
+    "temperatureF": 475,
+    "timeMinutes": 20
+   },
+   "notes": [
+    "Traditional Sicilian sfincione is thick, airy, and pan-baked. Dimpling preserves gas while evenly distributing dough. Cooling fully before cutting is essential for crumb structure."
+   ],
+   "credit": "Adapted from Modernist Bread. Formula from the Baker app.",
+   "totalSeconds": 24540
+  }
+ ]
+}
