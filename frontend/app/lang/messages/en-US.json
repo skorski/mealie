@@ -1000,7 +1000,7 @@
     "baked-toppings": "Baked Toppings",
     "balance": "Balance",
     "balance-description": "Tastes of the locked parts, from 0 to 3 each, added up.",
-    "balance-empty": "Lock two or more parts to see the balance.",
+    "balance-empty": "Lock two or more of the sauce, cheese, toppings and finish to see the balance.",
     "balance-good": "Nothing is off.",
     "best-score": "Best {score}",
     "build-name": "Name",

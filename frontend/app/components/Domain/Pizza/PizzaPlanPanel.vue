@@ -228,6 +228,7 @@ function fmt(value: number) {
 }
 
 .pz-plan__table {
+  align-self: start;
   width: 100%;
   border-collapse: collapse;
   font-size: 13.5px;

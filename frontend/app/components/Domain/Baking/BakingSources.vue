@@ -213,8 +213,10 @@ async function run(source: BakingSourceOut) {
 
 .source__links {
   display: flex;
-  gap: 16px;
+  flex-wrap: wrap;
+  gap: 4px 16px;
   margin-top: 4px;
   font-weight: 600;
+  white-space: nowrap;
 }
 </style>

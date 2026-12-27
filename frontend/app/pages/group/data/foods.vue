@@ -110,7 +110,7 @@
     />
 
     <!-- Pairings Sub-Dialog -->
-    <v-dialog v-model="pairingsDialog" max-width="1040" scrollable>
+    <v-dialog v-model="pairingsDialog" max-width="1040" scrollable :fullscreen="$vuetify.display.xs">
       <v-card rounded="xl">
         <v-card-title class="d-flex align-center">
           {{ $t("pizza.pairings") }}

@@ -1,18 +1,20 @@
 <template>
-  <div class="pz-strip" role="list" :aria-label="$t('pizza.balance')">
-    <div v-for="taste in TASTES" :key="taste" class="pz-strip__item" role="listitem">
-      <div class="pz-strip__track">
-        <div
-          class="pz-strip__bar"
-          :class="`pz-strip__bar--${taste}`"
-          :style="{ height: `${Math.min(100, (value(taste) / scale) * 100)}%` }"
-        />
-      </div>
-      <div class="pz-strip__value">
-        {{ value(taste) }}
-      </div>
-      <div class="pz-strip__label">
-        {{ $t(`pizza.taste.${taste}`) }}
+  <div class="pz-strip-wrap">
+    <div class="pz-strip" role="list" :aria-label="$t('pizza.balance')">
+      <div v-for="taste in TASTES" :key="taste" class="pz-strip__item" role="listitem">
+        <div class="pz-strip__track">
+          <div
+            class="pz-strip__bar"
+            :class="`pz-strip__bar--${taste}`"
+            :style="{ height: `${Math.min(100, (value(taste) / scale) * 100)}%` }"
+          />
+        </div>
+        <div class="pz-strip__value">
+          {{ value(taste) }}
+        </div>
+        <div class="pz-strip__label">
+          {{ $t(`pizza.taste.${taste}`) }}
+        </div>
       </div>
     </div>
   </div>
@@ -32,6 +34,10 @@ function value(taste: Taste) {
 </script>
 
 <style scoped>
+.pz-strip-wrap {
+  container-type: inline-size;
+}
+
 .pz-strip {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
@@ -99,5 +105,13 @@ function value(taste: Taste) {
   text-overflow: ellipsis;
   white-space: nowrap;
   color: rgba(var(--v-theme-on-surface), 0.55);
+}
+
+/* in a narrow card, seven columns cut the names short; use two rows */
+@container (max-width: 240px) {
+  .pz-strip {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    row-gap: 6px;
+  }
 }
 </style>

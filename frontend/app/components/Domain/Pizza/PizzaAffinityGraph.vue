@@ -46,7 +46,12 @@
           dominant-baseline="middle"
           class="pz-graph__label"
         >
-          {{ node.short }}
+          <tspan
+            v-for="(line, i) in node.lines"
+            :key="i"
+            :x="node.tx"
+            :dy="i === 0 ? `${node.firstDy}em` : '1.15em'"
+          >{{ line }}</tspan>
         </text>
       </g>
       <g class="pz-graph__center">
@@ -66,6 +71,7 @@
 </template>
 
 <script setup lang="ts">
+import { labelLines, shortName } from "~/lib/pizza/graph";
 import type { PizzaExploreLink } from "~/lib/api/types/pizza";
 
 type Kind = "classic" | "good" | "works" | "seen" | "clash";
@@ -80,7 +86,8 @@ interface GraphNode {
   anchor: "start" | "middle" | "end";
   r: number;
   width: number;
-  short: string;
+  lines: string[];
+  firstDy: number;
   label: string;
 }
 
@@ -109,10 +116,6 @@ function kindOf(link: PizzaExploreLink): Kind | null {
   return null;
 }
 
-function shortName(name: string, max = 14) {
-  return name.length > max ? `${name.slice(0, max - 1)}…` : name;
-}
-
 const nodes = computed(() => {
   const order: Kind[] = ["classic", "good", "works", "seen", "clash"];
   const typed = props.links
@@ -139,7 +142,11 @@ const nodes = computed(() => {
       const anchor = Math.abs(cos) < 0.25 ? "middle" : cos > 0 ? "start" : "end";
       const pad = 10;
       const tx = anchor === "middle" ? x : x + (cos > 0 ? pad : -pad);
-      const ty = anchor === "middle" ? y + (Math.sin(angle) > 0 ? 15 : -15) : y;
+      const lines = labelLines(item.link.foodName);
+      const below = Math.sin(angle) > 0;
+      // a label above the node grows upward, one beside it stays centered on the node
+      const firstDy = anchor === "middle" ? (below ? 0 : -1.15 * (lines.length - 1)) : -0.575 * (lines.length - 1);
+      const ty = anchor === "middle" ? y + (below ? 15 : -15) : y;
       out.push({
         id: item.link.foodId,
         kind: item.kind,
@@ -150,7 +157,8 @@ const nodes = computed(() => {
         anchor,
         r: item.kind === "classic" ? 7 : 5.5,
         width: WIDTH[item.kind],
-        short: shortName(item.link.foodName),
+        lines,
+        firstDy,
         label: `${item.link.foodName}: ${i18n.t(`pizza.explorer.${item.kind === "clash" ? "clash" : item.kind}`)}`,
       });
     });

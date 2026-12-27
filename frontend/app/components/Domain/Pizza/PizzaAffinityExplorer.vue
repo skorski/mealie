@@ -418,6 +418,8 @@ watch(
 }
 
 .pz-explorer__tag {
+  flex-shrink: 0;
+  white-space: nowrap;
   padding: 1px 6px;
   border-radius: 6px;
   font-size: 11px;
@@ -443,6 +445,23 @@ watch(
 
   .pz-explorer__graph {
     position: static;
+  }
+}
+
+@media (max-width: 600px) {
+  /* the name and its tags take the first line, the level the second */
+  .pz-explorer__row:not(.pz-explorer__row--wrap) {
+    flex-wrap: wrap;
+    row-gap: 0;
+    padding-block: 6px;
+  }
+
+  .pz-explorer__row .v-spacer {
+    display: none;
+  }
+
+  .pz-explorer__level {
+    margin-left: auto;
   }
 }
 </style>

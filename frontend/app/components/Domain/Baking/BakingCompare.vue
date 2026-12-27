@@ -176,4 +176,30 @@ const ingredientRows = computed(() => {
   letter-spacing: 0.04em;
   color: rgba(var(--v-theme-on-surface), 0.5);
 }
+
+@media (max-width: 600px) {
+  .bread-compare__table {
+    font-size: 12px;
+  }
+
+  .bread-compare__table th,
+  .bread-compare__table td {
+    padding: 6px 5px;
+  }
+
+  .bread-compare__table thead th {
+    min-width: 0;
+  }
+
+  /* keep the row names in view when three breads do not fit */
+  .bread-compare__table th[scope="row"],
+  .bread-compare__corner {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    min-width: 96px;
+    white-space: normal;
+    background: rgb(var(--v-theme-surface));
+  }
+}
 </style>

@@ -174,7 +174,7 @@
       </v-btn>
     </div>
 
-    <v-dialog v-model="compareOpen" max-width="960" scrollable>
+    <v-dialog v-model="compareOpen" max-width="960" scrollable :fullscreen="mobile">
       <v-card rounded="lg">
         <v-card-title class="d-flex align-center">
           {{ $t("baking.compare") }}

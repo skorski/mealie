@@ -41,6 +41,7 @@
               variant="outlined"
               hide-details
               suffix="g"
+              :placeholder="$t('baking.grams')"
               class="review__grams"
               :aria-label="$t('baking.grams-for', { name: line.displayName })"
             />

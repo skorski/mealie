@@ -295,7 +295,7 @@
       </v-card>
     </v-dialog>
 
-    <v-dialog v-model="exploreOpen" max-width="1040" scrollable>
+    <v-dialog v-model="exploreOpen" max-width="1040" scrollable :fullscreen="$vuetify.display.xs">
       <v-card rounded="xl">
         <v-card-title class="d-flex align-center">
           {{ $t("pizza.pairings") }}

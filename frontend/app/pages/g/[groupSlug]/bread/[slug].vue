@@ -192,12 +192,14 @@
             </p>
             <ol class="bench__steps">
               <li v-for="(step, i) in steps" :key="step.id ?? i" class="bench__step">
-                <div class="bench__step-head">
-                  <span class="bench__step-num">{{ i + 1 }}</span>
-                  <span v-if="step.summary" class="bench__step-title">{{ step.summary }}</span>
-                  <span v-if="startTimes[i] && hasDurations" class="bench__step-time">{{ formatTime(startTimes[i]!) }}</span>
+                <span class="bench__step-num">{{ i + 1 }}</span>
+                <div class="bench__step-body">
+                  <div v-if="step.summary || (startTimes[i] && hasDurations)" class="bench__step-head">
+                    <span v-if="step.summary" class="bench__step-title">{{ step.summary }}</span>
+                    <span v-if="startTimes[i] && hasDurations" class="bench__step-time">{{ formatTime(startTimes[i]!) }}</span>
+                  </div>
+                  <SafeMarkdown class="bench__step-text" :source="step.text" />
                 </div>
-                <SafeMarkdown class="bench__step-text" :source="step.text" />
               </li>
             </ol>
           </InsightPanel>
@@ -571,10 +573,18 @@ async function save(mode: BakingScaleMode) {
   gap: 14px;
 }
 
+.bench__step {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  column-gap: 10px;
+  align-items: start;
+}
+
 .bench__step-head {
   display: flex;
   align-items: center;
   gap: 10px;
+  min-height: 24px;
   margin-bottom: 4px;
 }
 
@@ -603,9 +613,13 @@ async function save(mode: BakingScaleMode) {
 }
 
 .bench__step-text {
-  padding-left: 34px;
+  padding-top: 1px;
   font-size: 14px;
   line-height: 1.55;
+}
+
+.bench__step-text :deep(p:last-child) {
+  margin-bottom: 0;
 }
 
 @media (max-width: 960px) {
