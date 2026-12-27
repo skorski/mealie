@@ -2,6 +2,7 @@ import { useLocalStorage } from "@vueuse/core";
 import { ActivityKey } from "~/lib/api/types/activity";
 import type { RegisteredParser, TimelineEventType } from "~/lib/api/types/recipe";
 import type { QueryFilterJSON } from "~/lib/api/types/non-generated";
+import { BEST_MATCH_ORDER } from "~/composables/recipes/recipe-order";
 
 export interface UserPrintPreferences {
   imagePosition: string;
@@ -41,7 +42,11 @@ export interface UserRecipePreferences {
   filterNull: boolean;
   sortIcon: string;
   useMobileCards: boolean;
+  /** Raised when a new default sort replaces the stored one once. */
+  version: number;
 }
+
+const SORT_PREFERENCES_VERSION = 1;
 
 export interface UserShoppingListPreferences {
   viewAllLists: boolean;
@@ -137,14 +142,24 @@ export function useUserSortPreferences(): Ref<UserRecipePreferences> {
   const fromStorage = useLocalStorage(
     "recipe-section-preferences",
     {
-      orderBy: "created_at",
+      orderBy: BEST_MATCH_ORDER,
       orderDirection: "desc",
       filterNull: false,
-      sortIcon: $globals.icons.sortAlphabeticalAscending,
+      sortIcon: $globals.icons.sparkles,
       useMobileCards: false,
+      version: 0,
     },
     { mergeDefaults: true },
   );
+
+  // Stored preferences from before Best match get it once; a sort chosen after that stays.
+  if (fromStorage.value.version < SORT_PREFERENCES_VERSION) {
+    fromStorage.value.orderBy = BEST_MATCH_ORDER;
+    fromStorage.value.orderDirection = "desc";
+    fromStorage.value.filterNull = false;
+    fromStorage.value.sortIcon = $globals.icons.sparkles;
+    fromStorage.value.version = SORT_PREFERENCES_VERSION;
+  }
 
   return fromStorage;
 }

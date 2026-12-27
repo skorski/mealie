@@ -69,9 +69,9 @@ from mealie.schema.recipe.recipe import RecipeOut
 from mealie.schema.response.pagination import PaginationQuery
 from mealie.schema.user.user import UserRatingSave
 from mealie.services._base_service import BaseService
+from mealie.services.insights import best_match, discover, finder, network, planner, rules
 from mealie.services.insights import blend as blend_math
 from mealie.services.insights import cook as cook_math
-from mealie.services.insights import discover, finder, network, planner, rules
 from mealie.services.insights import elevate as elevate_math
 from mealie.services.insights import fingerprint as fingerprint_module
 from mealie.services.insights.features import IngredientFeature, RecipeFeatures
@@ -1207,6 +1207,30 @@ class InsightsService(BaseService):
             facets=facets,
             flags=FindFlagsOut(**{name: result.flag_counts[name] for name in finder.FLAGS}),
         )
+
+    # -------------------------------------------------------- best match ---
+
+    def best_match_positions(self, user_id: UUID4, seed: str | None = None) -> dict[str, int]:
+        """The position of each recipe of the group in the Best match order for the user.
+
+        All requests with the same seed get the same ranking for a time, so the pages of one listing agree.
+        """
+        key = (str(self.group_id), str(user_id), seed or "")
+        positions = best_match.cached(key)
+        if positions is not None:
+            return positions
+        session_id = self.store.active_session(user_id)
+        if session_id:
+            taste, _, _ = self._taste_swipes(user_id, session_id)
+            ratings = self.store.ratings(session_id)
+        else:
+            taste = [(recipe_id, DiscoverChoice.like.value) for recipe_id in sorted(self.store.favorite_ids(user_id))]
+            ratings = {}
+        predictions = discover.predict(self.store.find_features(), taste, ratings) if taste or ratings else {}
+        passed = {r for r, c in self.store.latest_choices(user_id).items() if c == DiscoverChoice.dislike.value}
+        positions = best_match.rank(self.store.match_rows(user_id), predictions, passed)
+        best_match.remember(key, positions, seeded=bool(seed))
+        return positions
 
     def reset(self, user_id: UUID4) -> DiscoverStateOut:
         self.store.start_session(user_id)

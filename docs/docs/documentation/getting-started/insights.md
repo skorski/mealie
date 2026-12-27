@@ -145,6 +145,32 @@ the insights sync starts, and again when you first open Find or Discover. For
 each recipe, the last swipe of all your weeks counts. Mealie does not do it
 again, so a favorite that you remove later does not come back.
 
+### Best match on the main page
+
+The main recipe page uses the **Best Match** sort by default. It puts the
+recipes that you are most likely to like at the top. Mealie gives each recipe a
+score:
+
+- The chance that you like it, from the same taste model as Discover
+  (0.5 when there are no swipes or the recipe has no traits).
+- Plus 0.3 if the recipe is a favorite.
+- Minus 0.4 if your last Discover swipe on it is a pass and it is not a favorite.
+- Plus 0.08 for each star above 3 (minus below 3) of your own rating. When you
+  did not rate it, plus 0.04 for each star above 3 of the household rating.
+- Plus 0.03 if it has a picture.
+
+Equal scores go to the newest recipe. All filters, search and the other sorts
+work as before. With search text, the search relevance comes first and the
+score orders recipes with the same relevance. With PostgreSQL fuzzy search,
+the relevance is a distance, so the score changes the order only for ties.
+
+The order of one list stays the same while you scroll, so pages do not repeat
+or skip recipes. A new search or a page reload uses your newest swipes,
+favorites and ratings. You can select a different sort, and Mealie keeps it.
+Best Match is available only for your own group. Other groups and public pages
+use *Created* (newest first). In the API, use `orderBy=match` on
+`GET /api/recipes`; Mealie ignores `orderDirection` for it.
+
 ## Elevate
 
 **Elevate** compares a recipe with similar dishes and suggests one ingredient

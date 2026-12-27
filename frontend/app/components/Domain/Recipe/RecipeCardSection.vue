@@ -43,6 +43,14 @@
           </v-btn>
         </template>
         <v-list>
+          <v-list-item v-if="isOwnGroup" @click="sortRecipes(EVENTS.bestMatch)">
+            <div class="d-flex align-center flex-nowrap">
+              <v-icon class="mr-2" inline>
+                {{ $globals.icons.sparkles }}
+              </v-icon>
+              <v-list-item-title>{{ $t("recipe.best-match") }}</v-list-item-title>
+            </div>
+          </v-list-item>
           <v-list-item @click="sortRecipes(EVENTS.az)">
             <div class="d-flex align-center flex-nowrap">
               <v-icon class="mr-2" inline>
@@ -184,6 +192,7 @@ import { useLoggedInState } from "~/composables/use-logged-in-state";
 import { useLazyRecipes } from "~/composables/recipes";
 import type { RecipeSummary, TagOut } from "~/lib/api/types/recipe";
 import { useUserSortPreferences } from "~/composables/use-users/preferences";
+import { BEST_MATCH_ORDER, orderForGroup } from "~/composables/recipes/recipe-order";
 import type { RecipeSearchQuery } from "~/lib/api/user/recipes/recipe";
 
 const REPLACE_RECIPES_EVENT = "replaceRecipes";
@@ -218,6 +227,7 @@ const display = useDisplay();
 const preferences = useUserSortPreferences();
 
 const EVENTS = {
+  bestMatch: "bestMatch",
   az: "az",
   rating: "rating",
   created: "created",
@@ -242,12 +252,10 @@ const displayTitleIcon = computed(() => {
 });
 
 const requestedOrderBy = computed(() => props.query?.orderBy || preferences.value.orderBy);
-const effectiveOrderBy = computed(() => {
-  return !isOwnGroup.value && requestedOrderBy.value === "last_made" ? "created_at" : requestedOrderBy.value;
-});
+const effectiveOrderBy = computed(() => orderForGroup(requestedOrderBy.value, isOwnGroup.value));
 
 const sortIcon = computed(() => {
-  if (!isOwnGroup.value && requestedOrderBy.value === "last_made") {
+  if (effectiveOrderBy.value !== requestedOrderBy.value) {
     return preferences.value.orderDirection === "asc"
       ? $globals.icons.sortCalendarAscending
       : $globals.icons.sortCalendarDescending;
@@ -411,7 +419,7 @@ async function sortRecipes(sortType: string) {
     return;
   }
 
-  if (!isOwnGroup.value && sortType === EVENTS.lastMade) {
+  if (!isOwnGroup.value && (sortType === EVENTS.lastMade || sortType === EVENTS.bestMatch)) {
     return;
   }
 
@@ -434,6 +442,13 @@ async function sortRecipes(sortType: string) {
   }
 
   switch (sortType) {
+    case EVENTS.bestMatch:
+      // Best match has one direction, so a second click keeps it
+      preferences.value.orderBy = BEST_MATCH_ORDER;
+      preferences.value.orderDirection = "desc";
+      preferences.value.filterNull = false;
+      preferences.value.sortIcon = $globals.icons.sparkles;
+      break;
     case EVENTS.az:
       setter(
         "name",

@@ -34,6 +34,7 @@ from mealie.core.dependencies import (
 from mealie.pkgs import cache, img, safehttp
 from mealie.pkgs.archive import ArchiveTooLargeError
 from mealie.repos.all_repositories import get_repositories
+from mealie.repos.repository_recipes import MATCH_ORDER
 from mealie.routes._base import controller
 from mealie.routes._base.permissions import forbidden, not_found
 from mealie.routes._base.routers import MealieCrudRoute, UserAPIRouter
@@ -66,6 +67,7 @@ from mealie.services.event_bus_service.event_types import (
     EventRecipeData,
     EventTypes,
 )
+from mealie.services.insights.insights_service import InsightsService
 from mealie.services.openai import OpenAINotEnabledException
 from mealie.services.recipe.ai_recipe_service import AIProviderNotEnabledError, AIRecipeService, DocumentReadError
 from mealie.services.recipe.import_workflow.exceptions import NoRecipeDataError
@@ -614,7 +616,10 @@ class RecipeController(BaseRecipeController):
         # We use "group_recipes" here so we can return all recipes regardless of household. The query filter can
         # include a household_id to filter by household.
         # We use "by_user" so we can sort favorites and other user-specific data correctly.
-        pagination_response = self.group_recipes.by_user(self.user.id).page_all(
+        recipes = self.group_recipes.by_user(self.user.id)
+        if q.order_by == MATCH_ORDER:
+            recipes.with_match_ranking(self._best_match_positions(q.pagination_seed))
+        pagination_response = recipes.page_all(
             pagination=q,
             cookbook=cookbook_data,
             categories=categories,
@@ -640,6 +645,15 @@ class RecipeController(BaseRecipeController):
 
         # Response is returned directly, to avoid validation and improve performance
         return JSONBytes(content=json_compatible_response)
+
+    def _best_match_positions(self, seed: str | None) -> dict[str, int] | None:
+        """The user's Best match ranking, or None (newest first) when the taste data cannot load."""
+        group_repos = get_repositories(self.session, group_id=self.group_id, household_id=None)
+        try:
+            return InsightsService(group_repos, group_repos, self.group_id).best_match_positions(self.user.id, seed)
+        except Exception:
+            self.logger.exception("Best match ranking failed; recipes are ordered newest first")
+            return None
 
     @router.get("/suggestions", response_model=RecipeSuggestionResponse)
     def suggest_recipes(

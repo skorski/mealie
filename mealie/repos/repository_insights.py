@@ -215,6 +215,18 @@ class FindRecipeRow:
 
 
 @dataclass
+class MatchRow:
+    """What Best match needs about one recipe from the Mealie database, for one user."""
+
+    recipe_id: str
+    has_image: bool
+    favorite: bool
+    user_rating: float | None
+    rating: float | None
+    created_at: datetime | None
+
+
+@dataclass
 class FindFeatureRow:
     recipe_id: str
     dish: str
@@ -290,6 +302,33 @@ class RepositoryInsights:
                 user_rating=r.user_rating if r.user_rating and r.user_rating > 0 else None,
                 favorite=bool(r.is_favorite),
                 last_made=r.household_last_made or r.last_made,
+                created_at=r.created_at,
+            )
+            for r in rows
+        ]
+
+    def match_rows(self, user_id: UUID) -> list[MatchRow]:
+        """Every recipe in the group with the user's favorite and rating."""
+        user_link = sa.and_(UserToRecipe.recipe_id == RecipeModel.id, UserToRecipe.user_id == user_id)
+        rows = self.session.execute(
+            sa.select(
+                RecipeModel.id,
+                RecipeModel.image,
+                RecipeModel.rating,
+                RecipeModel.created_at,
+                UserToRecipe.rating.label("user_rating"),
+                UserToRecipe.is_favorite,
+            )
+            .outerjoin(UserToRecipe, user_link)
+            .where(RecipeModel.group_id == UUID(self.group_id))
+        ).all()
+        return [
+            MatchRow(
+                recipe_id=str(r.id),
+                has_image=bool(r.image),
+                favorite=bool(r.is_favorite),
+                user_rating=r.user_rating if r.user_rating and r.user_rating > 0 else None,
+                rating=r.rating if r.rating and r.rating > 0 else None,
                 created_at=r.created_at,
             )
             for r in rows
