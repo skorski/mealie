@@ -99,3 +99,49 @@ def test_plain_text_without_ingredients():
     with pytest.raises(SourceImportError) as error:
         sources.draft_from_plain_text("Mix everything and bake it.")
     assert error.value.status_code == 422
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://example.com/node/1",
+        "https://www.kingarthurbaking.com/recipes/bread",
+        "ftp://www.thefreshloaf.com/node/1",
+    ],
+)
+async def test_fetch_refuses_links_outside_the_sources(monkeypatch, url: str):
+    handler, seen = site()
+    use_site(monkeypatch, handler)
+    with pytest.raises(SourceImportError) as error:
+        await fetch_page(url)
+    assert error.value.status_code == 400
+    assert seen == []
+
+
+@pytest.mark.asyncio
+async def test_fetch_uses_the_source_host(monkeypatch):
+    handler, seen = site()
+    use_site(monkeypatch, handler)
+    await fetch_page("http://thefreshloaf.com/node/1/formula?page=2")
+    assert [str(r.url) for r in seen] == [
+        "https://www.thefreshloaf.com/robots.txt",
+        "https://www.thefreshloaf.com/node/1/formula?page=2",
+    ]
+
+
+@pytest.mark.asyncio
+async def test_fetch_does_not_follow_a_redirect_to_another_site(monkeypatch):
+    seen: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        if request.url.path == "/robots.txt":
+            return httpx.Response(404)
+        return httpx.Response(302, headers={"Location": "http://169.254.169.254/latest/meta-data"})
+
+    use_site(monkeypatch, handler)
+    with pytest.raises(SourceImportError) as error:
+        await fetch_page(URL)
+    assert error.value.status_code == 400
+    assert [r.url.host for r in seen] == ["www.thefreshloaf.com", "www.thefreshloaf.com"]

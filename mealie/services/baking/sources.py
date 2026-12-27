@@ -36,6 +36,8 @@ class RecipeSource:
     mode: str
     note: str = ""
     tags: tuple[str, ...] = field(default_factory=tuple)
+    fetch_host: str | None = None
+    """The only host that the server contacts for a `single_url` source."""
 
     def owns(self, url: str) -> bool:
         host = (urlparse(url).hostname or "").lower()
@@ -60,6 +62,7 @@ SOURCES: tuple[RecipeSource, ...] = (
         home_url="https://www.thefreshloaf.com/",
         domains=fresh_loaf.DOMAINS,
         mode="single_url",
+        fetch_host="www.thefreshloaf.com",
         note="Paste the link to one post. Mealie reads that page only, and never the comments.",
     ),
 )
@@ -99,23 +102,45 @@ async def _get(client: httpx.AsyncClient, url: str) -> httpx.Response:
     return await client.get(url, headers={"User-Agent": USER_AGENT, "Accept": "text/html,*/*;q=0.5"})
 
 
-async def fetch_page(url: str) -> str:
-    """Fetch one page after checking robots.txt. A block is reported, never worked around."""
+def _fetch_target(url: str) -> tuple[RecipeSource, str, str]:
+    """Return the source, the page URL and the robots.txt URL. Only the source's own host is contacted."""
     parsed = urlparse(url)
     if parsed.scheme not in ("http", "https") or not parsed.hostname:
         raise SourceImportError(400, "Enter a full link that starts with https://.")
-    robots_url = f"{parsed.scheme}://{parsed.netloc}/robots.txt"
+    source = source_for_url(url)
+    if source is None or source.mode != "single_url" or not source.fetch_host:
+        raise SourceImportError(400, "Mealie reads links only from the sources in the list.")
+    base = f"https://{source.fetch_host}"
+    page = base + (parsed.path or "/") + (f"?{parsed.query}" if parsed.query else "")
+    return source, page, f"{base}/robots.txt"
+
+
+async def fetch_page(url: str) -> str:
+    """Fetch one page after checking robots.txt. A block is reported, never worked around."""
+    source, page_url, robots_url = _fetch_target(url)
+
+    async def stay_on_source(request: httpx.Request) -> None:
+        if not source.owns(str(request.url)):
+            raise SourceImportError(
+                400, f"The link goes to a page that is not on {source.name}. Paste the page instead."
+            )
+
     try:
-        async with httpx.AsyncClient(transport=_transport(), follow_redirects=True, timeout=FETCH_TIMEOUT) as client:
+        async with httpx.AsyncClient(
+            transport=_transport(),
+            follow_redirects=True,
+            timeout=FETCH_TIMEOUT,
+            event_hooks={"request": [stay_on_source]},
+        ) as client:
             robots = await _get(client, robots_url)
             if robots.status_code == 200:
                 parser = robotparser.RobotFileParser()
                 parser.parse(robots.text.splitlines())
-                if not parser.can_fetch(USER_AGENT, url):
+                if not parser.can_fetch(USER_AGENT, page_url):
                     raise SourceImportError(
                         403, "This site does not allow automated reading of that page. Paste the page instead."
                     )
-            response = await _get(client, url)
+            response = await _get(client, page_url)
     except SourceImportError:
         raise
     except Exception as e:
