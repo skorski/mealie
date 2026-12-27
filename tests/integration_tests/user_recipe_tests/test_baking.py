@@ -73,6 +73,10 @@ def test_user_correction_survives_recipe_edit(api_client: TestClient, unique_use
     )
     detail = bake(api_client, unique_user, recipe["slug"])
     assert detail["profile"]["status"] == "needs_review"
+    assert recipe["slug"] not in {i["recipe"]["slug"] for i in listed(api_client, unique_user, kind="bread")}
+    assert recipe["slug"] in {
+        i["recipe"]["slug"] for i in listed(api_client, unique_user, kind="bread", status="listed")
+    }
     water_ref = recipe["recipeIngredient"][1]["referenceId"]
 
     response = api_client.put(
