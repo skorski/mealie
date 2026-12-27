@@ -1,7 +1,9 @@
+from datetime import UTC, datetime
+
 import pytest
 
-from mealie.repos.repository_insights import FindFeatureRow, FindRecipeRow
-from mealie.services.insights import blend, discover, finder, rules
+from mealie.repos.repository_insights import FindFeatureRow, FindRecipeRow, MatchRow
+from mealie.services.insights import best_match, blend, discover, finder, rules
 from mealie.services.insights.features import IngredientFeature, RecipeFeatures
 from mealie.services.insights.fingerprint import fingerprint, ingredient_lines
 
@@ -341,3 +343,29 @@ def test_find_random_order_repeats_for_a_seed():
     assert first != [i.row.recipe_id for i in finder.sort_items(items, "random", [], 8)]
     # Recipes with a picture come first, also in a random order.
     assert {int(recipe_id) % 3 for recipe_id in first[-10:]} == {0}
+
+
+def match_row(recipe_id: str, **fields) -> MatchRow:
+    defaults: dict = {"has_image": False, "favorite": False, "user_rating": None, "rating": None, "created_at": None}
+    return MatchRow(recipe_id=recipe_id, **(defaults | fields))
+
+
+def test_best_match_rank_uses_own_rating_before_group_rating_and_newest_on_ties():
+    old, new = datetime(2024, 1, 1, tzinfo=UTC), datetime(2025, 1, 1, tzinfo=UTC)
+    rows = [
+        match_row("own-low", user_rating=1, rating=5),
+        match_row("group-high", rating=5),
+        match_row("old", created_at=old),
+        match_row("new", created_at=new),
+        match_row("passed-favorite", favorite=True),
+        match_row("picture", has_image=True, created_at=old),
+    ]
+    positions = best_match.rank(rows, {}, passed={"passed-favorite"})
+    assert sorted(positions, key=positions.__getitem__) == [
+        "passed-favorite",
+        "group-high",
+        "picture",
+        "new",
+        "old",
+        "own-low",
+    ]

@@ -24,17 +24,21 @@ from mealie.schema.cookbook.cookbook import CookBookOut
 from mealie.schema.recipe import RecipeOut
 from mealie.schema.recipe.recipe import RecipeDraft, RecipePagination, RecipeSummary, create_recipe_slug
 from mealie.schema.recipe.recipe_suggestion import RecipeSuggestionQuery
-from mealie.schema.response.pagination import PaginationQuery
+from mealie.schema.response.pagination import OrderDirection, PaginationQuery
 from mealie.services.query_filter.builder import QueryFilterBuilder
 
 from ..db.models._model_base import SqlAlchemyBase
 from ._recipe_suggestions import RecipeSuggestionMixin
 from .repository_generic import HouseholdRepositoryGeneric
 
+MATCH_ORDER = "match"
+MATCH_FALLBACK_ORDER = "created_at"
+
 
 class RepositoryRecipes(RecipeSuggestionMixin, HouseholdRepositoryGeneric[RecipeOut, RecipeModel]):
     user_id: UUID4 | None = None
     _last_made_household_id: UUID4 | None = None
+    _match_positions: dict[str, int] | None = None
 
     @property
     def column_aliases(self) -> dict[str, sa.ColumnElement]:
@@ -52,6 +56,41 @@ class RepositoryRecipes(RecipeSuggestionMixin, HouseholdRepositoryGeneric[Recipe
         """Add a user_id to the repo, which will be used to handle recipe ratings and other user-specific data"""
         self.user_id = user_id
         return self
+
+    def with_match_ranking(self: Self, positions: dict[str, int] | None) -> Self:
+        """Set the Best match position of each recipe id, for `orderBy=match`."""
+        self._match_positions = positions
+        return self
+
+    def _select_ranked_page(
+        self, query: sa.Select, pagination: PaginationQuery, offset: int, limit: int | None
+    ) -> sa.Select | None:
+        """
+        One page of the Best match order. The filtered ids come from the database and are sorted here.
+
+        A search keeps its relevance order first; Best match orders the recipes of equal relevance.
+        Recipes that the ranking does not include (for example, new recipes) come last.
+        """
+        positions = self._match_positions
+        if pagination.order_by != MATCH_ORDER or positions is None:
+            return None
+
+        relevance_order = list(query._order_by_clauses)
+        relevance = sa.func.dense_rank().over(order_by=relevance_order) if relevance_order else sa.literal(0)
+        relevance_by_id: dict = {}
+        for id_, value in self.session.execute(query.order_by(None).with_only_columns(self.model.id, relevance)):
+            if id_ not in relevance_by_id or value < relevance_by_id[id_]:
+                relevance_by_id[id_] = value
+
+        unknown = len(positions)
+        ordered = sorted(
+            relevance_by_id, key=lambda id_: (relevance_by_id[id_], positions.get(str(id_), unknown), str(id_))
+        )
+        page_ids = ordered[offset : None if limit is None else offset + limit]
+        query = query.order_by(None).filter(self.model.id.in_(page_ids))
+        if not page_ids:
+            return query
+        return query.order_by(sa.case({id_: i for i, id_ in enumerate(page_ids)}, value=self.model.id))
 
     def _get_last_made_col_alias(self) -> sa.ColumnElement:
         """
@@ -426,6 +465,11 @@ class RepositoryRecipes(RecipeSuggestionMixin, HouseholdRepositoryGeneric[Recipe
         if not pagination_result.order_by and not search:
             # default ordering if not searching
             pagination_result.order_by = "created_at"
+
+        if pagination_result.order_by == MATCH_ORDER and self._match_positions is None:
+            # Best match needs a user's taste; without one, show the newest recipes first
+            pagination_result.order_by = MATCH_FALLBACK_ORDER
+            pagination_result.order_direction = OrderDirection.desc
 
         # Without a user, a public cookbook's filter resolves last_made against the cookbook's household
         if cookbook and not self.user_id:
