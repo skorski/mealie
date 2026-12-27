@@ -1,8 +1,41 @@
-# Recipe Blends, Discover, Elevate, Chef's Elevations, This Week, and the Modernist layout
+# Find, Recipe Blends, Discover, Elevate, Chef's Elevations, This Week, and the Modernist layout
 
 This fork adds four features to Mealie v3.33.0. They keep their data in
 `DATA_DIR/insights.db`, a separate SQLite file. They do not change the Mealie
-database, so you can go back to the official image at any time.
+database, so you can go back to the official image at any time. The one
+exception is the favorites: a like in Discover sets the Mealie favorite of the
+recipe (see [Likes are favorites](#likes-are-favorites)).
+
+## Find
+
+**Find** shows a grid of recipe pictures, and filters let you get to a small
+set of recipes quickly. Open it from the sidebar.
+
+- **Filter rows.** Click a chip to filter by cuisine, course, type, main
+  ingredient, or source (the website of the recipe; *Your recipes* is for
+  recipes with no source URL). Click the chip again to remove the filter.
+  Values in one row add to each other (*Italian* or *Mexican*). Different rows
+  must all match (*Italian* and *Pasta*). Each chip shows the number of recipes
+  that you get if you add it. Chips with no recipes are dimmed. Selected chips
+  move to the start of the row. A row with many values shows **+N more**.
+- **Quick filters.** *Liked* shows only your favorites. *Not made* hides
+  recipes that have a "made" date. *Quick* shows recipes with a total time of
+  30 minutes or less. *Vegetarian* shows recipes with no meat or fish. *Show
+  passed* also shows the recipes that you passed in Discover; they have a
+  *Passed* tag.
+- **Search.** Type in the search box, or press `/` to go to it. The search
+  looks at the recipe name, the dish, and the source.
+- **Sort.** *Best match* puts name matches first, then recipes with a picture,
+  then the recipes that Discover thinks you like. **Surprise me** shows the
+  recipes in a new random order.
+- **Plan.** Click **Plan** on a picture to add the recipe as dinner on the first
+  day, from today, that has no dinner in the meal plan. The message at the
+  bottom shows the date and has **Undo**. Click the arrow next to **Plan** to
+  pick a different day in the next 14 days. Days that have a dinner are marked.
+
+The filters are in the page URL, so you can bookmark a view, and the browser
+back button goes to the previous filters. Click a picture to open the recipe.
+The heart on a picture adds or removes the favorite.
 
 ## Recipe Blends
 
@@ -90,6 +123,27 @@ this week. Traits that are not certain yet but that your swipes lean
 toward are marked *leaning*. Cravings change, so **New week** starts a new
 session; Discover suggests it when the session is more than 7 days old. The
 full taste profile is below.
+
+### Likes are favorites
+
+A like in Discover is the same as the heart (favorite) of Mealie:
+
+- When you like a recipe in Discover, Mealie adds it to your favorites. The
+  heart shows on the recipe cards, on the recipe page, and in Find.
+- When you undo a like, Discover removes the favorite only if the like added
+  it. If the recipe was a favorite before, it stays a favorite.
+- Discover uses all your favorites as likes when it learns your taste. When you
+  remove a heart anywhere in Mealie, Discover no longer counts that recipe as a
+  like.
+- Discover does not show a card for a recipe that is a favorite, or for a
+  recipe that you passed. A pass stays after **New week**: Find hides the
+  recipes that you passed last, from all weeks, until you turn on *Show passed*.
+  A recipe that is a favorite is never hidden as passed.
+
+Likes from before this change become favorites one time. Mealie does this when
+the insights sync starts, and again when you first open Find or Discover. For
+each recipe, the last swipe of all your weeks counts. Mealie does not do it
+again, so a favorite that you remove later does not come back.
 
 ## Elevate
 
@@ -243,6 +297,7 @@ are new or changed. Use `--upload-only` to send the cached labels again.
 | `GET` | `/api/insights/dishes` | Dishes with two or more versions |
 | `GET` | `/api/insights/dishes/{dish}/blend` | Blend of a dish |
 | `GET` | `/api/insights/recipes/{slug}/blend` | Blend of the dish of a recipe |
+| `GET` | `/api/insights/find` | Find: filtered recipe cards with counts for each filter value |
 | `GET` | `/api/insights/discover` | Discover state: next card, profile, recommendations |
 | `POST` | `/api/insights/discover/swipes` | Record a swipe |
 | `POST` | `/api/insights/discover/undo` | Undo the last swipe |
@@ -258,6 +313,15 @@ are new or changed. Use `--upload-only` to send the cached labels again.
 | `PUT` | `/api/insights/chef-notes` | Upload chef's notes (needs "manage group" permission) |
 | `POST` | `/api/insights/dishes/{dish}/cook` | Cook mode: scaled ingredients and steps |
 | `POST` | `/api/insights/plan` | Plan dinners for a week (`nightTerms` gives the search words for each night) |
+
+`/api/insights/find` takes these query parameters: `cuisine`, `family`
+(course), `kind` (type, as `family/kind`), `mainIngredient`, and `source` (the
+website domain, or `none`), which you can give more than one time; the flags
+`liked`, `untried`, `quick`, `vegetarian`, and `includePassed`; `q` (search
+text); `sort` (`best`, `newest`, `quick`, `name`, or `random`); `seed` (for
+`random`); `page`; and `perPage` (1 to 200, default 48). The response has the
+recipes of the page, the total, and the facets. The count of each facet value
+is the number of results with the other filters and that value applied.
 
 The blend, elevate, and cook endpoints take `require` and `avoid` lists of
 ingredient names (query parameters for `GET`), and `exclude` for recipe IDs.
