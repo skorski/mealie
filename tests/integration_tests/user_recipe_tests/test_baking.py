@@ -158,7 +158,7 @@ def test_sectioned_pizza_uses_dough_section_only(api_client: TestClient, unique_
     assert profile["status"] == "ready"
 
 
-def test_unsectioned_pizza_needs_review(api_client: TestClient, unique_user: TestUser):
+def test_unsectioned_pizza_topping_is_an_extra(api_client: TestClient, unique_user: TestUser):
     recipe = create(
         api_client,
         unique_user,
@@ -166,16 +166,21 @@ def test_unsectioned_pizza_needs_review(api_client: TestClient, unique_user: Tes
         ["360g bread flour", "250g water", "7g yeast", "8g salt", "200g mozzarella"],
     )
     detail = bake(api_client, unique_user, recipe["slug"])
-    assert detail["profile"]["status"] == "needs_review"
-    review = api_client.get(api_routes.baking_review, headers=unique_user.token).json()
-    assert recipe["slug"] in {r["recipe"]["slug"] for r in review}
+    assert detail["profile"]["status"] == "ready"
+    assert detail["profile"]["doughG"] == 625
     cheese = recipe["recipeIngredient"][4]["referenceId"]
+    line = next(line for line in detail["lines"] if line["referenceId"] == cheese)
+    assert line["extraKind"] == "topping"
+
+    # a stage that the user sets wins over the extras rules
     fixed = api_client.put(
         api_routes.baking_recipes_slug_overrides(recipe["slug"]),
-        json={"lines": [{"referenceId": cheese, "stage": "not_dough"}]},
+        json={"lines": [{"referenceId": cheese, "stage": "dough"}]},
         headers=unique_user.token,
     ).json()
-    assert fixed["profile"]["status"] == "ready"
+    line = next(line for line in fixed["lines"] if line["referenceId"] == cheese)
+    assert line["extraKind"] is None
+    assert fixed["profile"]["doughG"] == 825
 
 
 def test_other_groups_and_private_households_never_appear(

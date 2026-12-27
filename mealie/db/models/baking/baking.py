@@ -95,6 +95,7 @@ class BakingLineModel(SqlAlchemyBase, BaseMixins):
     is_whole_grain: Mapped[bool] = mapped_column(Boolean, default=False)
     is_dairy: Mapped[bool] = mapped_column(Boolean, default=False)
     is_listed_liquid: Mapped[bool] = mapped_column(Boolean, default=False)
+    extra_kind: Mapped[str | None] = mapped_column(String)
 
     @auto_init()
     def __init__(self, **_) -> None:

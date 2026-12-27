@@ -903,7 +903,7 @@
     "ready-by": "Ready By",
     "reason-missing-grams": "No weight",
     "reason-no-flour-weight": "No flour weight was found.",
-    "reason-not-dough": "May belong to a filling, topping, glaze or boiling bath",
+    "reason-check-totals": "The totals look too high ({total}% total, {hydration}% hydration). Make sure that no topping, filling or bath is in the dough.",
     "recipe-item": "Recipe Yield",
     "recipe-item-plural": "Recipe Yield",
     "recipe-link": "Link to the post",
