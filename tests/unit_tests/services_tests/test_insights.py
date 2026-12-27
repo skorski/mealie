@@ -334,7 +334,10 @@ def test_find_counts_each_facet_with_the_other_filters():
 
 
 def test_find_random_order_repeats_for_a_seed():
-    items = finder.build_items([find_row(str(i)) for i in range(30)], {}, {}, {})
+    rows = [find_row(str(i), image=None if i % 3 == 0 else "img") for i in range(30)]
+    items = finder.build_items(rows, {}, {}, {})
     first = [i.row.recipe_id for i in finder.sort_items(items, "random", [], 7)]
     assert first == [i.row.recipe_id for i in finder.sort_items(items, "random", [], 7)]
     assert first != [i.row.recipe_id for i in finder.sort_items(items, "random", [], 8)]
+    # Recipes with a picture come first, also in a random order.
+    assert {int(recipe_id) % 3 for recipe_id in first[-10:]} == {0}

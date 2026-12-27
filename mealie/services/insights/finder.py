@@ -280,11 +280,14 @@ def _newest(item: FindItem) -> float:
 
 
 def sort_items(items: list[FindItem], sort: str, terms: list[str], seed: int) -> list[FindItem]:
-    """Order the results. `best` puts name matches first, then the user's predicted taste, then pictures."""
+    """Order the results. `best` puts name matches first, then recipes with a picture, then the user's taste.
+
+    The random order of a seed is always the same, and recipes with a picture come first.
+    """
     if sort == "random":
         shuffled = sorted(items, key=lambda i: i.row.recipe_id)
         random.Random(seed).shuffle(shuffled)
-        return shuffled
+        return sorted(shuffled, key=lambda i: not i.row.image)
     if sort == "newest":
         return sorted(items, key=lambda i: (_newest(i), i.row.name.lower()))
     if sort == "name":
