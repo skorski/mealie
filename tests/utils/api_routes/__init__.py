@@ -153,6 +153,8 @@ households_webhooks = "/api/households/webhooks"
 """`/api/households/webhooks`"""
 households_webhooks_rerun = "/api/households/webhooks/rerun"
 """`/api/households/webhooks/rerun`"""
+insights_chef_notes = "/api/insights/chef-notes"
+"""`/api/insights/chef-notes`"""
 insights_discover = "/api/insights/discover"
 """`/api/insights/discover`"""
 insights_discover_asks = "/api/insights/discover/asks"
@@ -615,6 +617,11 @@ def insights_dishes_dish_network(dish):
 def insights_recipes_slug_blend(slug):
     """`/api/insights/recipes/{slug}/blend`"""
     return f"{prefix}/insights/recipes/{slug}/blend"
+
+
+def insights_recipes_slug_chef_notes(slug):
+    """`/api/insights/recipes/{slug}/chef-notes`"""
+    return f"{prefix}/insights/recipes/{slug}/chef-notes"
 
 
 def insights_recipes_slug_elevate(slug):

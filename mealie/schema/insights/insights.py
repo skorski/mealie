@@ -1,6 +1,6 @@
 from datetime import date, datetime
 from enum import StrEnum
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import UUID4, Field
 
@@ -310,6 +310,82 @@ class ElevateOut(MealieOutModel):
     kind: str = ""
     balance: list[FlavorElementOut] = []
     suggestions: list[ElevateSuggestionOut] = []
+
+
+# ------------------------------------------------------------ chef notes ---
+
+ChefCategory = Literal["texture", "sauce", "flavor"]
+
+
+class ChefIngredient(MealieModel):
+    name: str = Field(min_length=1, max_length=200)
+    amount: str = Field(default="", max_length=100)
+
+
+class ChefElevationCreate(MealieModel):
+    category: ChefCategory
+    title: str = Field(min_length=1, max_length=200)
+    why: str = Field(min_length=1, max_length=2000)
+    how: str = Field(min_length=1, max_length=4000)
+    ingredients: list[ChefIngredient] = Field(default=[], max_length=10)
+    step: str | None = Field(default=None, max_length=200)
+
+
+class ChefStepCreate(MealieModel):
+    title: str = Field(min_length=1, max_length=200)
+    text: str = Field(min_length=1, max_length=4000)
+    ingredients: list[int] = Field(default=[], max_length=200)
+
+
+class ChefNotesCreate(MealieModel):
+    recipe_id: UUID4
+    fingerprint: str = Field(min_length=8, max_length=64)
+    model: str
+    summary: str = Field(min_length=1, max_length=2000)
+    elevations: list[ChefElevationCreate] = Field(max_length=3)
+    steps: list[ChefStepCreate] = Field(max_length=30)
+
+
+class ChefNotesUpdate(MealieModel):
+    notes: list[ChefNotesCreate] = Field(max_length=200)
+
+
+class ChefElevationOut(MealieOutModel):
+    category: ChefCategory
+    title: str
+    why: str
+    how: str
+    ingredients: list[ChefIngredient] = []
+    step_index: int | None = None
+    """Index of the chef's step where the cook does this, or None when it is made separately."""
+
+
+class ChefStepOut(MealieOutModel):
+    title: str
+    text: str
+    references: list[UUID4] = []
+    """Reference IDs of the recipe ingredients that this step uses first."""
+
+
+class ChefNotesOut(MealieOutModel):
+    """Chef's elevations and refined steps for one recipe, written offline with an LLM."""
+
+    available: bool = False
+    stale: bool = False
+    """True when the recipe changed after the notes were written. The steps are then left out."""
+    model: str = ""
+    summary: str = ""
+    elevations: list[ChefElevationOut] = []
+    steps: list[ChefStepOut] = []
+
+
+class ChefNotesListItem(MealieOutModel):
+    recipe_id: UUID4
+    slug: str
+    name: str
+    image: str | None = None
+    summary: str
+    elevations: list[ChefElevationOut] = []
 
 
 # ------------------------------------------------------------------- cook ---

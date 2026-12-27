@@ -109,6 +109,17 @@ ratings_table = sa.Table(
     sa.Column("updated_at", sa.Float, nullable=False),
 )
 
+chef_notes_table = sa.Table(
+    "insight_chef_notes",
+    metadata,
+    sa.Column("recipe_id", sa.String, primary_key=True),
+    sa.Column("group_id", sa.String, nullable=False, index=True),
+    sa.Column("fingerprint", sa.String, nullable=False),
+    sa.Column("model", sa.String, nullable=False),
+    sa.Column("written_at", sa.Float, nullable=False),
+    sa.Column("data", sa.Text, nullable=False),
+)
+
 meta_table = sa.Table(
     "insight_meta",
     metadata,
@@ -150,6 +161,14 @@ class RecipeMarker:
 
 @dataclass
 class StoredLabel:
+    recipe_id: str
+    fingerprint: str
+    model: str
+    data: dict
+
+
+@dataclass
+class StoredChefNotes:
     recipe_id: str
     fingerprint: str
     model: str
@@ -210,6 +229,39 @@ class RepositoryInsights:
             rows = conn.execute(sa.select(labels_table).where(labels_table.c.group_id == self.group_id)).all()
         return {r.recipe_id: StoredLabel(r.recipe_id, r.fingerprint, r.model, json.loads(r.data)) for r in rows}
 
+    # -------------------------------------------------------- chef notes ---
+
+    def upsert_chef_notes(self, notes: list[StoredChefNotes]) -> None:
+        if not notes:
+            return
+        now = time.time()
+        with self.engine.begin() as conn:
+            conn.execute(
+                sa.delete(chef_notes_table).where(chef_notes_table.c.recipe_id.in_([n.recipe_id for n in notes]))
+            )
+            conn.execute(
+                sa.insert(chef_notes_table),
+                [
+                    {
+                        "recipe_id": n.recipe_id,
+                        "group_id": self.group_id,
+                        "fingerprint": n.fingerprint,
+                        "model": n.model,
+                        "written_at": now,
+                        "data": json.dumps(n.data),
+                    }
+                    for n in notes
+                ],
+            )
+
+    def chef_notes(self, recipe_id: str | None = None) -> dict[str, StoredChefNotes]:
+        query = sa.select(chef_notes_table).where(chef_notes_table.c.group_id == self.group_id)
+        if recipe_id is not None:
+            query = query.where(chef_notes_table.c.recipe_id == recipe_id)
+        with self.engine.connect() as conn:
+            rows = conn.execute(query).all()
+        return {r.recipe_id: StoredChefNotes(r.recipe_id, r.fingerprint, r.model, json.loads(r.data)) for r in rows}
+
     # ---------------------------------------------------------- features ---
 
     def feature_markers(self) -> dict[str, tuple[str, str, str]]:
@@ -266,6 +318,7 @@ class RepositoryInsights:
         with self.engine.begin() as conn:
             conn.execute(sa.delete(features_table).where(features_table.c.recipe_id.in_(recipe_ids)))
             conn.execute(sa.delete(labels_table).where(labels_table.c.recipe_id.in_(recipe_ids)))
+            conn.execute(sa.delete(chef_notes_table).where(chef_notes_table.c.recipe_id.in_(recipe_ids)))
             conn.execute(sa.delete(predictions_table).where(predictions_table.c.recipe_id.in_(recipe_ids)))
 
     def features(self, dish_key: str | None = None) -> list[RecipeFeatures]:
