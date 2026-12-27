@@ -30,6 +30,7 @@
         <InsightPanel :title="$t('pizza.dough-calc.balls-and-size')" :icon="$globals.icons.pizza">
           <div class="dough__grid">
             <v-text-field
+              v-if="s.sizeMode !== 'products'"
               v-model.number="s.ballCount"
               type="number"
               min="1"
@@ -66,9 +67,67 @@
             <v-btn value="weight">
               {{ $t("pizza.dough-calc.by-weight") }}
             </v-btn>
+            <v-btn value="products">
+              {{ $t("pizza.dough-calc.by-product") }}
+            </v-btn>
           </v-btn-toggle>
 
-          <div class="dough__grid">
+          <div v-if="s.sizeMode === 'products'" class="dough__products">
+            <div v-for="p in c.products.value" :key="p.key" class="dough__product">
+              <span class="dough__product-name">{{ productName(p.key) }}</span>
+              <div class="dough__stepper" role="group" :aria-label="$t('baking.count-of', { name: productName(p.key) })">
+                <v-btn
+                  icon
+                  size="x-small"
+                  variant="tonal"
+                  :disabled="p.count <= 0"
+                  :aria-label="$t('baking.fewer', { name: productName(p.key) })"
+                  @click="c.setProductCount(p.key, p.count - 1)"
+                >
+                  <v-icon :icon="$globals.icons.minus" size="14" />
+                </v-btn>
+                <input
+                  class="dough__count"
+                  type="number"
+                  min="0"
+                  inputmode="numeric"
+                  :value="p.count"
+                  :aria-label="$t('baking.count-of', { name: productName(p.key) })"
+                  @input="c.setProductCount(p.key, ($event.target as HTMLInputElement).value)"
+                >
+                <v-btn
+                  icon
+                  size="x-small"
+                  variant="tonal"
+                  :aria-label="$t('baking.more-of', { name: productName(p.key) })"
+                  @click="c.setProductCount(p.key, p.count + 1)"
+                >
+                  <v-icon :icon="$globals.icons.createAlt" size="14" />
+                </v-btn>
+              </div>
+              <label class="dough__product-weight">
+                <span>×</span>
+                <input
+                  type="number"
+                  min="1"
+                  step="5"
+                  inputmode="decimal"
+                  :value="p.weightG"
+                  :aria-label="$t('baking.weight-of', { name: productName(p.key) })"
+                  @change="c.setProductWeight(p.key, ($event.target as HTMLInputElement).value)"
+                >
+                <span>g</span>
+              </label>
+            </div>
+            <div class="dough__suggest">
+              <span class="dough__muted">{{ $t("pizza.dough-calc.products-total", { grams: fmt(c.productsG.value, 0) }) }}</span>
+              <v-btn v-if="c.productsG.value > 0" variant="text" size="small" rounded="lg" @click="c.clearProducts()">
+                {{ $t("pizza.dough-calc.clear-products") }}
+              </v-btn>
+            </div>
+          </div>
+
+          <div v-else class="dough__grid">
             <v-select
               v-model="s.shape"
               :items="shapeItems"
@@ -133,7 +192,7 @@
               hide-details
             />
           </div>
-          <p class="dough__muted dough__note">
+          <p v-if="s.sizeMode !== 'products'" class="dough__muted dough__note">
             {{ $t("pizza.dough-calc.ball-summary", { grams: fmt(c.ballG.value, 0) }) }}
             <template v-if="c.area.value > 0">
               · {{ fmt(c.area.value, 1) }} in²
@@ -369,6 +428,85 @@
           />
         </InsightPanel>
 
+        <InsightPanel :title="$t('baking.preferment')" :icon="$globals.icons.timer">
+          <p v-if="s.yeastType === 'starter'" class="dough__muted dough__lead">
+            {{ $t("pizza.dough-calc.starter-is-preferment", { pct: fmt(c.yeastPct.value, 1) }) }}
+          </p>
+          <div class="dough__grid">
+            <v-select
+              v-if="s.yeastType !== 'starter'"
+              :model-value="s.prefermentKind"
+              :items="prefermentItems"
+              :label="$t('pizza.dough-calc.preferment-kind')"
+              density="compact"
+              variant="outlined"
+              hide-details
+              @update:model-value="c.setPrefermentKind"
+            />
+            <v-text-field
+              v-if="s.yeastType !== 'starter' && s.prefermentKind !== 'none'"
+              v-model.number="s.prefermentFlourPct"
+              type="number"
+              min="0"
+              max="100"
+              step="5"
+              suffix="%"
+              :label="$t('pizza.dough-calc.preferment-flour-pct')"
+              density="compact"
+              variant="outlined"
+              hide-details
+            />
+            <v-text-field
+              v-model.number="s.prefermentHydrationPct"
+              type="number"
+              min="0"
+              max="300"
+              step="5"
+              suffix="%"
+              :label="$t('pizza.dough-calc.preferment-hydration')"
+              density="compact"
+              variant="outlined"
+              hide-details
+            />
+            <v-text-field
+              :model-value="s.onHandG ?? ''"
+              type="number"
+              min="0"
+              step="1"
+              suffix="g"
+              :label="$t('pizza.dough-calc.on-hand')"
+              :placeholder="targetG > 0 ? fmt(targetG, 0) : ''"
+              persistent-placeholder
+              clearable
+              density="compact"
+              variant="outlined"
+              hide-details
+              @update:model-value="c.setOnHand"
+            />
+          </div>
+          <div v-if="targetG > 0" class="dough__suggest">
+            <span class="dough__muted">{{ $t("pizza.dough-calc.preferment-needs", { grams: fmt(targetG, 0) }) }}</span>
+            <v-btn
+              v-if="c.onHandG.value === null || Math.round(c.onHandG.value) !== Math.round(targetG)"
+              variant="text"
+              size="small"
+              rounded="lg"
+              @click="c.useTargetPreferment()"
+            >
+              {{ $t("baking.preferment-use-target") }}
+            </v-btn>
+          </div>
+          <p v-if="c.onHandSplit.value" class="dough__muted dough__note">
+            {{ $t("baking.starter-split", { flour: fmt(c.onHandSplit.value.flourG, 0), water: fmt(c.onHandSplit.value.waterG, 0) }) }}
+            <template v-if="bowlChange">
+              · {{ bowlChange }}
+            </template>
+          </p>
+          <p v-else class="dough__muted dough__note">
+            {{ c.hasPreferment.value ? $t("pizza.dough-calc.on-hand-hint") : $t("pizza.dough-calc.on-hand-none-hint") }}
+          </p>
+        </InsightPanel>
+
         <v-btn variant="text" rounded="lg" size="small" class="align-self-start" @click="c.reset()">
           {{ $t("pizza.dough-calc.reset") }}
         </v-btn>
@@ -412,7 +550,7 @@
                   {{ $t("pizza.dough-calc.total", { grams: fmt(result.doughG, 0) }) }}
                 </div>
                 <div class="dough__muted">
-                  {{ $t("pizza.dough-calc.balls-of", { count: result.ballCount, grams: fmt(result.ballG, 0) }) }}
+                  {{ sizeLabel }}
                   <template v-if="wastePct > 0">
                     · {{ $t("pizza.dough-calc.with-waste", { pct: fmt(wastePct, 1) }) }}
                   </template>
@@ -426,8 +564,11 @@
               </div>
             </div>
 
-            <v-alert v-if="result.starterTooWet" type="warning" variant="tonal" density="compact" class="mt-3 text-body-2">
-              {{ $t("pizza.dough-calc.starter-too-wet") }}
+            <v-alert v-if="result.excessFlourG > 0.05" type="warning" variant="tonal" density="compact" class="mt-3 text-body-2">
+              {{ $t("baking.preferment-too-much-flour", { grams: fmt(result.excessFlourG, 0) }) }}
+            </v-alert>
+            <v-alert v-if="result.excessWaterG > 0.05" type="warning" variant="tonal" density="compact" class="mt-3 text-body-2">
+              {{ $t("baking.preferment-too-much-water", { grams: fmt(result.excessWaterG, 0) }) }}
             </v-alert>
 
             <table class="dough__table">
@@ -438,7 +579,10 @@
                     {{ $t("pizza.dough-calc.bakers-pct") }}
                   </th>
                   <th class="dough__num">
-                    {{ $t("pizza.dough-calc.grams") }}
+                    {{ result.onHand ? $t("pizza.dough-calc.formula-grams") : $t("pizza.dough-calc.grams") }}
+                  </th>
+                  <th v-if="result.onHand" class="dough__num">
+                    {{ $t("pizza.dough-calc.bowl-grams") }}
                   </th>
                 </tr>
               </thead>
@@ -450,7 +594,10 @@
                   <td class="dough__num dough__muted">
                     {{ fmt(row.pct, 2) }}%
                   </td>
-                  <td class="dough__num">
+                  <td v-if="result.onHand" class="dough__num dough__muted">
+                    {{ grams(row, row.formulaG) }} g
+                  </td>
+                  <td class="dough__num" :class="{ dough__changed: result.onHand && Math.abs(row.grams - row.formulaG) > 0.05 }">
                     {{ grams(row) }} g
                   </td>
                 </tr>
@@ -463,12 +610,18 @@
                   <td class="dough__num dough__muted">
                     {{ fmt(result.totalPct, 2) }}%
                   </td>
-                  <td class="dough__num">
+                  <td v-if="result.onHand" class="dough__num dough__muted">
                     {{ fmt(result.doughG, 0) }} g
+                  </td>
+                  <td class="dough__num">
+                    {{ fmt(result.onHand ? result.bowlG : result.doughG, 0) }} g
                   </td>
                 </tr>
               </tfoot>
             </table>
+            <p v-if="result.onHand" class="dough__muted dough__note">
+              {{ $t("pizza.dough-calc.bowl-note") }}
+            </p>
             <p v-if="result.starterFlourG > 0" class="dough__muted dough__note">
               {{ $t("pizza.dough-calc.starter-note", { flour: fmt(result.starterFlourG, 0), water: fmt(result.starterWaterG, 0) }) }}
             </p>
@@ -494,6 +647,7 @@ import { useCopy } from "~/composables/use-copy";
 import { useDoughCalculator } from "~/composables/use-dough-calculator";
 import {
   ozPerSqIn,
+  PREFERMENT_KINDS,
   roundRowGrams,
   YEAST_MODEL,
   YEAST_TYPES,
@@ -529,6 +683,41 @@ const shapeItems = computed(() => [
   { title: i18n.t("pizza.dough-calc.pan"), value: "pan" },
 ]);
 
+const prefermentItems = computed(() => PREFERMENT_KINDS.map(k => ({ title: i18n.t(`baking.preferment-${k}`), value: k })));
+
+const targetG = computed(() => result.value?.prefermentTargetG ?? 0);
+
+function productName(key: string) {
+  return i18n.t(`pizza.dough-calc.product.${key}`);
+}
+
+const sizeLabel = computed(() => {
+  const r = result.value;
+  if (!r) return "";
+  if (s.value.sizeMode === "products") {
+    return c.products.value
+      .filter(p => p.count > 0)
+      .map(p => `${p.count} × ${productName(p.key)} (${fmt(p.weightG, 0)} g)`)
+      .join(", ");
+  }
+  return i18n.t("pizza.dough-calc.balls-of", { count: r.ballCount, grams: fmt(r.ballG, 0) });
+});
+
+function signed(g: number) {
+  return `${g > 0 ? "+" : "−"}${fmt(Math.abs(g), 0)} g`;
+}
+
+/** How the bowl's flour and water change with the preferment on hand. */
+const bowlChange = computed(() => {
+  const r = result.value;
+  if (!r?.onHand) return "";
+  const change = (kind: string) => r.rows.filter(row => row.kind === kind).reduce((t, row) => t + row.grams - row.formulaG, 0);
+  const flour = change("flour");
+  const water = change("water");
+  if (Math.abs(flour) < 0.5 && Math.abs(water) < 0.5) return "";
+  return i18n.t("baking.preferment-bowl-change", { flour: signed(flour), water: signed(water) });
+});
+
 const yeastItems = computed(() => YEAST_TYPES.map(t => ({ title: i18n.t(`pizza.dough-calc.yeast-type.${t}`), value: t })));
 
 const recipeItems = computed(() => {
@@ -550,8 +739,8 @@ function fmt(value: number, digits: number) {
   return Number(value.toFixed(digits)).toLocaleString(undefined, { maximumFractionDigits: digits });
 }
 
-function grams(row: IngredientRow) {
-  const g = roundRowGrams(row.kind, row.grams);
+function grams(row: IngredientRow, value = row.grams) {
+  const g = roundRowGrams(row.kind, value);
   return g.toLocaleString(undefined, { minimumFractionDigits: g < 10 || row.kind === "yeast" ? 1 : 0, maximumFractionDigits: 1 });
 }
 
@@ -576,12 +765,15 @@ function copy() {
     return;
   }
   const lines = [
-    `${i18n.t("pizza.dough-calc.title")}: ${i18n.t("pizza.dough-calc.balls-of", { count: r.ballCount, grams: fmt(r.ballG, 0) })}`,
+    `${i18n.t("pizza.dough-calc.title")}: ${sizeLabel.value}`,
     `${i18n.t("pizza.dough-calc.total", { grams: fmt(r.doughG, 0) })}${wastePct.value > 0 ? ` (${i18n.t("pizza.dough-calc.with-waste", { pct: fmt(wastePct.value, 1) })})` : ""}`,
     formulaLabel.value,
     "",
     ...r.rows.map(row => `${row.name}: ${grams(row)} g (${fmt(row.pct, 2)}%)`),
   ];
+  if (r.onHand) {
+    lines.push("", i18n.t("pizza.dough-calc.bowl-note"));
+  }
   if (r.starterFlourG > 0) {
     lines.push(i18n.t("pizza.dough-calc.starter-note", { flour: fmt(r.starterFlourG, 0), water: fmt(r.starterWaterG, 0) }));
   }
@@ -673,6 +865,62 @@ function print() {
 
 .dough__toggle {
   margin: 12px 0;
+}
+
+.dough__lead {
+  margin: 0 0 12px;
+}
+
+.dough__products {
+  display: grid;
+  gap: 6px;
+}
+
+.dough__product {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+}
+
+.dough__product-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.dough__stepper,
+.dough__product-weight {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: rgba(var(--v-theme-on-surface), 0.7);
+}
+
+.dough__count,
+.dough__product-weight input {
+  height: 30px;
+  padding: 0 6px;
+  border: 1px solid rgba(var(--v-theme-on-surface), 0.15);
+  border-radius: 8px;
+  text-align: right;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  color: rgb(var(--v-theme-on-surface));
+  background: transparent;
+}
+
+.dough__count {
+  width: 46px;
+}
+
+.dough__product-weight input {
+  width: 68px;
+}
+
+.dough__changed {
+  font-weight: 700;
+  color: rgb(var(--v-theme-primary));
 }
 
 .dough__muted {

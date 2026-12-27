@@ -1,15 +1,19 @@
 // Pure math for the pizza dough ball calculator. All percentages are baker's percentages
 // (a share of the total flour weight, where total flour is 100%).
+import { finalMix, prefermentFromFlourPct, splitPreferment, type PrefermentParts } from "~/lib/baking/preferment";
 
 export type PizzaShape = "round" | "pan";
 export type YeastType = "instant" | "active_dry" | "fresh" | "starter";
-export type SizeMode = "size" | "weight";
+export type SizeMode = "size" | "weight" | "products";
+/** A preferment made with commercial yeast. With a sourdough starter, the starter is the preferment. */
+export type PrefermentKind = "none" | "poolish" | "biga" | "sponge" | "levain" | "pate_fermentee" | "preferment";
+export const PREFERMENT_KINDS: PrefermentKind[] = ["none", "poolish", "biga", "sponge", "levain", "pate_fermentee", "preferment"];
 export type FormulaSource = "style" | "recipe";
 
 export const YEAST_TYPES: YeastType[] = ["instant", "active_dry", "fresh", "starter"];
 export const GRAMS_PER_OUNCE = 28.349523125;
 
-/** Starter in this calculator is always 100% hydration: equal weights of flour and water. */
+/** Default starter hydration: equal weights of flour and water. */
 export const STARTER_HYDRATION_PCT = 100;
 
 export interface PizzaSize {
@@ -37,6 +41,11 @@ export interface DoughFormula {
   yeastPct: number;
   oilName?: string | null;
   sugarName?: string | null;
+  /** Hydration of the starter, or of the preferment with commercial yeast. Defaults to 100%. */
+  prefermentHydrationPct?: number;
+  /** With commercial yeast: the share of the total flour in a poolish, biga or sponge. 0 for none. */
+  prefermentFlourPct?: number;
+  prefermentKind?: PrefermentKind;
 }
 
 export interface FermentationPlan {
@@ -45,14 +54,17 @@ export interface FermentationPlan {
   roomTempF: number;
 }
 
-export type RowKind = "flour" | "water" | "salt" | "oil" | "sugar" | "extra" | "yeast" | "starter";
+export type RowKind = "flour" | "water" | "salt" | "oil" | "sugar" | "extra" | "yeast" | "starter" | "preferment";
 
 export interface IngredientRow {
   key: string;
   kind: RowKind;
   name: string;
-  /** Share of the total flour, after the starter flour and water come out of the main flour and water. */
+  /** Share of the total flour, after the preferment flour and water come out of the main flour and water. */
   pct: number;
+  /** What the formula calls for, with the preferment at its target. */
+  formulaG: number;
+  /** What goes in the bowl, with the preferment on hand. The same as `formulaG` without one. */
   grams: number;
 }
 
@@ -61,6 +73,8 @@ export interface DoughInput {
   ballG: number;
   wastePct: number;
   formula: DoughFormula;
+  /** Grams of preferment on hand at the formula's preferment hydration. Null to use the target. */
+  onHandG?: number | null;
 }
 
 export interface DoughResult {
@@ -72,10 +86,21 @@ export interface DoughResult {
   flourG: number;
   totalPct: number;
   rows: IngredientRow[];
+  /** Flour and water in the starter or preferment that goes in the bowl. */
   starterFlourG: number;
   starterWaterG: number;
   /** True when the starter holds more water than the formula allows, so the added water is clamped to 0. */
   starterTooWet: boolean;
+  /** The preferment the formula calls for, in grams. 0 without one. */
+  prefermentTargetG: number;
+  /** The preferment that goes in the bowl: on hand, or the target. */
+  prefermentG: number;
+  onHand: boolean;
+  /** Flour and water the preferment holds over what the formula allows. */
+  excessFlourG: number;
+  excessWaterG: number;
+  /** Everything in the bowl. Above the dough weight only when the preferment holds too much. */
+  bowlG: number;
 }
 
 // ------------------------------------------------------------------ size
@@ -262,6 +287,7 @@ export interface RowNames {
   oil: string;
   sugar: string;
   yeast: Record<YeastType, string>;
+  preferment: Record<PrefermentKind, string>;
 }
 
 export const DEFAULT_ROW_NAMES: RowNames = {
@@ -274,15 +300,37 @@ export const DEFAULT_ROW_NAMES: RowNames = {
     instant: "Instant dry yeast",
     active_dry: "Active dry yeast",
     fresh: "Fresh yeast",
-    starter: "Sourdough starter (100% hydration)",
+    starter: "Sourdough starter",
+  },
+  preferment: {
+    none: "Preferment",
+    poolish: "Poolish",
+    biga: "Biga",
+    sponge: "Sponge",
+    levain: "Levain",
+    pate_fermentee: "Pâte fermentée",
+    preferment: "Preferment",
   },
 };
 
+/** The preferment the formula calls for: the starter, or a share of the flour prefermented. */
+export function prefermentTarget(formula: DoughFormula, flourG: number): PrefermentParts | null {
+  const h = formula.prefermentHydrationPct ?? STARTER_HYDRATION_PCT;
+  if (formula.yeastType === "starter") {
+    const grams = (flourG * Math.max(0, formula.yeastPct || 0)) / 100;
+    return grams > 0 ? splitPreferment(grams, h) : null;
+  }
+  const pct = formula.prefermentKind === "none" ? 0 : Math.max(0, formula.prefermentFlourPct || 0);
+  return pct > 0 ? prefermentFromFlourPct(flourG, pct, h) : null;
+}
+
 /**
  * flour = dough × 100 / total %. Each flour gets its share of the flour list (the list is normalized to 100%).
- * With a starter of S% (100% hydration): starter = flour × S / 100, half of it flour and half water.
- * The starter flour comes out of each flour by its share, and the starter water comes out of the water,
- * so the total flour and the total hydration stay the same.
+ * A starter of S% is flour × S / 100, split into flour and water by its hydration. With commercial yeast, a
+ * poolish, biga or sponge holds P% of the flour plus water at its hydration. The preferment's flour comes out
+ * of each flour by its share and its water comes out of the water, so the total flour and hydration stay the
+ * same. With a preferment on hand, the bowl gets the total flour and water minus what that preferment holds
+ * (see `finalMix`).
  */
 export function calculateDough(input: DoughInput, names: RowNames = DEFAULT_ROW_NAMES): DoughResult {
   const { formula } = input;
@@ -293,9 +341,15 @@ export function calculateDough(input: DoughInput, names: RowNames = DEFAULT_ROW_
   const pctOf = (g: number) => (flourG > 0 ? (g * 100) / flourG : 0);
 
   const isStarter = formula.yeastType === "starter";
-  const starterG = isStarter ? grams(Math.max(0, formula.yeastPct || 0)) : 0;
-  const starterFlourG = (starterG * 100) / (100 + STARTER_HYDRATION_PCT);
-  const starterWaterG = starterG - starterFlourG;
+  const hydration = formula.prefermentHydrationPct ?? STARTER_HYDRATION_PCT;
+  const onHandG = typeof input.onHandG === "number" && Number.isFinite(input.onHandG) && input.onHandG >= 0 ? input.onHandG : null;
+  const waterNeeded = grams(Math.max(0, formula.hydrationPct || 0));
+  const mix = finalMix({
+    flourG,
+    waterG: waterNeeded,
+    target: prefermentTarget(formula, flourG),
+    onHand: onHandG === null ? null : splitPreferment(onHandG, hydration),
+  });
 
   const flourLines = formula.flours.filter(f => f.pct > 0);
   const flourShareTotal = flourLines.reduce((t, f) => t + f.pct, 0);
@@ -303,21 +357,20 @@ export function calculateDough(input: DoughInput, names: RowNames = DEFAULT_ROW_
     ? flourLines.map(f => ({ key: f.key, name: f.name, share: f.pct / flourShareTotal }))
     : [{ key: "flour", name: names.flour, share: 1 }];
 
-  const waterNeeded = grams(Math.max(0, formula.hydrationPct || 0));
-  const waterG = Math.max(0, waterNeeded - starterWaterG);
-  const mainFlourG = Math.max(0, flourG - starterFlourG);
-
   const rows: IngredientRow[] = [];
-  const push = (key: string, kind: RowKind, name: string, g: number) => {
-    rows.push({ key, kind, name, pct: pctOf(g), grams: g });
+  const push = (key: string, kind: RowKind, name: string, formulaG: number, bowlG = formulaG) => {
+    rows.push({ key, kind, name, pct: pctOf(formulaG), formulaG, grams: bowlG });
   };
 
   for (const s of shares) {
-    push(s.key, "flour", s.name, mainFlourG * s.share);
+    push(s.key, "flour", s.name, mix.formulaFlourG * s.share, mix.flourG * s.share);
   }
-  push("water", "water", names.water, waterG);
+  push("water", "water", names.water, mix.formulaWaterG, mix.waterG);
   if (isStarter) {
-    push("starter", "starter", names.yeast.starter, starterG);
+    push("starter", "starter", names.yeast.starter, mix.targetG, mix.prefermentG);
+  }
+  else if (mix.targetG > 0 || mix.prefermentG > 0) {
+    push("preferment", "preferment", names.preferment[formula.prefermentKind ?? "none"], mix.targetG, mix.prefermentG);
   }
   push("salt", "salt", names.salt, grams(Math.max(0, formula.saltPct || 0)));
   if (formula.oilPct > 0) {
@@ -342,9 +395,15 @@ export function calculateDough(input: DoughInput, names: RowNames = DEFAULT_ROW_
     flourG,
     totalPct,
     rows,
-    starterFlourG,
-    starterWaterG,
-    starterTooWet: starterWaterG > waterNeeded + 1e-9,
+    starterFlourG: mix.prefermentFlourG,
+    starterWaterG: mix.prefermentWaterG,
+    starterTooWet: mix.excessWaterG > 1e-9,
+    prefermentTargetG: mix.targetG,
+    prefermentG: mix.prefermentG,
+    onHand: onHandG !== null,
+    excessFlourG: mix.excessFlourG,
+    excessWaterG: mix.excessWaterG,
+    bowlG: rows.reduce((t, r) => t + r.grams, 0),
   };
 }
 
@@ -408,7 +467,13 @@ export function formulaFromBaking(lines: BakingLineLike[], hydrationEffective: n
   const sum = (ls: BakingLineLike[]) => ls.reduce((t, l) => t + (l.percent ?? 0), 0);
   const nameOf = (ls: BakingLineLike[]) => (ls.length === 1 ? ls[0]!.displayName : null);
 
-  const flours = byRole("flour").map((l, i) => ({ key: `flour-${i}`, name: l.displayName, pct: l.percent ?? 0 }));
+  // the same flour in the preferment and the final dough is one flour
+  const flours: FormulaLine[] = [];
+  for (const l of byRole("flour")) {
+    const same = flours.find(f => f.name.toLowerCase() === l.displayName.toLowerCase());
+    if (same) same.pct += l.percent ?? 0;
+    else flours.push({ key: `flour-${flours.length}`, name: l.displayName, pct: l.percent ?? 0 });
+  }
   const liquids = byRole("liquid");
   const fats = byRole("fat");
   const sugars = byRole("sugar");
@@ -420,10 +485,20 @@ export function formulaFromBaking(lines: BakingLineLike[], hydrationEffective: n
 
   let yeastType: YeastType = yeasts.length ? yeastTypeFromName(yeasts[0]!.displayName) : "instant";
   let yeastPct = sum(yeasts);
+  let prefermentFlourPct = 0;
+  let prefermentHydrationPct = STARTER_HYDRATION_PCT;
   if (starters.length) {
     yeasts.forEach((l, i) => extras.push({ key: `yeast-${i}`, name: l.displayName, pct: l.percent ?? 0 }));
     yeastType = "starter";
     yeastPct = sum(starters);
+  }
+  else {
+    // a poolish, biga or sponge built from the recipe's own flour and water
+    const pre = (role: string) => sum(counted.filter(l => l.stage === "preferment" && l.role === role));
+    prefermentFlourPct = pre("flour");
+    if (prefermentFlourPct > 0) {
+      prefermentHydrationPct = Math.round((pre("liquid") / prefermentFlourPct) * 100);
+    }
   }
 
   return {
@@ -437,5 +512,7 @@ export function formulaFromBaking(lines: BakingLineLike[], hydrationEffective: n
     yeastPct,
     oilName: nameOf(fats),
     sugarName: nameOf(sugars),
+    prefermentFlourPct,
+    prefermentHydrationPct,
   };
 }

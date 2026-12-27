@@ -1,6 +1,7 @@
 // Pure state for the bread workbench (PRD 3.5 and 3.6). No Vue, no requests.
 import type { BakingLineOut } from "~/lib/api/types/baking";
 import { doughTarget, flourFor, strandWeight, summarize, type FormulaSummary, type ScaleItem } from "./math";
+import { finalMix, splitPreferment, type FinalMix } from "./preferment";
 
 export const COUNTED_STAGES = ["preferment", "dough", "inclusion"] as const;
 export const FLOUR_CLASSES = ["bread", "all_purpose", "00", "whole_wheat", "rye", "spelt", "semolina", "other"] as const;
@@ -39,10 +40,24 @@ export interface WorkItem {
 
 export type ScaleMode = "items" | "dough" | "flour";
 
-export interface StarterInput {
+/** The preferment the baker has on hand, in place of the one the recipe builds. */
+export interface OnHandInput {
   grams: number;
   hydration: number;
+  /** Name for the preferment row, such as "Levain". */
+  name: string;
+  /** Name for a water row when the recipe has none to adjust. */
+  waterName?: string;
 }
+
+/** The preferment the recipe calls for at this batch size: the build plus any starter lines. */
+export interface PrefermentTarget {
+  grams: number;
+  flourG: number;
+  waterG: number;
+}
+
+export const ON_HAND_ROW_KEY = "preferment:on-hand";
 
 export interface WorkbenchInput {
   lines: WorkLine[];
@@ -53,7 +68,7 @@ export interface WorkbenchInput {
   wastePct: number;
   rowEdits: Record<string, number>;
   flourMix: Record<string, number> | null;
-  starter: StarterInput | null;
+  onHand: OnHandInput | null;
 }
 
 export interface WorkRow {
@@ -86,7 +101,9 @@ export interface WorkbenchResult {
   flourG: number;
   summary: FormulaSummary;
   hasPreferment: boolean;
-  starterApplied: boolean;
+  prefermentTarget: PrefermentTarget;
+  /** Set when a preferment on hand changes the final mix. */
+  onHand: FinalMix | null;
   pieces: Piece[];
   percentEdits: Record<string, number>;
   /** Classes and their share of the total flour, as written or as mixed. */
@@ -303,51 +320,101 @@ function mergeRows(lines: WorkLine[], flourG: number, editedKeys: Set<string>): 
   return [...rows.values()];
 }
 
-/** Use the baker's own starter in place of the preferment. Blocks when it holds more than the batch needs. */
-export function applyStarter(rows: WorkRow[], flourG: number, starter: StarterInput): WorkRow[] {
-  if (!(starter.grams > 0) || starter.hydration < 0) {
-    throw new WorkbenchError("Enter the starter weight and its hydration.");
+export function prefermentTarget(rows: WorkRow[], flourG: number): PrefermentTarget {
+  const target = { grams: 0, flourG: 0, waterG: 0 };
+  for (const line of rows.flatMap(r => r.lines)) {
+    if (line.stage !== "preferment" && line.role !== "starter") {
+      continue;
+    }
+    const grams = (flourG * line.pct) / 100;
+    target.grams += grams;
+    if (line.role === "flour") {
+      target.flourG += grams;
+    }
+    else if (line.role === "starter") {
+      target.flourG += grams * starterFlourFrac(line);
+      target.waterG += grams * line.waterFrac;
+    }
+    else {
+      target.waterG += grams * line.waterFrac;
+    }
   }
-  const starterFlour = (starter.grams * 100) / (100 + starter.hydration);
-  const starterWater = starter.grams - starterFlour;
-  const flourRows = rows.filter(r => r.role === "flour");
-  const flourRowsTotal = flourRows.reduce((s, r) => s + r.grams, 0);
-  const remainingFlour = flourG - starterFlour;
-  if (remainingFlour < 0 || flourRowsTotal <= 0) {
-    throw new WorkbenchError("Your starter holds more flour than this batch needs. Use less starter or make more dough.");
-  }
-  const starterRows = rows.filter(r => r.role === "starter");
-  const formulaStarterWater = starterRows
-    .flatMap(r => r.lines)
-    .reduce((s, l) => s + ((flourG * l.pct) / 100) * l.waterFrac, 0);
-  const water = rows
+  return target;
+}
+
+function mainWater(rows: WorkRow[]): WorkRow | undefined {
+  return rows
     .filter(r => r.role === "liquid" && r.lines.some(l => l.isListedLiquid))
     .sort((a, b) => b.grams - a.grams)[0];
-  const remainingWater = (water?.grams ?? 0) + formulaStarterWater - starterWater;
-  if (!water || remainingWater < 0) {
-    throw new WorkbenchError("Your starter holds more water than this batch needs. Use less starter or a stiffer starter.");
-  }
-  const out: WorkRow[] = [];
+}
+
+/**
+ * Use the preferment the baker has. The recipe's build and starter lines become one preferment row
+ * (formula: the target; bowl: what they have), and the final-mix flour and water make up the difference.
+ * Every other row shows its final-mix grams. Amounts stop at 0; `FinalMix` reports any excess.
+ */
+export function applyOnHand(rows: WorkRow[], flourG: number, onHand: OnHandInput): { rows: WorkRow[]; mix: FinalMix } {
+  const target = prefermentTarget(rows, flourG);
+  const flourRows = rows.filter(r => r.role === "flour");
+  const water = mainWater(rows);
+  const bowlFlour = flourRows.reduce((s, r) => s + r.finalG, 0);
+  const mix = finalMix({
+    flourG: bowlFlour + target.flourG,
+    waterG: (water?.finalG ?? 0) + target.waterG,
+    target: { flourG: target.flourG, waterG: target.waterG },
+    onHand: splitPreferment(onHand.grams, onHand.hydration),
+  });
+  const pctOf = (g: number) => (flourG > 0 ? (g * 100) / flourG : 0);
+  const share = (row: WorkRow) => {
+    if (bowlFlour > 0) return row.finalG / bowlFlour;
+    const total = flourRows.reduce((s, r) => s + r.grams, 0);
+    return total > 0 ? row.grams / total : 1 / flourRows.length;
+  };
+
+  const out: WorkRow[] = [{
+    key: ON_HAND_ROW_KEY,
+    name: onHand.name,
+    role: "preferment",
+    flourClass: null,
+    pct: pctOf(target.grams),
+    grams: target.grams,
+    buildG: 0,
+    finalG: mix.prefermentG,
+    isEstimated: false,
+    edited: false,
+    lines: [],
+  }];
   for (const row of rows) {
     if (row.role === "starter") {
       continue;
     }
-    const next = { ...row };
+    const next: WorkRow = { ...row, grams: row.finalG, pct: pctOf(row.finalG), buildG: 0 };
     if (row.role === "flour") {
-      next.finalG = (remainingFlour * row.grams) / flourRowsTotal;
-      next.buildG = row.grams - next.finalG;
+      next.finalG = mix.flourG * share(row);
     }
     else if (row === water) {
-      next.finalG = remainingWater;
-      next.buildG = row.grams + formulaStarterWater - remainingWater;
+      next.finalG = mix.waterG;
     }
-    else {
-      next.buildG = 0;
-      next.finalG = row.grams;
+    if (next.grams > 0.05 || next.finalG > 0.05) {
+      out.push(next);
     }
-    out.push(next);
   }
-  return out;
+  if (!water && mix.waterG > 0.05) {
+    out.push({
+      key: "liquid:water",
+      name: onHand.waterName ?? "Water",
+      role: "liquid",
+      flourClass: null,
+      pct: 0,
+      grams: 0,
+      buildG: 0,
+      finalG: mix.waterG,
+      isEstimated: false,
+      edited: false,
+      lines: [],
+    });
+  }
+  return { rows: out, mix };
 }
 
 export function scaleItems(items: WorkItem[]): ScaleItem[] {
@@ -364,7 +431,8 @@ export function computeWorkbench(input: WorkbenchInput): WorkbenchResult {
     flourG: 0,
     summary: summarize([]),
     hasPreferment: base.some(l => l.stage === "preferment" || l.role === "starter"),
-    starterApplied: false,
+    prefermentTarget: { grams: 0, flourG: 0, waterG: 0 },
+    onHand: null,
     pieces: [],
     percentEdits: {},
     flourMix: fallbackMix,
@@ -421,17 +489,11 @@ export function computeWorkbench(input: WorkbenchInput): WorkbenchResult {
   result.summary.wholeGrainPct = lines.filter(l => l.role === "flour" && l.isWholeGrain).reduce((s, l) => s + l.pct, 0);
   result.summary.eggPct = lines.filter(l => l.role === "egg").reduce((s, l) => s + l.pct, 0);
 
-  if (input.starter && result.flourG > 0 && !result.error) {
-    try {
-      result.rows = applyStarter(result.rows, result.flourG, input.starter);
-      result.starterApplied = true;
-    }
-    catch (e) {
-      if (!(e instanceof WorkbenchError)) {
-        throw e;
-      }
-      result.error = e.message;
-    }
+  result.prefermentTarget = prefermentTarget(result.rows, result.flourG);
+  if (input.onHand && result.flourG > 0 && !result.error) {
+    const applied = applyOnHand(result.rows, result.flourG, input.onHand);
+    result.rows = applied.rows;
+    result.onHand = applied.mix;
   }
 
   if (input.mode === "items") {

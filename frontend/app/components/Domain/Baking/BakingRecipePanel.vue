@@ -86,13 +86,16 @@
             </div>
           </InsightPanel>
 
-          <InsightPanel v-if="bench.result.value.hasPreferment" :title="$t('baking.preferment')" :icon="$globals.icons.timer">
+          <InsightPanel :title="$t('baking.preferment')" :icon="$globals.icons.timer">
             <BakingPrefermentPanel
-              v-model:starter-on="bench.starterOn.value"
-              v-model:starter-g="bench.starterG.value"
-              v-model:starter-hydration="bench.starterHydration.value"
+              v-model:on-hand-g="bench.onHandG.value"
+              v-model:hydration="bench.onHandHydration.value"
               :kind="detail.profile.prefermentKind"
               :prefermented-pct="detail.profile.prefermentedFlourPct ?? 0"
+              :target-g="bench.result.value.prefermentTarget.grams"
+              :mix="bench.result.value.onHand"
+              @use-target="bench.useTarget"
+              @clear="bench.clearOnHand"
             />
           </InsightPanel>
 
@@ -139,7 +142,8 @@
               :rows="bench.result.value.rows"
               :total-pct="bench.result.value.totalPct"
               :dough-g="bench.result.value.doughG"
-              :show-build="bench.result.value.hasPreferment"
+              :show-build="bench.result.value.hasPreferment && !bench.result.value.onHand"
+              :show-final="!!bench.result.value.onHand"
               @pct="bench.setRowPct"
               @reset="bench.resetRow"
             />
@@ -232,6 +236,11 @@ const bench = useDoughWorkbench(detail, itemTypes, {
   recipeItem: i18n.t("baking.recipe-item"),
   recipeItemPlural: i18n.t("baking.recipe-item-plural"),
   batch: i18n.t("baking.batch"),
+  preferment: () => {
+    const kind = detail.value?.profile.prefermentKind;
+    return kind ? i18n.t(`baking.preferment-${kind}`) : i18n.t("baking.preferment");
+  },
+  water: i18n.t("pizza.dough-calc.water"),
 });
 
 async function load() {
@@ -276,7 +285,7 @@ watch(bench.scaleFactor, (factor) => {
 
 const canSave = computed(() => !bench.result.value.error && bench.result.value.doughG > 0);
 const formulaChanged = computed(
-  () => Object.keys(bench.rowEdits.value).length > 0 || !!bench.flourMix.value || bench.starterOn.value,
+  () => Object.keys(bench.rowEdits.value).length > 0 || !!bench.flourMix.value,
 );
 
 function pct(n: number) {

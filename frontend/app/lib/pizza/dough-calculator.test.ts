@@ -37,7 +37,7 @@ const pizzaDough: DoughFormula = {
   yeastPct: 0.6,
 };
 
-const row = (rows: { key: string; grams: number }[], key: string) => rows.find(r => r.key === key)!;
+const row = <T extends { key: string }>(rows: T[], key: string) => rows.find(r => r.key === key)!;
 
 describe("size", () => {
   test("round area is π r²", () => {
@@ -117,6 +117,32 @@ describe("dough", () => {
     const result = calculateDough({ ballCount: 1, ballG: 500, wastePct: 0, formula });
     expect(result.starterTooWet).toBe(true);
     expect(row(result.rows, "water").grams).toBe(0);
+  });
+
+  test("a poolish comes out of the flour and water, and the bowl follows the poolish on hand", () => {
+    const formula: DoughFormula = { ...pizzaDough, flours: [{ key: "f", name: "Flour", pct: 100 }], extras: [], oilPct: 0, sugarPct: 0, saltPct: 2, yeastPct: 0, prefermentKind: "poolish", prefermentFlourPct: 30, prefermentHydrationPct: 100 };
+    const input = { ballCount: 1, ballG: 1640, wastePct: 0, formula };
+    const planned = calculateDough(input);
+    expect(planned.flourG).toBeCloseTo(1000, 6);
+    expect(row(planned.rows, "preferment").grams).toBeCloseTo(600, 6);
+    expect(row(planned.rows, "f").grams).toBeCloseTo(700, 6);
+    expect(row(planned.rows, "water").grams).toBeCloseTo(320, 6);
+
+    const onHand = calculateDough({ ...input, onHandG: 500 });
+    expect(onHand.onHand).toBe(true);
+    expect(row(onHand.rows, "preferment")).toMatchObject({ formulaG: 600, grams: 500 });
+    expect(row(onHand.rows, "f").formulaG).toBeCloseTo(700, 6);
+    expect(row(onHand.rows, "f").grams).toBeCloseTo(750, 6);
+    expect(row(onHand.rows, "water").grams).toBeCloseTo(370, 6);
+    expect(onHand.bowlG).toBeCloseTo(1640, 6);
+  });
+
+  test("a starter on hand with too much water clamps the water and grows the bowl", () => {
+    const formula: DoughFormula = { ...pizzaDough, yeastType: "starter", yeastPct: 20 };
+    const result = calculateDough({ ballCount: 1, ballG: 500, wastePct: 0, formula, onHandG: 700 });
+    expect(row(result.rows, "water").grams).toBe(0);
+    expect(result.starterTooWet).toBe(true);
+    expect(result.bowlG).toBeCloseTo(500 + result.excessWaterG + result.excessFlourG, 6);
   });
 
   test("applies the waste allowance to every row", () => {
@@ -242,6 +268,21 @@ describe("formulas", () => {
     expect(formula.extras.map(e => [e.name, e.pct])).toEqual([["Diastatic malt powder", 1]]);
     expect(formula.yeastType).toBe("instant");
     expect(formula.yeastPct).toBe(0.6);
+  });
+
+  test("a recipe with a poolish keeps its prefermented flour and hydration", () => {
+    const formula = formulaFromBaking(
+      [
+        { displayName: "Bread flour", role: "flour", stage: "preferment", percent: 30 },
+        { displayName: "Water", role: "liquid", stage: "preferment", percent: 30 },
+        { displayName: "Bread flour", role: "flour", stage: "dough", percent: 70 },
+        { displayName: "Water", role: "liquid", stage: "dough", percent: 35 },
+      ],
+      65,
+    );
+    expect(formula.flours.map(f => [f.name, f.pct])).toEqual([["Bread flour", 100]]);
+    expect(formula.prefermentFlourPct).toBe(30);
+    expect(formula.prefermentHydrationPct).toBe(100);
   });
 
   test("a recipe with a starter uses the starter and keeps its yeast as an extra", () => {

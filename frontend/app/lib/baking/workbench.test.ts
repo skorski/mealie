@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest";
 import { displayGrams } from "./math";
 import {
   computeWorkbench,
+  ON_HAND_ROW_KEY,
   rebalanceMix,
   rowKey,
   scheduleSteps,
@@ -66,7 +67,7 @@ function input(lines: WorkLine[], extra: Partial<WorkbenchInput> = {}): Workbenc
     wastePct: 0,
     rowEdits: {},
     flourMix: null,
-    starter: null,
+    onHand: null,
     ...extra,
   };
 }
@@ -122,21 +123,35 @@ describe("bread workbench", () => {
     expect(result.rows.find(r => r.name === "Water")!.pct).toBeCloseTo(71.43, 6);
   });
 
-  test("your own starter adjusts the final flour and water", () => {
-    const result = computeWorkbench(input(sourdough, { items: [item("boule", 2, 900)], starter: { grams: 200, hydration: 100 } }));
+  test("a preferment on hand replaces the build and the bowl makes up the difference", () => {
+    const base = computeWorkbench(input(sourdough, { items: [item("boule", 2, 900)] }));
+    expect(base.prefermentTarget.grams).toBeCloseTo(346.4, 1);
+    const result = computeWorkbench(input(sourdough, { items: [item("boule", 2, 900)], onHand: { grams: 200, hydration: 100, name: "Levain" } }));
     expect(result.error).toBeNull();
-    expect(result.starterApplied).toBe(true);
-    const flour = result.rows.find(r => r.name === "Bread flour")!;
-    const water = result.rows.find(r => r.name === "Water")!;
+    const [pre, ...rest] = result.rows;
+    expect(pre).toMatchObject({ key: ON_HAND_ROW_KEY, name: "Levain", finalG: 200 });
+    expect(pre!.grams).toBeCloseTo(base.prefermentTarget.grams, 6);
+    const flour = rest.find(r => r.name === "Bread flour")!;
+    const water = rest.find(r => r.name === "Water")!;
     expect(flour.finalG).toBeCloseTo(result.flourG - 100, 6);
-    expect(water.finalG).toBeCloseTo(water.grams - 100, 6);
+    expect(water.finalG - water.grams).toBeCloseTo(base.prefermentTarget.waterG - 100, 6);
+    expect(result.rows.reduce((s, r) => s + r.grams, 0)).toBeCloseTo(result.doughG, 6);
+    expect(result.rows.reduce((s, r) => s + r.finalG, 0)).toBeCloseTo(result.doughG, 6);
   });
 
-  test("a starter too large for the batch shows an error and no zeroed lines", () => {
-    const result = computeWorkbench(input(sourdough, { items: [item("roll", 1, 100)], starter: { grams: 500, hydration: 100 } }));
-    expect(result.error).toMatch(/more flour than this batch needs/);
-    expect(result.starterApplied).toBe(false);
-    expect(result.rows.every(r => r.finalG > 0 || r.buildG > 0)).toBe(true);
+  test("a preferment on hand larger than the batch stops at 0 and reports the excess", () => {
+    const result = computeWorkbench(input(sourdough, { items: [item("roll", 1, 100)], onHand: { grams: 500, hydration: 100, name: "Levain" } }));
+    expect(result.error).toBeNull();
+    expect(result.onHand!.excessFlourG).toBeGreaterThan(0);
+    expect(result.rows.every(r => r.finalG >= 0)).toBe(true);
+    expect(result.rows.find(r => r.name === "Bread flour")!.finalG).toBe(0);
+  });
+
+  test("a recipe without a preferment takes the preferment's flour and water out of the bowl", () => {
+    const result = computeWorkbench(input(challah, { onHand: { grams: 200, hydration: 100, name: "Poolish" } }));
+    const flour = result.rows.find(r => r.name === "Bread flour")!;
+    expect(result.rows[0]!.grams).toBe(0);
+    expect(flour.grams - flour.finalG).toBeCloseTo(100, 6);
   });
 
   test("a flour mix replaces the final dough flour", () => {
