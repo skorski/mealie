@@ -55,7 +55,7 @@ eggs, butter and honey too, so an enriched dough and a lean dough compare
 fairly.
 
 - **Filters** narrow the list by enrichment, flour, leavening, preferment,
-  shape, total time and source. On a phone, tap **Filters**.
+  shape, total time, source and status. On a phone, tap **Filters**.
 - **Like This, But…** on a card lists the nearest bread that is wetter,
   stiffer, richer or leaner.
 - Tick up to three cards and tap **Compare** to see their formulas side by
@@ -63,36 +63,93 @@ fairly.
 - **Map** plots every bread on two traits that you choose. Tap a dot to see the
   breads at that spot.
 
-### Workbench
+### Baker panel
 
-Open a bread to scale it.
+A bread or pizza dough opens on the normal recipe page, the same as all other
+recipes. The **Classic** and **Modernist** layouts, favorites, ratings, edit,
+cook mode and the timeline work the same. Old links to `/bread/{recipe}` go to
+the recipe page and keep the scale.
+
+When Mealie finds a dough in the recipe, the page also shows a **Baker** panel
+above the ingredients. Tap the title to open or close it. The panel contains
+the parts that are different for dough:
 
 - **What Are You Making?** Set how many of each item you want, for example
   2 challah loaves and 12 rolls. Each item has a weight that you can change.
   You can also scale by total dough, by the flour you have, or add extra for
   waste.
+- The panel and the page use one scale. When you change the pieces or the dough
+  weight, the ingredient amounts on the page change in both layouts. When you
+  change the page scale, the panel changes to match.
 - **Divide and Shape** gives the weight of each piece. A braid also gives the
   weight of each strand.
-- **Formula** shows bakers' percentages and grams. Change a percentage and the
-  grams rebalance; the number and weight of the pieces stay the same. Flour is
-  always 100%.
+- **Formula** shows bakers' percentages and grams, and the hydration, fat,
+  sugar and whole-grain values. Change a percentage and the grams rebalance;
+  the number and weight of the pieces stay the same. Flour is always 100%.
 - When the dough has a preferment, the formula has **Build** and **Final Mix**
   columns. Turn on **I Have This Much Starter** to build the formula around the
   starter you have.
 - **Flour Mix** changes the flours. The sliders always add up to 100%.
-- **Steps** come from the recipe. When the steps have times, set **Ready By**
-  and Bread plans backward to when each step starts.
-- **Save Changes** updates the recipe at this scale. **Save as New Recipe**
-  keeps the original. You can also add the scaled recipe to a meal plan or a
-  shopping list.
+- **Extras** lists the lines that are not part of the dough, by type: topping,
+  filling, glaze or icing, wash, boil, for the pan, for frying, sauce and for
+  serving.
+- **Ready By** shows when each step starts. It shows only when the recipe steps
+  have times. Bread plans backward from the time that you set. The steps stay
+  in the recipe.
+- Changes to the percentages, the flour mix or the starter apply only to the
+  panel. **Save Changes** writes them into the recipe at this scale. **Save as
+  New Recipe** keeps the original.
+
+### Extras
+
+Many bread recipes list more than the dough: a topping, a filling, an icing,
+an egg wash, a boil bath for bagels or oil for the pan. Mealie finds these lines
+and keeps them out of the dough. They do not count in the flour, the dough
+weight or the bakers' percentages. A missing amount on an extra does not send
+the recipe to review.
+
+Mealie finds extras from these signs, in this order:
+
+1. The ingredient section title, for example *Topping*, *Filling*, *Glaze*,
+   *Egg Wash* or *For Serving*.
+2. Words in the line, for example "for brushing", "for dusting", "for the
+   pan", "to sprinkle", "egg wash", "everything bagel seasoning", "flaky salt"
+   or "for frying".
+3. The position of the line. In a recipe with no sections, the extras usually
+   come after the dough. When a second sugar, liquid, fat or egg starts after
+   the dough, Mealie marks it and the lines after it as extras. It does not do
+   this when the later lines contain yeast, starter, much flour or much liquid
+   with no sign of an extra.
+4. The weights. Fat that weighs more than the flour is for frying. When there
+   is more than one water line, water that weighs more than the flour is a boil
+   bath.
+
+Lines with no amount, such as zest or "salt to taste", are **as needed**. They
+do not count in the dough.
+
+### Check
+
+A bread gets a **Check** badge when Mealie cannot be sure of the numbers:
+
+- A dough line has no weight and Mealie cannot estimate it.
+- The recipe has no flour weight.
+- The totals are too high to be correct: effective hydration more than 200%,
+  or a total of more than 450%.
+
+Breads with a **Check** badge stay on the Bread page with estimated numbers.
+Use the **Status** filter to show only the breads that are ready or only the
+breads to check. The Baker panel of such a bread shows a warning and a link to
+**Review**.
+
+When the rules change, Mealie reads all the recipes again after the update.
+You do not have to do anything.
 
 ### Review
 
-Some lines cannot be read without help, for example "Water" with no amount, or
-a filling in a recipe that has no ingredient sections. **Review** lists these
-recipes. For each line, type the grams, or mark it **Dough**, **Finish** or
-**Not Dough**. Your answer stays when the recipe is edited later. Tap
-**Not a Dough** to take a whole recipe out of Bread.
+Some lines cannot be read without help, for example "Water" with no amount.
+**Review** lists these recipes. For each line, type the grams, or mark it
+**Dough**, **Finish** or **Not Dough**. Your answer stays when the recipe is
+edited later. Tap **Not a Dough** to take a whole recipe out of Bread.
 
 ## Find Breads: the two sources
 
