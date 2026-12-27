@@ -6,6 +6,7 @@
 */
 
 export type DiscoverChoice = "like" | "dislike" | "skip";
+export type FindSort = "best" | "newest" | "quick" | "name" | "random";
 
 export interface BlendAmountOut {
   recipeId: string;
@@ -262,6 +263,7 @@ export interface DiscoverRecommendationOut {
   cuisine: string;
   predictedLike: number;
   craved: boolean;
+  favorite: boolean;
 }
 export interface DiscoverStateOut {
   sessionStarted: string | null;
@@ -321,6 +323,68 @@ export interface ElevateSuggestionOut {
   amount: string;
   category: string;
   inSeason: boolean;
+}
+export interface FindFacetOut {
+  name: string;
+  values: FindFacetValueOut[];
+}
+export interface FindFacetValueOut {
+  value: string;
+  label: string;
+  count: number;
+  selected: boolean;
+}
+export interface FindFlagsOut {
+  liked: number;
+  untried: number;
+  quick: number;
+  vegetarian: number;
+  passed: number;
+}
+export interface FindOut {
+  total: number;
+  page: number;
+  perPage: number;
+  totalPages: number;
+  seed: number;
+  items: FindRecipeOut[];
+  facets: FindFacetOut[];
+  flags: FindFlagsOut;
+}
+export interface FindRecipeOut {
+  recipeId: string;
+  slug: string;
+  name: string;
+  image: string | null;
+  favorite: boolean;
+  passed: boolean;
+  rating: number | null;
+  totalMinutes: number | null;
+  lastMade: string | null;
+  source: string;
+  sourceName: string;
+  family: string;
+  kind: string;
+  cuisine: string;
+  mainIngredient: string;
+  vegetarian: boolean;
+}
+export interface FindQuery {
+  cuisine?: string[];
+  family?: string[];
+  kind?: string[];
+  mainIngredient?: string[];
+  source?: string[];
+  liked?: boolean;
+  untried?: boolean;
+  quick?: boolean;
+  vegetarian?: boolean;
+  includePassed?: boolean;
+  q?: string;
+  sort?: FindSort;
+  seed?: number;
+  page?: number;
+  perPage?: number;
 }
 export interface IngredientGroupOut {
   name: string;

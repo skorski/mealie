@@ -19,6 +19,9 @@ from mealie.schema.insights.insights import (
     DiscoverStateOut,
     DiscoverSwipeCreate,
     ElevateOut,
+    FindOut,
+    FindQuery,
+    FindSort,
     InsightLabelsResultOut,
     InsightLabelsUpdate,
     InsightStatusOut,
@@ -119,6 +122,44 @@ class InsightsController(BaseUserController):
     @router.post("/plan", response_model=PlanOut)
     def create_plan(self, data: PlanRequest):
         return self.service.plan(self.user.id, data)
+
+    @router.get("/find", response_model=FindOut)
+    def get_find(
+        self,
+        cuisine: list[str] | None = Query(None),
+        family: list[str] | None = Query(None),
+        kind: list[str] | None = Query(None),
+        main_ingredient: list[str] | None = Query(None, alias="mainIngredient"),
+        source: list[str] | None = Query(None),
+        liked: bool = False,
+        untried: bool = False,
+        quick: bool = False,
+        vegetarian: bool = False,
+        include_passed: bool = Query(False, alias="includePassed"),
+        q: str = Query("", max_length=200),
+        sort: FindSort = FindSort.best,
+        seed: int = Query(0, ge=0, le=2**31),
+        page: int = Query(1, ge=1),
+        per_page: int = Query(48, ge=1, le=200, alias="perPage"),
+    ):
+        query = FindQuery(
+            cuisine=cuisine or [],
+            family=family or [],
+            kind=kind or [],
+            main_ingredient=main_ingredient or [],
+            source=source or [],
+            liked=liked,
+            untried=untried,
+            quick=quick,
+            vegetarian=vegetarian,
+            include_passed=include_passed,
+            q=q.strip(),
+            sort=sort,
+            seed=seed,
+            page=page,
+            per_page=per_page,
+        )
+        return self.service.find(self.user.id, self.household_id, query)
 
     @router.get("/discover", response_model=DiscoverStateOut)
     def get_discover(self):

@@ -258,6 +258,7 @@ class DiscoverRecommendationOut(MealieOutModel):
     cuisine: str
     predicted_like: float
     craved: bool = False
+    favorite: bool = False
 
 
 class DiscoverStateOut(MealieOutModel):
@@ -276,6 +277,87 @@ class DiscoverStateOut(MealieOutModel):
     ask_options: list[DiscoverAskOptionOut] = []
     rateable: list[DiscoverRateableOut] = []
     excluded_recipes: int = 0
+
+
+# ------------------------------------------------------------------ find ---
+
+
+class FindSort(StrEnum):
+    best = "best"
+    newest = "newest"
+    quick = "quick"
+    name = "name"
+    random = "random"
+
+
+class FindQuery(MealieModel):
+    cuisine: list[str] = []
+    family: list[str] = []
+    kind: list[str] = Field(default=[], description="Dish types as family/kind, e.g. dessert/cookie")
+    main_ingredient: list[str] = []
+    source: list[str] = Field(default=[], description="Source keys: a host name such as seriouseats.com, or none")
+    liked: bool = False
+    untried: bool = False
+    quick: bool = False
+    vegetarian: bool = False
+    include_passed: bool = False
+    q: str = ""
+    sort: FindSort = FindSort.best
+    seed: int = 0
+    page: int = Field(default=1, ge=1)
+    per_page: int = Field(default=48, ge=1, le=200)
+
+
+class FindRecipeOut(MealieOutModel):
+    recipe_id: UUID4
+    slug: str
+    name: str
+    image: str | None = None
+    favorite: bool = False
+    passed: bool = False
+    rating: float | None = None
+    total_minutes: int | None = None
+    last_made: datetime | None = None
+    source: str
+    source_name: str
+    family: str
+    kind: str
+    cuisine: str
+    main_ingredient: str
+    vegetarian: bool = False
+
+
+class FindFacetValueOut(MealieOutModel):
+    value: str
+    label: str
+    count: int
+    selected: bool = False
+
+
+class FindFacetOut(MealieOutModel):
+    name: str
+    values: list[FindFacetValueOut] = []
+
+
+class FindFlagsOut(MealieOutModel):
+    """How many recipes each toggle gives, with the other filters applied. `passed` counts the hidden passes."""
+
+    liked: int = 0
+    untried: int = 0
+    quick: int = 0
+    vegetarian: int = 0
+    passed: int = 0
+
+
+class FindOut(MealieOutModel):
+    total: int = 0
+    page: int = 1
+    per_page: int = 48
+    total_pages: int = 0
+    seed: int = 0
+    items: list[FindRecipeOut] = []
+    facets: list[FindFacetOut] = []
+    flags: FindFlagsOut = FindFlagsOut()
 
 
 # ---------------------------------------------------------------- elevate ---

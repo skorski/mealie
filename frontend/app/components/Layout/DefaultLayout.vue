@@ -227,6 +227,12 @@ const topLinks = computed<SideBarLink[]>(() => [
     restricted: false,
   },
   {
+    icon: $globals.icons.imageSearch,
+    to: `/g/${groupSlug.value}/recipes/find`,
+    title: i18n.t("recipe-insights.find-title"),
+    restricted: true,
+  },
+  {
     icon: $globals.icons.search,
     to: `/g/${groupSlug.value}/recipes/finder`,
     title: i18n.t("recipe-finder.recipe-finder"),

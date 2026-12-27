@@ -9,6 +9,7 @@ import json
 import threading
 import time
 from dataclasses import dataclass
+from datetime import datetime
 from functools import cache
 from pathlib import Path
 from uuid import UUID, uuid4
@@ -18,7 +19,10 @@ from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session
 
 from mealie.core.config import get_app_dirs
+from mealie.db.models.household.household_to_recipe import HouseholdToRecipe
 from mealie.db.models.recipe.recipe import RecipeModel
+from mealie.db.models.users.user_to_recipe import UserToRecipe
+from mealie.db.models.users.users import User
 from mealie.services.insights.features import IngredientFeature, RecipeFeatures
 
 INSIGHTS_DB = "insights.db"
@@ -98,6 +102,14 @@ asks_table = sa.Table(
     sa.Column("cravings", sa.Text, nullable=False),
     sa.Column("avoid", sa.Text, nullable=False),
     sa.Column("updated_at", sa.Float, nullable=False),
+)
+
+# A like swipe that made the recipe a favorite. Undo of that swipe removes the favorite again.
+swipe_favorites_table = sa.Table(
+    "discover_swipe_favorites",
+    metadata,
+    sa.Column("session_id", sa.String, primary_key=True),
+    sa.Column("position", sa.Integer, primary_key=True),
 )
 
 ratings_table = sa.Table(
@@ -182,6 +194,37 @@ class Swipe:
     choice: str
 
 
+@dataclass
+class FindRecipeRow:
+    """What Find needs about one recipe from the Mealie database, for one user and household."""
+
+    recipe_id: str
+    slug: str
+    name: str
+    image: str | None
+    org_url: str | None
+    total_time: str | None
+    total_time_seconds: int | None
+    prep_time_seconds: int | None
+    perform_time_seconds: int | None
+    rating: float | None
+    user_rating: float | None
+    favorite: bool
+    last_made: datetime | None
+    created_at: datetime | None
+
+
+@dataclass
+class FindFeatureRow:
+    recipe_id: str
+    dish: str
+    family: str
+    kind: str
+    cuisine: str
+    main_ingredient: str
+    vegetarian: bool
+
+
 class RepositoryInsights:
     """Insights data for one group. Reads recipe markers from the Mealie session."""
 
@@ -202,6 +245,69 @@ class RepositoryInsights:
             RecipeMarker(str(r.id), r.slug, r.name, r.image, r.updated_at.isoformat() if r.updated_at else "")
             for r in rows
         ]
+
+    def find_rows(self, user_id: UUID, household_id: UUID | None) -> list[FindRecipeRow]:
+        """Every recipe in the group with the user's favorite and rating and the household's last made date."""
+        user_link = sa.and_(UserToRecipe.recipe_id == RecipeModel.id, UserToRecipe.user_id == user_id)
+        household_link = sa.and_(
+            HouseholdToRecipe.recipe_id == RecipeModel.id, HouseholdToRecipe.household_id == household_id
+        )
+        rows = self.session.execute(
+            sa.select(
+                RecipeModel.id,
+                RecipeModel.slug,
+                RecipeModel.name,
+                RecipeModel.image,
+                RecipeModel.org_url,
+                RecipeModel.total_time,
+                RecipeModel.total_time_seconds,
+                RecipeModel.prep_time_seconds,
+                RecipeModel.perform_time_seconds,
+                RecipeModel.rating,
+                RecipeModel.last_made,
+                RecipeModel.created_at,
+                UserToRecipe.rating.label("user_rating"),
+                UserToRecipe.is_favorite,
+                HouseholdToRecipe.last_made.label("household_last_made"),
+            )
+            .outerjoin(UserToRecipe, user_link)
+            .outerjoin(HouseholdToRecipe, household_link)
+            .where(RecipeModel.group_id == UUID(self.group_id))
+            .where(RecipeModel.slug.is_not(None))
+        ).all()
+        return [
+            FindRecipeRow(
+                recipe_id=str(r.id),
+                slug=r.slug,
+                name=r.name or "",
+                image=r.image,
+                org_url=r.org_url,
+                total_time=r.total_time,
+                total_time_seconds=r.total_time_seconds,
+                prep_time_seconds=r.prep_time_seconds,
+                perform_time_seconds=r.perform_time_seconds,
+                rating=r.rating if r.rating and r.rating > 0 else None,
+                user_rating=r.user_rating if r.user_rating and r.user_rating > 0 else None,
+                favorite=bool(r.is_favorite),
+                last_made=r.household_last_made or r.last_made,
+                created_at=r.created_at,
+            )
+            for r in rows
+        ]
+
+    def favorite_ids(self, user_id: UUID) -> set[str]:
+        rows = self.session.execute(
+            sa.select(UserToRecipe.recipe_id)
+            .join(RecipeModel, RecipeModel.id == UserToRecipe.recipe_id)
+            .where(UserToRecipe.user_id == user_id)
+            .where(UserToRecipe.is_favorite.is_(True))
+            .where(RecipeModel.group_id == UUID(self.group_id))
+        ).scalars()
+        return {str(r) for r in rows}
+
+    def group_user_ids(self) -> set[str]:
+        rows = self.session.execute(sa.select(User.id).where(User.group_id == UUID(self.group_id))).scalars()
+        return {str(r) for r in rows}
 
     # ------------------------------------------------------------ labels ---
 
@@ -329,6 +435,22 @@ class RepositoryInsights:
             rows = conn.execute(query).all()
         return [self._to_features(r) for r in rows]
 
+    def find_features(self) -> dict[str, FindFeatureRow]:
+        """The facets of every recipe, without ingredients."""
+        c = features_table.c
+        with self.engine.connect() as conn:
+            rows = conn.execute(
+                sa.select(c.recipe_id, c.dish, c.family, c.kind, c.cuisine, c.main_ingredient, c.vegetarian).where(
+                    c.group_id == self.group_id
+                )
+            ).all()
+        return {
+            r.recipe_id: FindFeatureRow(
+                r.recipe_id, r.dish, r.family, r.kind, r.cuisine, r.main_ingredient, bool(r.vegetarian)
+            )
+            for r in rows
+        }
+
     def features_revision(self) -> tuple[int, float]:
         """Changes whenever stored features change: their number and the time of the last rebuild."""
         with self.engine.connect() as conn:
@@ -427,7 +549,7 @@ class RepositoryInsights:
             ).all()
         return [Swipe(r.position, r.recipe_id, r.choice) for r in rows]
 
-    def add_swipe(self, session_id: str, recipe_id: str, choice: str) -> None:
+    def add_swipe(self, session_id: str, recipe_id: str, choice: str, created_favorite: bool = False) -> int:
         now = time.time()
         with self.engine.begin() as conn:
             position = conn.execute(
@@ -440,21 +562,88 @@ class RepositoryInsights:
                     session_id=session_id, position=position + 1, recipe_id=recipe_id, choice=choice, created_at=now
                 )
             )
+            if created_favorite:
+                conn.execute(sa.insert(swipe_favorites_table).values(session_id=session_id, position=position + 1))
             conn.execute(sa.update(sessions_table).where(sessions_table.c.id == session_id).values(updated_at=now))
+        return position + 1
 
-    def remove_last_swipe(self, session_id: str) -> bool:
+    def mark_created_favorite(self, session_id: str, position: int) -> None:
         with self.engine.begin() as conn:
-            position = conn.execute(
-                sa.select(sa.func.max(swipes_table.c.position)).where(swipes_table.c.session_id == session_id)
-            ).scalar()
-            if position is None:
-                return False
+            conn.execute(
+                sa.insert(swipe_favorites_table)
+                .prefix_with("OR IGNORE")
+                .values(session_id=session_id, position=position)
+            )
+
+    def remove_last_swipe(self, session_id: str) -> tuple[Swipe, bool] | None:
+        """Remove the newest swipe. Return it and whether that swipe made the recipe a favorite."""
+        with self.engine.begin() as conn:
+            row = conn.execute(
+                sa.select(swipes_table)
+                .where(swipes_table.c.session_id == session_id)
+                .order_by(swipes_table.c.position.desc())
+                .limit(1)
+            ).first()
+            if row is None:
+                return None
+            favorite_link = sa.and_(
+                swipe_favorites_table.c.session_id == session_id, swipe_favorites_table.c.position == row.position
+            )
+            created_favorite = conn.execute(sa.delete(swipe_favorites_table).where(favorite_link)).rowcount > 0
             conn.execute(
                 sa.delete(swipes_table)
                 .where(swipes_table.c.session_id == session_id)
-                .where(swipes_table.c.position == position)
+                .where(swipes_table.c.position == row.position)
             )
-        return True
+        return Swipe(row.position, row.recipe_id, row.choice), created_favorite
+
+    def latest_choices(self, user_id: UUID) -> dict[str, str]:
+        """The newest swipe choice for each recipe, over all Discover sessions of the user in this group."""
+        latest = (
+            sa.select(
+                swipes_table.c.recipe_id,
+                swipes_table.c.choice,
+                sa.func.row_number()
+                .over(
+                    partition_by=swipes_table.c.recipe_id,
+                    order_by=(swipes_table.c.created_at.desc(), swipes_table.c.position.desc()),
+                )
+                .label("n"),
+            )
+            .join(sessions_table, sessions_table.c.id == swipes_table.c.session_id)
+            .where(sessions_table.c.user_id == str(user_id))
+            .where(sessions_table.c.group_id == self.group_id)
+            .subquery()
+        )
+        with self.engine.connect() as conn:
+            rows = conn.execute(sa.select(latest.c.recipe_id, latest.c.choice).where(latest.c.n == 1)).all()
+        return {r.recipe_id: r.choice for r in rows}
+
+    def session_like_positions(self, session_id: str) -> dict[str, int]:
+        """recipe_id -> position of its like swipe in the session."""
+        with self.engine.connect() as conn:
+            rows = conn.execute(
+                sa.select(swipes_table.c.recipe_id, swipes_table.c.position)
+                .where(swipes_table.c.session_id == session_id)
+                .where(swipes_table.c.choice == "like")
+            ).all()
+        return {r.recipe_id: r.position for r in rows}
+
+    def discover_user_ids(self) -> set[str]:
+        with self.engine.connect() as conn:
+            rows = conn.execute(
+                sa.select(sessions_table.c.user_id).where(sessions_table.c.group_id == self.group_id).distinct()
+            ).scalars()
+            return set(rows)
+
+    def predictions(self, session_id: str) -> dict[str, float]:
+        with self.engine.connect() as conn:
+            rows = conn.execute(
+                sa.select(predictions_table.c.recipe_id, predictions_table.c.predicted_like).where(
+                    predictions_table.c.session_id == session_id
+                )
+            ).all()
+        return {r.recipe_id: r.predicted_like for r in rows}
 
     def asks(self, session_id: str) -> tuple[list[dict], list[dict]]:
         """What the cook said they crave and want to leave out this week: [{facet, value}] each."""
