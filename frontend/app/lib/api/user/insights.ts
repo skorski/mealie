@@ -12,6 +12,8 @@ import type {
   DiscoverRatingUpdate,
   DiscoverStateOut,
   ElevateOut,
+  FindOut,
+  FindQuery,
   InsightStatusOut,
   NetworkOut,
   PlanOut,
@@ -34,6 +36,7 @@ const routes = {
   recipeChefNotes: (slug: string) => `${prefix}/recipes/${encodeURIComponent(slug)}/chef-notes`,
   chefNotes: `${prefix}/chef-notes`,
   plan: `${prefix}/plan`,
+  find: `${prefix}/find`,
   discover: `${prefix}/discover`,
   swipes: `${prefix}/discover/swipes`,
   undo: `${prefix}/discover/undo`,
@@ -57,6 +60,16 @@ function blendParams(query: BlendQuery): Record<string, QueryValue> {
   for (const key of ["exclude", "require", "avoid"] as const) {
     if (query[key]?.length) {
       params[key] = query[key];
+    }
+  }
+  return params;
+}
+
+function findParams(query: FindQuery): Record<string, QueryValue> {
+  const params: Record<string, QueryValue> = {};
+  for (const [key, value] of Object.entries(query)) {
+    if (Array.isArray(value) ? value.length : value !== undefined && value !== null && value !== "" && value !== false) {
+      params[key] = value;
     }
   }
   return params;
@@ -110,6 +123,10 @@ export class InsightsAPI extends BaseAPI {
 
   async plan(request: PlanRequest) {
     return await this.requests.post<PlanOut>(route(routes.plan), request);
+  }
+
+  async find(query: FindQuery = {}) {
+    return await this.requests.get<FindOut>(route(routes.find, findParams(query)));
   }
 
   async getDiscover() {
