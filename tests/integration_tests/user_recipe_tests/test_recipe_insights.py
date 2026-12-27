@@ -557,3 +557,150 @@ def test_chef_notes_map_steps_to_ingredients_and_go_stale(api_client: TestClient
     assert changed["available"] and changed["stale"]
     assert changed["steps"] == []
     assert [e["stepIndex"] for e in changed["elevations"]] == [None, None, None]
+
+
+def find_recipe(user: TestUser, name: str, lines: list[str], **fields) -> RecipeOut:
+    return user.repos.recipes.create(
+        RecipeDraft(
+            user_id=user.user_id,
+            group_id=user.group_id,
+            name=name,
+            recipe_ingredient=[RecipeIngredient(note=line) for line in lines],
+            **fields,
+        )
+    )
+
+
+def favorite_ids(api_client: TestClient, user: TestUser) -> set[str]:
+    response = api_client.get(api_routes.users_self_favorites, headers=user.token)
+    return {r["recipeId"] for r in response.json()["ratings"]}
+
+
+def facet(result: dict, name: str) -> dict[str, int]:
+    return {v["value"]: v["count"] for f in result["facets"] if f["name"] == name for v in f["values"]}
+
+
+def test_find_filters_counts_and_passes(api_client: TestClient, unique_user_fn_scoped: TestUser):
+    user = unique_user_fn_scoped
+    tag = random_string(6)
+    pasta = find_recipe(
+        user, f"Pasta {tag}", PIZZELLE[0], org_url="https://www.seriouseats.com/pasta", total_time_seconds=1200
+    )
+    tacos = find_recipe(user, f"Tacos {tag}", PIZZELLE[1], org_url="https://seriouseats.com/tacos", total_time="1 hour")
+    lasagna = find_recipe(user, f"Lasagna {tag}", PIZZELLE[2], org_url="https://www.budgetbytes.com/lasagna")
+    mine = find_recipe(user, f"Nonna Cookies {tag}", ["1 cup flour"])
+    labels = [
+        label_for(api_client, user, pasta.slug, family="main", kind="pasta", cuisine="italian"),
+        label_for(api_client, user, tacos.slug, family="main", kind="tacos-wraps", cuisine="mexican"),
+        label_for(api_client, user, lasagna.slug, family="main", kind="casserole", cuisine="italian"),
+        label_for(api_client, user, mine.slug, cuisine="italian"),
+    ]
+    response = api_client.put(api_routes.insights_labels, json={"labels": labels}, headers=user.token)
+    assert response.json()["stored"] == 4
+
+    params = {"cuisine": ["italian"], "source": ["seriouseats.com"]}
+    result = api_client.get(api_routes.insights_find, params=params, headers=user.token).json()
+    assert [r["slug"] for r in result["items"]] == [pasta.slug]
+    item = result["items"][0]
+    assert item["sourceName"] == "Serious Eats"
+    assert item["totalMinutes"] == 20
+    assert item["favorite"] is False
+    assert facet(result, "cuisine") == {"italian": 1, "mexican": 1}
+    assert facet(result, "source") == {"seriouseats.com": 1, "budgetbytes.com": 1, "none": 1}
+    assert result["flags"]["quick"] == 1
+
+    quick = api_client.get(api_routes.insights_find, params={"quick": True}, headers=user.token).json()
+    assert [r["slug"] for r in quick["items"]] == [pasta.slug]
+    mine_only = api_client.get(api_routes.insights_find, params={"source": ["none"]}, headers=user.token).json()
+    assert [r["sourceName"] for r in mine_only["items"]] == ["Your recipes"]
+    text = api_client.get(api_routes.insights_find, params={"q": f"taco {tag}"}, headers=user.token).json()
+    assert [r["slug"] for r in text["items"]] == [tacos.slug]
+
+    api_client.post(api_routes.insights_discover_reset, headers=user.token)
+    api_client.post(
+        api_routes.insights_discover_swipes,
+        json={"recipeId": str(lasagna.id), "choice": "dislike"},
+        headers=user.token,
+    )
+    # A pass stays hidden in Find after a new Discover week, until the user asks to see passes.
+    api_client.post(api_routes.insights_discover_reset, headers=user.token)
+    hidden = api_client.get(api_routes.insights_find, params={"cuisine": ["italian"]}, headers=user.token).json()
+    assert lasagna.slug not in {r["slug"] for r in hidden["items"]}
+    assert hidden["flags"]["passed"] == 1
+    shown = api_client.get(
+        api_routes.insights_find, params={"cuisine": ["italian"], "includePassed": True}, headers=user.token
+    ).json()
+    assert {r["slug"]: r["passed"] for r in shown["items"]}[lasagna.slug] is True
+
+    # Discover does not deal a recipe that was passed in an earlier week.
+    state = api_client.get(api_routes.insights_discover, headers=user.token).json()
+    assert str(lasagna.id) not in {c["recipeId"] for c in state["nextCards"]}
+
+    api_client.post(api_routes.users_id_favorites_slug(user.user_id, pasta.slug), headers=user.token)
+    liked = api_client.get(api_routes.insights_find, params={"liked": True}, headers=user.token).json()
+    assert [(r["slug"], r["favorite"]) for r in liked["items"]] == [(pasta.slug, True)]
+
+
+def test_discover_like_is_a_favorite_and_undo_keeps_older_favorites(
+    api_client: TestClient, unique_user_fn_scoped: TestUser
+):
+    user = unique_user_fn_scoped
+    tag = random_string(6)
+    recipes = [create_recipe(user, f"Fave Cookie {tag} {i}", lines) for i, lines in enumerate(PIZZELLE)]
+    old_favorite, fresh, _ = recipes
+    api_client.post(api_routes.users_id_favorites_slug(user.user_id, old_favorite.slug), headers=user.token)
+
+    state = api_client.post(api_routes.insights_discover_reset, headers=user.token).json()
+    # A favorite counts as a like and is not dealt again.
+    assert str(old_favorite.id) not in {c["recipeId"] for c in state["nextCards"]}
+
+    api_client.post(
+        api_routes.insights_discover_swipes, json={"recipeId": str(fresh.id), "choice": "like"}, headers=user.token
+    )
+    assert favorite_ids(api_client, user) == {str(old_favorite.id), str(fresh.id)}
+    api_client.post(api_routes.insights_discover_undo, headers=user.token)
+    assert favorite_ids(api_client, user) == {str(old_favorite.id)}
+
+    # Undo does not remove a favorite that existed before the like.
+    store = InsightsService(user.repos, user.repos, user._group_id).store
+    session_id = store.active_session(user.user_id)
+    assert session_id
+    store.add_swipe(session_id, str(old_favorite.id), "like")
+    api_client.post(api_routes.insights_discover_undo, headers=user.token)
+    assert favorite_ids(api_client, user) == {str(old_favorite.id)}
+
+    # A favorite removed anywhere in the app is no longer a like in Discover.
+    api_client.post(
+        api_routes.insights_discover_swipes, json={"recipeId": str(fresh.id), "choice": "like"}, headers=user.token
+    )
+    api_client.delete(api_routes.users_id_favorites_slug(user.user_id, fresh.slug), headers=user.token)
+    service = InsightsService(user.repos, user.repos, user._group_id)
+    taste, _, favorites = service._taste_swipes(user.user_id, session_id)
+    assert dict(taste) == {str(old_favorite.id): "like", str(fresh.id): "skip"}
+    assert favorites == {str(old_favorite.id)}
+
+
+def test_backfill_makes_old_likes_favorites_once(api_client: TestClient, unique_user_fn_scoped: TestUser):
+    user = unique_user_fn_scoped
+    tag = random_string(6)
+    liked, passed, reliked = (create_recipe(user, f"Old Cookie {tag} {i}", lines) for i, lines in enumerate(PIZZELLE))
+    service = InsightsService(user.repos, user.repos, user._group_id)
+    service.sync()
+    store = service.store
+    old_week = store.start_session(user.user_id)
+    store.add_swipe(old_week, str(liked.id), "like")
+    store.add_swipe(old_week, str(passed.id), "like")
+    store.add_swipe(old_week, str(reliked.id), "dislike")
+    this_week = store.start_session(user.user_id)
+    store.add_swipe(this_week, str(passed.id), "dislike")
+    store.add_swipe(this_week, str(reliked.id), "like")
+
+    assert service.backfill_favorites(user.user_id) == 2
+    assert favorite_ids(api_client, user) == {str(liked.id), str(reliked.id)}
+    api_client.delete(api_routes.users_id_favorites_slug(user.user_id, liked.slug), headers=user.token)
+    assert service.backfill_favorites(user.user_id) == 0
+    assert favorite_ids(api_client, user) == {str(reliked.id)}
+
+    # The backfill marks the like of this week, so undo of that like removes its favorite.
+    api_client.post(api_routes.insights_discover_undo, headers=user.token)
+    assert favorite_ids(api_client, user) == set()
