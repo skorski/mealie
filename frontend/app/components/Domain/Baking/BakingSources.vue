@@ -91,7 +91,7 @@
       >
         <div>{{ forms[source.key]!.done!.status === "ready" ? $t("baking.import-ready") : $t("baking.import-review") }}</div>
         <div class="source__links">
-          <NuxtLink :to="`/g/${groupSlug}/bread/${forms[source.key]!.done!.slug}`">
+          <NuxtLink :to="`/g/${groupSlug}/r/${forms[source.key]!.done!.slug}`">
             {{ $t("baking.open-workbench") }}
           </NuxtLink>
           <NuxtLink :to="`/g/${groupSlug}/r/${forms[source.key]!.done!.slug}`">

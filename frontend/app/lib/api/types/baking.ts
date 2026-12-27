@@ -75,6 +75,7 @@ export interface BakingLineOut {
   isWholeGrain: boolean;
   isDairy: boolean;
   isListedLiquid: boolean;
+  extraKind: string | null;
 }
 export interface BakingLineOverrideIn {
   referenceId: string;

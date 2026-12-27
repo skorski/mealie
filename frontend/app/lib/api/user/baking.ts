@@ -34,7 +34,7 @@ const routes = {
 };
 
 export type BakingKindQuery = "bread" | "pizza" | "dough" | "any";
-export type BakingStatusQuery = "ready" | "needs_review" | "not_dough" | "failed" | "any";
+export type BakingStatusQuery = "ready" | "needs_review" | "listed" | "not_dough" | "failed" | "any";
 
 export interface BakingListQuery {
   kind?: BakingKindQuery;

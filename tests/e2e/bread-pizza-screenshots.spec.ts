@@ -274,8 +274,9 @@ test("06 map", async ({ browser }) => {
 
 // two braided loaves and twelve rolls in place of the recipe's own loaf
 async function challahBake(page: Page) {
-  await page.goto(`/g/${groupSlug}/bread/${slugs.challah}`);
+  await page.goto(`/g/${groupSlug}/r/${slugs.challah}`);
   await settle(page);
+  await expect(page.locator("section[aria-label='Baker']")).toBeVisible();
   const setCount = async (input: ReturnType<Page["locator"]>, count: number) => {
     await input.fill(String(count));
     await input.dispatchEvent("change");
@@ -293,14 +294,17 @@ async function challahBake(page: Page) {
   await expect(page.getByText(/g per strand/).first()).toBeVisible();
 }
 
-test("07 challah workbench", async ({ browser }) => {
-  await capture(browser, "07-workbench-challah", challahBake, { fullPage: true });
-  await capture(browser, "07-workbench-challah", challahBake, { dark: true, fullPage: true });
+test("07 challah baker panel", async ({ browser }) => {
+  await capture(browser, "07-baker-challah", challahBake, { fullPage: true });
+  await capture(browser, "07-baker-challah", challahBake, { dark: true, fullPage: true });
 });
 
-test("08 sourdough workbench", async ({ browser }) => {
-  await capture(browser, "08-workbench-sourdough", async (page) => {
+test("08 sourdough baker panel", async ({ browser }) => {
+  await capture(browser, "08-baker-sourdough", async (page) => {
     await page.goto(`/g/${groupSlug}/bread/${slugs.sourdough}`);
+    // the old workbench link opens the recipe page
+    await expect(page).toHaveURL(new RegExp(`/r/${slugs.sourdough}`));
+    await expect(page.locator("section[aria-label='Baker']")).toBeVisible();
     await expect(page.getByText("Final Mix").first()).toBeVisible();
   }, { fullPage: true });
 });

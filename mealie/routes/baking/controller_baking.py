@@ -52,7 +52,9 @@ from mealie.services.scraper.scraper import finalize_scraped_recipe
 router = APIRouter(prefix="/baking", tags=["Bread and Pizza: Baking"])
 
 KIND_QUERY = Query("dough", pattern="^(bread|pizza|dough|any)$")
-STATUS_QUERY = Query("ready", pattern="^(ready|needs_review|failed|not_dough|any)$")
+STATUS_QUERY = Query("ready", pattern="^(ready|needs_review|listed|failed|not_dough|any)$")
+# "listed" is what the Bread page shows: ready profiles and profiles with estimated values that need a check
+STATUSES = {"any": (), "listed": ("ready", "needs_review")}
 
 
 def summary_for(recipe: RecipeModel) -> BakingRecipeSummary:
@@ -153,7 +155,7 @@ class BakingController(BaseUserController):
     ):
         pending = self.service.sync_small()
         kinds = {"bread": ("bread",), "pizza": ("pizza",), "dough": ("bread", "pizza"), "any": ()}[kind]
-        statuses = () if status == "any" else (status,)
+        statuses = STATUSES.get(status, (status,))
         try:
             profiles, total = self.service.list_profiles(
                 self.household_id,
