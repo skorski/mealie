@@ -64,6 +64,108 @@ export interface BlendRecipeOut {
   labeled: boolean;
   weight: number;
 }
+export interface ChefElevationCreate {
+  category: "texture" | "sauce" | "flavor";
+  title: string;
+  why: string;
+  how: string;
+  ingredients?:
+    | []
+    | [ChefIngredient]
+    | [ChefIngredient, ChefIngredient]
+    | [ChefIngredient, ChefIngredient, ChefIngredient]
+    | [ChefIngredient, ChefIngredient, ChefIngredient, ChefIngredient]
+    | [ChefIngredient, ChefIngredient, ChefIngredient, ChefIngredient, ChefIngredient]
+    | [ChefIngredient, ChefIngredient, ChefIngredient, ChefIngredient, ChefIngredient, ChefIngredient]
+    | [ChefIngredient, ChefIngredient, ChefIngredient, ChefIngredient, ChefIngredient, ChefIngredient, ChefIngredient]
+    | [
+        ChefIngredient,
+        ChefIngredient,
+        ChefIngredient,
+        ChefIngredient,
+        ChefIngredient,
+        ChefIngredient,
+        ChefIngredient,
+        ChefIngredient
+      ]
+    | [
+        ChefIngredient,
+        ChefIngredient,
+        ChefIngredient,
+        ChefIngredient,
+        ChefIngredient,
+        ChefIngredient,
+        ChefIngredient,
+        ChefIngredient,
+        ChefIngredient
+      ]
+    | [
+        ChefIngredient,
+        ChefIngredient,
+        ChefIngredient,
+        ChefIngredient,
+        ChefIngredient,
+        ChefIngredient,
+        ChefIngredient,
+        ChefIngredient,
+        ChefIngredient,
+        ChefIngredient
+      ];
+  step?: string | null;
+}
+export interface ChefIngredient {
+  name: string;
+  amount?: string;
+}
+export interface ChefElevationOut {
+  category: "texture" | "sauce" | "flavor";
+  title: string;
+  why: string;
+  how: string;
+  ingredients: ChefIngredient[];
+  stepIndex: number | null;
+}
+export interface ChefNotesCreate {
+  recipeId: string;
+  fingerprint: string;
+  model: string;
+  summary: string;
+  elevations:
+    | []
+    | [ChefElevationCreate]
+    | [ChefElevationCreate, ChefElevationCreate]
+    | [ChefElevationCreate, ChefElevationCreate, ChefElevationCreate];
+  steps: ChefStepCreate[];
+}
+export interface ChefStepCreate {
+  title: string;
+  text: string;
+  ingredients?: number[];
+}
+export interface ChefNotesListItem {
+  recipeId: string;
+  slug: string;
+  name: string;
+  image: string | null;
+  summary: string;
+  elevations: ChefElevationOut[];
+}
+export interface ChefNotesOut {
+  available: boolean;
+  stale: boolean;
+  model: string;
+  summary: string;
+  elevations: ChefElevationOut[];
+  steps: ChefStepOut[];
+}
+export interface ChefStepOut {
+  title: string;
+  text: string;
+  references: string[];
+}
+export interface ChefNotesUpdate {
+  notes: ChefNotesCreate[];
+}
 export interface CookIngredientOut {
   canonical: string;
   grams: number | null;

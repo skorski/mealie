@@ -3,6 +3,8 @@ import { type QueryValue, route } from "~/lib/api/base/route";
 import type {
   BlendDishOut,
   BlendOut,
+  ChefNotesListItem,
+  ChefNotesOut,
   CookOut,
   CookRequest,
   DiscoverAsksUpdate,
@@ -29,6 +31,8 @@ const routes = {
   recipeBlend: (slug: string) => `${prefix}/recipes/${encodeURIComponent(slug)}/blend`,
   recipeElevate: (slug: string) => `${prefix}/recipes/${encodeURIComponent(slug)}/elevate`,
   recipeWeights: (slug: string) => `${prefix}/recipes/${encodeURIComponent(slug)}/weights`,
+  recipeChefNotes: (slug: string) => `${prefix}/recipes/${encodeURIComponent(slug)}/chef-notes`,
+  chefNotes: `${prefix}/chef-notes`,
   plan: `${prefix}/plan`,
   discover: `${prefix}/discover`,
   swipes: `${prefix}/discover/swipes`,
@@ -90,6 +94,14 @@ export class InsightsAPI extends BaseAPI {
 
   async getRecipeWeights(slug: string) {
     return await this.requests.get<RecipeWeightsOut>(route(routes.recipeWeights(slug)));
+  }
+
+  async getRecipeChefNotes(slug: string) {
+    return await this.requests.get<ChefNotesOut>(route(routes.recipeChefNotes(slug)));
+  }
+
+  async getChefNotes() {
+    return await this.requests.get<ChefNotesListItem[]>(route(routes.chefNotes));
   }
 
   async cook(dish: string, request: CookRequest) {
