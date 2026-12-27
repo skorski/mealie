@@ -17,6 +17,7 @@
 import RecipeScaleEditButton from "~/components/Domain/Recipe/RecipeScaleEditButton.vue";
 import RecipeUnitSystemButton from "~/components/Domain/Recipe/RecipeUnitSystemButton.vue";
 import type { RecipeOut } from "~/lib/api/types/recipe";
+import { hasScalableAmount } from "~/lib/recipe/scale-text";
 import { usePageState } from "~/composables/recipe-page/shared-state";
 
 const props = defineProps<{ recipe: RecipeOut }>();
@@ -29,14 +30,10 @@ const recipeServings = computed<number>(() => {
   return props.recipe.recipeServings || props.recipe.recipeYieldQuantity || 1;
 });
 
-const hasFoodOrUnit = computed(() => {
-  if (props.recipe.recipeIngredient) {
-    for (const ingredient of props.recipe.recipeIngredient) {
-      if (ingredient.food || ingredient.unit) {
-        return true;
-      }
-    }
-  }
-  return false;
-});
+// Parsed lines scale by quantity; text-only lines scale the amounts in their text.
+const hasFoodOrUnit = computed(() =>
+  (props.recipe.recipeIngredient ?? []).some(
+    ingredient => ingredient.food || ingredient.unit || (ingredient.quantity && Number(ingredient.quantity) !== 0) || hasScalableAmount(ingredient.note),
+  ),
+);
 </script>
