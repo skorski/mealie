@@ -87,9 +87,14 @@
               </template>
             </div>
           </div>
-          <NuxtLink v-if="plan.doughRecipe" :to="`/g/${groupSlug}/r/${plan.doughRecipe.slug}`" class="pz-plan__link">
-            {{ $t("pizza.from-recipe", { name: plan.doughRecipe.name }) }}
-          </NuxtLink>
+          <div class="pz-plan__links">
+            <NuxtLink v-if="plan.doughRecipe" :to="`/g/${groupSlug}/r/${plan.doughRecipe.slug}`" class="pz-plan__link">
+              {{ $t("pizza.from-recipe", { name: plan.doughRecipe.name }) }}
+            </NuxtLink>
+            <NuxtLink :to="calculatorLink" class="pz-plan__link">
+              {{ $t("pizza.open-in-dough-calculator") }}
+            </NuxtLink>
+          </div>
         </div>
         <p v-if="!plan.doughRecipe" class="pz-plan__muted pz-plan__note">
           {{ $t("pizza.generic-dough") }}
@@ -169,6 +174,25 @@ defineEmits<{ (e: "resetSize"): void }>();
 
 const size = defineModel<SizeInput>("size", { required: true });
 
+const calculatorLink = computed(() => {
+  const plan = props.plan;
+  const query: Record<string, string> = {};
+  if (props.pizzaStyle) query.style = props.pizzaStyle.key;
+  if (plan) {
+    query.count = String(plan.pizzaCount);
+    query.tf = String(plan.doughGPerSqin);
+    if (plan.form === "pan" && plan.lengthIn && plan.widthIn) {
+      query.l = String(plan.lengthIn);
+      query.w = String(plan.widthIn);
+    }
+    else if (plan.diameterIn) {
+      query.d = String(plan.diameterIn);
+    }
+    if (plan.doughRecipe) query.recipe = plan.doughRecipe.slug;
+  }
+  return { path: `/g/${props.groupSlug}/pizza/dough`, query };
+});
+
 const sections = computed(() => new Set(props.plan?.dough.map(d => d.section) ?? []));
 
 function fmt(value: number) {
@@ -211,6 +235,12 @@ function fmt(value: number) {
 
 .pz-plan__note {
   margin: 4px 0 0;
+}
+
+.pz-plan__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
 }
 
 .pz-plan__link {
