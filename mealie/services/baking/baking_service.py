@@ -69,14 +69,17 @@ def _flat_list_extras(parsed: Sequence[ParsedLine], overrides: Mapping[str, Baki
 
     found: list[ParsedLine] = []
     seen_roles: set[str] = set()
+    previous_role: str | None = None
     bath = False
     for p in counted:
         after_flour = main_flour is not None and p.position > main_flour.position
+        # dough pairs such as "eggs, egg yolks" or "butter, oil" are listed together; a filling is a separate group
+        repeated = p.role in seen_roles and p.role != previous_role
         if p.stage != "preferment" and not p.is_known_food and _UNSECTIONED_EXTRA_RE.search(p.text or p.display_name):
             found.append(p)
         elif after_flour and p.composition.key in _ALWAYS_EXTRA_AFTER_FLOUR:
             found.append(p)
-        elif after_flour and p.role in _REPEATED_EXTRA_ROLES and p.role in seen_roles:
+        elif after_flour and p.role in _REPEATED_EXTRA_ROLES and repeated:
             found.append(p)
         elif flour_g and p.role == "fat" and (p.grams or 0) > flour_g:
             # frying oil
@@ -86,6 +89,7 @@ def _flat_list_extras(parsed: Sequence[ParsedLine], overrides: Mapping[str, Baki
             found.append(p)
             bath = True
         seen_roles.add(p.role)
+        previous_role = p.role
     if bath:
         found.extend(p for p in counted if p.composition.key == "baking_soda" and p not in found)
     found.sort(key=lambda p: p.position)

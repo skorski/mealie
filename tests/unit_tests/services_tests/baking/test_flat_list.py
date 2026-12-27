@@ -55,3 +55,14 @@ def test_plain_dough_and_bassinage_water_need_no_review():
 def test_a_sorted_line_needs_no_review():
     parsed = flat("1 cup milk", "1/4 cup sugar", "3 cups bread flour", "1 cup powdered sugar")
     assert _flat_list_extras(parsed, {"3": object()}) == []  # type: ignore[dict-item]
+
+
+def test_dough_pairs_listed_together_need_no_review():
+    challah = flat(
+        "500g bread flour", "162g water", "80g eggs", "29g egg yolks", "35g vegetable oil", "53g sugar", "9g salt"
+    )
+    rolls = flat(
+        "500g bread flour", "264g whole milk", "57g sugar", "44g eggs", "25g butter", "21g vegetable oil", "9g salt"
+    )
+    assert _flat_list_extras(challah, {}) == []
+    assert _flat_list_extras(rolls, {}) == []
