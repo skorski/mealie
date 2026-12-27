@@ -7,6 +7,7 @@ from fastapi.testclient import TestClient
 from mealie.db.models.baking import FoodAffinityModel
 from mealie.db.models.pizza import PizzaComponentModel, PizzaProfileModel, PizzaStyleModel
 from mealie.db.models.recipe.recipe import RecipeModel
+from mealie.services.baking.defaults import needs_defaults, seed_group_defaults
 from mealie.services.pizza.pizza_service import PizzaService
 from tests.utils import api_routes
 from tests.utils.factories import random_string
@@ -467,7 +468,7 @@ def test_backfill_derives_old_pizza_recipes(api_client: TestClient, seeded: Test
     session.commit()
     assert recipe["id"] in {str(i) for i in PizzaService(session, seeded.group_id).missing_profile_ids()}
 
-    backfill_baking_profiles()
+    backfill_baking_profiles(limit=None)
     session.expire_all()
     assert session.query(PizzaProfileModel).filter_by(recipe_id=recipe["id"]).one().status == "ready"
 
@@ -527,3 +528,26 @@ def test_plan_uses_the_linked_dough_recipe(api_client: TestClient, unique_user_f
     assert recipe["extras"]["sourceDoughRecipeId"] == style["doughRecipeId"]
     dough = [i for i in recipe["recipeIngredient"] if i["food"] and i["food"]["name"] == "whole wheat flour"]
     assert dough and dough[0]["quantity"] == pytest.approx(lines["whole wheat flour"]["grams"])
+
+
+def test_new_group_gets_all_pizza_data_one_time(api_client: TestClient, unique_user_fn_scoped: TestUser):
+    user = unique_user_fn_scoped
+    session = user.repos.session
+    assert needs_defaults(session, user.group_id)
+
+    assert seed_group_defaults(session, user.group_id)
+    all_styles = styles(api_client, user)
+    assert len(all_styles) == 10
+    assert all_styles["your_pizza_dough"]["doughRecipeName"] == "Pizza Dough"
+    assert len(components(api_client, user)) == 79
+    references = api_client.get(api_routes.pizza_recipes, headers=user.token).json()
+    # the 24 reference pizzas, plus the Baker Sfincione, which is also a pizza
+    assert len(references) == 25
+    assert "Sfincione" in {r["name"] for r in references}
+    bread = api_client.get(api_routes.baking_recipes, params={"perPage": -1}, headers=user.token).json()
+    assert bread["total"] == 9
+
+    api_client.delete(api_routes.recipes_slug(references[0]["slug"]), headers=user.token)
+    assert not needs_defaults(session, user.group_id)
+    assert not seed_group_defaults(session, user.group_id)
+    assert len(api_client.get(api_routes.pizza_recipes, headers=user.token).json()) == 24

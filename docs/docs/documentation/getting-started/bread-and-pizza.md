@@ -6,27 +6,33 @@ Pizza update in the background. Nothing in them needs AI.
 
 ## Start with data
 
-Both workspaces are empty until your library has some doughs. You can add
-optional starter data in three places:
+Mealie adds the Baker formulas and all the pizza data to each group one time:
+when the group has no pizza styles and no pizza components. This occurs when
+Mealie starts, and every 5 minutes for a new group. You do not have to do
+anything.
+
+| Data | What it adds |
+| --- | --- |
+| **Baker Formulas** | Nine bread and pizza formulas in grams, baking profiles for flours, fats and sweeteners, and the default dough items (loaves, rolls, buns, bagels, challah). |
+| **Pizza Data** | Ten pizza styles, 79 components with tastes, curated pairings and clashes, and 24 reference pizzas. Two styles, Your Pizza Dough and Sfincione, use the Baker formulas. |
+
+The formulas and reference pizzas are normal recipes. You can edit or delete
+them. Mealie does not add them again after they are deleted.
+
+To add items that are missing, use **Add Baker Formulas** or **Add Pizza Data**.
+These buttons are in three places:
 
 - During first-time setup, on the last page.
 - On **Data Management → Recipes**, in the Bread and Pizza card.
 - On the Bread page, in the **More Actions** menu.
 
-| Option | What it adds |
-| --- | --- |
-| **Add Baker Formulas** | Nine bread and pizza formulas in grams, baking profiles for flours, fats and sweeteners, and the default dough items (loaves, rolls, buns, bagels, challah). |
-| **Add Pizza Data** | Pizza styles, 79 components with tastes, curated pairings and clashes, and 24 reference pizzas. |
+A repeat run adds only what is missing and keeps your changes.
 
-The formulas and reference pizzas are normal recipes. You can edit or delete
-them. If you run an option again, it adds only what is missing and keeps your
-changes.
-
-After an upgrade, Mealie reads your existing recipes in the background, about
-500 every 5 minutes. A library of 3,000 recipes takes about half an hour. Until
-then, the Bread page says how many recipes are left. An administrator can
-choose **Rescan Library** in the **More Actions** menu on the Bread page to read
-all of them at once, which takes less than a minute for 3,000 recipes.
+When Mealie starts, it reads all the recipes that are new or changed. A library
+of 5,000 recipes takes about 10 minutes. Until then, the Bread page says how many
+recipes are left. After that, Mealie reads changed recipes in the background,
+about 500 every 5 minutes. An administrator can choose **Rescan Library** in the
+**More Actions** menu on the Bread page to read all of them again.
 
 ## Bread
 

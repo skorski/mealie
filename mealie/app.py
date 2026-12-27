@@ -75,6 +75,10 @@ async def lifespan_fn(_: FastAPI) -> AsyncGenerator[None]:
 
         start_background_sync()
 
+        from mealie.services.scheduler.tasks.backfill_baking_profiles import start_startup_backfill
+
+        start_startup_backfill()
+
     logger.info("-----SYSTEM STARTUP-----")
     logger.info("------APP SETTINGS------")
     logger.info(
@@ -148,6 +152,7 @@ async def start_scheduler():
 
     SchedulerRegistry.register_minutely(
         tasks.post_group_webhooks,
+        tasks.seed_bread_and_pizza_defaults,
         tasks.backfill_baking_profiles,
     )
 
