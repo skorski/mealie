@@ -12,9 +12,14 @@
           {{ $t("pizza.builds-description") }}
         </p>
       </div>
-      <v-btn color="primary" variant="flat" rounded="lg" :prepend-icon="$globals.icons.pizza" :to="`/g/${groupSlug}/pizza`">
-        {{ $t("pizza.open-builder") }}
-      </v-btn>
+      <div class="builds__actions">
+        <v-btn variant="tonal" rounded="lg" :prepend-icon="$globals.icons.scaleBalance" :to="`/g/${groupSlug}/pizza/dough`">
+          {{ $t("pizza.dough-calc.title") }}
+        </v-btn>
+        <v-btn color="primary" variant="flat" rounded="lg" :prepend-icon="$globals.icons.pizza" :to="`/g/${groupSlug}/pizza`">
+          {{ $t("pizza.open-builder") }}
+        </v-btn>
+      </div>
     </header>
 
     <v-progress-linear v-if="loading" indeterminate height="2" class="mb-4" />
@@ -255,6 +260,12 @@ onMounted(load);
   justify-content: space-between;
   gap: 16px;
   margin-bottom: 24px;
+}
+
+.builds__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .builds__overline {

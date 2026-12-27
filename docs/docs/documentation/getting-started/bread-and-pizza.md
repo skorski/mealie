@@ -160,6 +160,109 @@ Tap the pairing icon next to any choice, or **Pairings** on a food in
   more jobs this food lacks.
 - **Groups** and **Reference Pizzas** that use the food.
 
+### Dough balls
+
+The **Dough Calculator** tells you how much dough to make and what goes in
+it. To open it, use one of these:
+
+- In the sidebar, select **Pizza → Dough Calculator**.
+- On the Pizza Builder or Saved Builds page, select **Dough Calculator**.
+- In **Weights and Steps**, select **Open in Dough Calculator**. The
+  calculator opens with the style, size, number of pizzas and dough recipe
+  of the build.
+
+The page keeps your last inputs in this browser. **Reset Calculator** sets
+all inputs back to the defaults.
+
+#### Balls and size
+
+1. Type the number of dough balls (or pans).
+2. Select how to set the ball weight:
+    - **From Pizza Size**: select a style, or **Custom**. Type the diameter
+      (round) or the length and width (pan) in inches, and the dough in grams
+      per square inch (the thickness factor). The style gives the thickness
+      factor.
+    - **Ball Weight**: type the weight of one ball in grams.
+
+The calculator always shows the ball weight, the area and the thickness
+factor.
+
+- Area of a round pizza = π × (diameter ÷ 2)².
+- Area of a pan pizza = length × width.
+- Ball weight = area × thickness factor (g/in²).
+
+#### Formula
+
+- **Style Defaults**: 100% bread flour (00 flour for Neapolitan), with the
+  hydration, salt and oil of the style.
+- **From a Recipe**: select a pizza dough recipe with a ready baking profile.
+  The calculator uses the baker's percentages of the recipe: each flour,
+  the hydration, salt, oil, sugar, yeast or starter, and extras such as
+  diastatic malt. All liquids count as water at the effective hydration of
+  the recipe.
+
+You can change each percentage.
+
+The calculator adds a bowl allowance (default 2%) for dough that stays in
+the bowl and on the bench:
+
+- Dough to mix = balls × ball weight × (1 + allowance ÷ 100).
+- Total % = 100 + hydration + salt + oil + sugar + extras + yeast.
+- Flour = dough to mix × 100 ÷ total %.
+- Each other ingredient = flour × its % ÷ 100.
+
+The calculator rounds yeast to 0.1 g. It rounds other ingredients to 1 g,
+but ingredients less than 10 g to 0.1 g.
+
+#### Yeast and timing
+
+Type the hours at room temperature, the hours in the fridge and the room
+temperature in °F. The calculator suggests a yeast amount for this plan.
+The model is simple and careful:
+
+1. The reference is 0.45% instant dry yeast for a dough that rises for 7
+   hours at 70 °F.
+2. Yeast works about two times faster for each 18 °F (10 °C) of warmth. One
+   room hour counts as 2^((temperature − 70) ÷ 18) hours at 70 °F.
+3. One fridge hour counts as 0.2 hours at 70 °F.
+4. Equivalent hours = room hours × 2^((temperature − 70) ÷ 18) + fridge
+   hours × 0.2. The minimum is 1 hour.
+5. Instant dry yeast % = 0.45 × 7 ÷ equivalent hours. The limits are 0.02%
+   and 2%.
+6. Active dry yeast = instant dry yeast × 1.25. Fresh yeast = instant dry
+   yeast × 3.
+7. Sourdough starter (100% hydration) % = 20 × 7 ÷ equivalent hours,
+   rounded to 0.5%. The limits are 5% and 30%.
+
+For example, 2 hours at 70 °F and 24 hours in the fridge give 6.8 equivalent
+hours and 0.46% instant dry yeast.
+
+When you use a starter, half of the starter is flour and half is water. The
+calculator removes this flour and water from the main flour and water, so the
+total hydration does not change. If the starter has more water than the
+formula, the calculator shows a warning.
+
+You can type your own yeast %. When a recipe gives a yeast %, the calculator
+uses it. Select **Use Suggested** to use the suggestion. Select **How This
+Works** to read the model on the page.
+
+!!! warning "Limits of the yeast model"
+    The model is only a guide. Flour, starter strength, fridge temperature
+    and dough temperature all change how fast dough rises. The model does
+    not know these values. Watch the dough, not the clock. When you know an
+    amount that works for you, type it.
+
+#### Results
+
+The results show the total dough, the ball weight, and a table with the
+grams and baker's % of each ingredient. The schedule shows when to mix, let
+the dough rise, divide it into balls, put it in the fridge, take it out and
+bake. The last part of the room time (up to 3 hours) is the proof after you
+divide the dough.
+
+- **Copy as Text** copies the formula and schedule.
+- **Print** prints only the results.
+
 ## API
 
 Both workspaces have API routes under `/api/baking` and `/api/pizza`. See the

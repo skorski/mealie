@@ -16,6 +16,9 @@
         <v-btn variant="tonal" rounded="lg" :prepend-icon="$globals.icons.bookshelf" :to="`/g/${groupSlug}/pizza/builds`">
           {{ $t("pizza.builds") }}
         </v-btn>
+        <v-btn variant="tonal" rounded="lg" :prepend-icon="$globals.icons.scaleBalance" :to="`/g/${groupSlug}/pizza/dough`">
+          {{ $t("pizza.dough-calc.title") }}
+        </v-btn>
         <v-btn
           variant="text"
           rounded="lg"
