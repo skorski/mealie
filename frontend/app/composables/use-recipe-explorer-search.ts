@@ -4,6 +4,7 @@ import type { CategoryOut, TagOut, ToolOut } from "~/lib/api/types/recipe";
 import type { QueryFilterJSON, QueryFilterJSONPart } from "~/lib/api/types/non-generated";
 import type { RecipeSearchQuery } from "~/lib/api/user/recipes/recipe";
 import { useOrganizerStores } from "~/composables/store";
+import { BEST_MATCH_ORDER, orderForGroup } from "~/composables/recipes/recipe-order";
 import { useLoggedInState } from "~/composables/use-logged-in-state";
 import { useUserSearchQuery, useUserSortPreferences } from "~/composables/use-users/preferences";
 import {
@@ -101,7 +102,7 @@ function createRecipeExplorerSearchState(): RecipeExplorerSearchState {
 
   const queryDefaults = {
     search: "",
-    orderBy: "created_at",
+    orderBy: BEST_MATCH_ORDER,
     orderDirection: "desc" as "asc" | "desc",
   };
 
@@ -124,9 +125,7 @@ function createRecipeExplorerSearchState(): RecipeExplorerSearchState {
   });
 
   function calcPassedQuery(): RecipeSearchQuery {
-    const orderBy = !isOwnGroup.value && state.value.orderBy === "last_made"
-      ? queryDefaults.orderBy
-      : state.value.orderBy;
+    const orderBy = orderForGroup(state.value.orderBy, isOwnGroup.value);
 
     return {
       search: state.value.search ? state.value.search : "",
@@ -167,10 +166,10 @@ function createRecipeExplorerSearchState(): RecipeExplorerSearchState {
   }
 
   function setOrderBy(value: string) {
-    if (!isOwnGroup.value && value === "last_made") {
-      value = queryDefaults.orderBy;
+    value = orderForGroup(value, isOwnGroup.value);
+    if (value === BEST_MATCH_ORDER) {
+      state.value.orderDirection = "desc";
     }
-
     state.value.orderBy = value;
     sortPreferences.value.orderBy = value;
   }

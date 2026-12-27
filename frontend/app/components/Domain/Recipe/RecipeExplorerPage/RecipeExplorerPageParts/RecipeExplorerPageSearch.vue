@@ -35,25 +35,27 @@
               v-bind="props"
             >
               <v-icon :start="!$vuetify.display.xs">
-                {{ state.orderDirection === "asc" ? $globals.icons.sortDescending : $globals.icons.sortAscending }}
+                {{ sortButtonIcon }}
               </v-icon>
               {{ $vuetify.display.xs ? null : sortText }}
             </v-btn>
           </template>
           <v-card>
             <v-list>
-              <v-list-item
-                slim
-                density="comfortable"
-                :prepend-icon="state.orderDirection === 'asc' ? $globals.icons.sortAscending : $globals.icons.sortDescending"
-                :title="state.orderDirection === 'asc' ? $t('general.sort-descending') : $t('general.sort-ascending')"
-                @click="toggleOrderDirection"
-              />
-              <v-divider />
+              <template v-if="!isBestMatch">
+                <v-list-item
+                  slim
+                  density="comfortable"
+                  :prepend-icon="state.orderDirection === 'asc' ? $globals.icons.sortAscending : $globals.icons.sortDescending"
+                  :title="state.orderDirection === 'asc' ? $t('general.sort-descending') : $t('general.sort-ascending')"
+                  @click="toggleOrderDirection"
+                />
+                <v-divider />
+              </template>
               <v-list-item
                 v-for="v in sortable"
                 :key="v.name"
-                :active="state.orderBy === v.value"
+                :active="shownOrderBy === v.value"
                 slim
                 density="comfortable"
                 @click.stop="v.value === 'random' ? setRandomOrderByWrapper() : setOrderBy(v.value)"
@@ -95,6 +97,7 @@
 <script setup lang="ts">
 import QueryFilterChips from "~/components/Domain/QueryFilterChips.vue";
 import { useRecipeExplorerSearch, clearRecipeExplorerSearchState } from "~/composables/use-recipe-explorer-search";
+import { BEST_MATCH_ORDER, orderForGroup } from "~/composables/recipes/recipe-order";
 
 const emit = defineEmits<{
   ready: [];
@@ -138,14 +141,29 @@ onUnmounted(() => {
   clearRecipeExplorerSearchState(groupSlug.value);
 });
 
+const shownOrderBy = computed(() => orderForGroup(state.value.orderBy, isOwnGroup.value));
+const isBestMatch = computed(() => shownOrderBy.value === BEST_MATCH_ORDER);
+
+const sortButtonIcon = computed(() => {
+  if (isBestMatch.value) {
+    return $globals.icons.sparkles;
+  }
+  return state.value.orderDirection === "asc" ? $globals.icons.sortDescending : $globals.icons.sortAscending;
+});
+
 const sortText = computed(() => {
-  const orderBy = !isOwnGroup.value && state.value.orderBy === "last_made" ? "created_at" : state.value.orderBy;
+  const orderBy = shownOrderBy.value;
   const sort = sortable.value.find(s => s.value === orderBy);
   if (!sort) return "";
   return `${sort.name}`;
 });
 
 const sortable = computed(() => [
+  {
+    icon: $globals.icons.sparkles,
+    name: i18n.t("recipe.best-match"),
+    value: BEST_MATCH_ORDER,
+  },
   {
     icon: $globals.icons.orderAlphabeticalAscending,
     name: i18n.t("general.sort-alphabetically"),
@@ -181,7 +199,7 @@ const sortable = computed(() => [
     name: i18n.t("general.random"),
     value: "random",
   },
-].filter(item => isOwnGroup.value || item.value !== "last_made"));
+].filter(item => orderForGroup(item.value, isOwnGroup.value) === item.value));
 
 // Methods
 const input: Ref<any> = ref(null);
