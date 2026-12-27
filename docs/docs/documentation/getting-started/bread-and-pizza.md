@@ -87,8 +87,14 @@ the parts that are different for dough:
   sugar and whole-grain values. Change a percentage and the grams rebalance;
   the number and weight of the pieces stay the same. Flour is always 100%.
 - When the dough has a preferment, the formula has **Build** and **Final Mix**
-  columns. Turn on **I Have This Much Starter** to build the formula around the
-  starter you have.
+  columns.
+- **Preferment** shows how much levain, starter, poolish, biga or sponge the
+  recipe needs at this scale. Type the grams you have and its hydration, or
+  select **Use Target**. The **Final Mix** column then shows what to add to
+  the bowl; see [Preferment on hand](#preferment-on-hand). When the recipe has
+  no preferment, type one you have and its flour and water come out of the
+  bowl. The values are saved per recipe on this device only. Select **Clear**
+  to go back to the recipe.
 - **Flour Mix** changes the flours. The sliders always add up to 100%.
 - **Extras** lists the lines that are not part of the dough, by type: topping,
   filling, glaze or icing, wash, boil, for the pan, for frying, sauce and for
@@ -96,7 +102,7 @@ the parts that are different for dough:
 - **Ready By** shows when each step starts. It shows only when the recipe steps
   have times. Bread plans backward from the time that you set. The steps stay
   in the recipe.
-- Changes to the percentages, the flour mix or the starter apply only to the
+- Changes to the percentages or the flour mix apply only to the
   panel. **Save Changes** writes them into the recipe at this scale. **Save as
   New Recipe** keeps the original.
 
@@ -234,12 +240,18 @@ all inputs back to the defaults.
 #### Balls and size
 
 1. Type the number of dough balls (or pans).
-2. Select how to set the ball weight:
+2. Select how to set the dough weight:
     - **From Pizza Size**: select a style, or **Custom**. Type the diameter
       (round) or the length and width (pan) in inches, and the dough in grams
       per square inch (the thickness factor). The style gives the thickness
       factor.
     - **Ball Weight**: type the weight of one ball in grams.
+    - **By Product**: set how many of each product you want, with − and +:
+      Loaf (850 g), Roll (50 g), Pizza 16 in (685 g), Dutch Oven (1150 g)
+      and Bagel (120 g). Type a different weight to change it. The weights
+      are saved in this browser and the Baker panel uses them too. The dough
+      is the sum of count × weight of each product. The number of balls is
+      not used in this mode.
 
 The calculator always shows the ball weight, the area and the thickness
 factor.
@@ -294,10 +306,43 @@ The model is simple and careful:
 For example, 2 hours at 70 °F and 24 hours in the fridge give 6.8 equivalent
 hours and 0.46% instant dry yeast.
 
-When you use a starter, half of the starter is flour and half is water. The
-calculator removes this flour and water from the main flour and water, so the
-total hydration does not change. If the starter has more water than the
-formula, the calculator shows a warning.
+When you use a starter, its flour and water come from its hydration (100% by
+default: half flour, half water). The calculator removes this flour and water
+from the main flour and water, so the total hydration does not change.
+
+#### Preferment
+
+- With a starter, the starter is the preferment.
+- With commercial yeast, select a **Preferment** (poolish, biga, sponge…),
+  the **Flour Prefermented** % and the **Preferment Hydration**. A recipe with
+  a preferment fills these in. Preferment = total flour × flour prefermented
+  % ÷ 100 × (1 + hydration ÷ 100).
+- Type the **Preferment on hand** in grams, or select **Use Target**. The
+  results table then has a **Formula** column (what the formula calls for)
+  and a **Bowl** column (what to add with the preferment you have).
+
+#### Preferment on hand
+
+The Dough Calculator and the Baker panel use the same math.
+
+1. The formula gives the total flour and water, including the flour and water
+   in the preferment that the formula needs (the target).
+2. The preferment you have is split by its hydration: flour = grams ÷ (1 +
+   hydration ÷ 100), water = grams − flour.
+3. Bowl flour = total flour − preferment flour. Bowl water = total water −
+   preferment water. The salt, yeast and other ingredients do not change.
+
+For example, the recipe has 1000 g flour and 700 g water, with 200 g levain at
+100%. You have 150 g (75 g flour, 75 g water). The bowl gets 925 g flour and
+625 g water: 25 g more flour and 25 g more water than with 200 g of levain.
+With 250 g, the bowl gets 25 g less of each.
+
+When the recipe has no preferment, the target is 0 and all of the flour and
+water of your preferment come out of the bowl. When your preferment has a
+different hydration than the recipe's, the total hydration of the dough stays
+the same. The bowl amounts never go below 0: when the preferment has more
+flour or water than the dough allows, a warning shows how much more, and the
+dough is heavier by that amount.
 
 You can type your own yeast %. When a recipe gives a yeast %, the calculator
 uses it. Select **Use Suggested** to use the suggestion. Select **How This

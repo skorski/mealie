@@ -3,6 +3,14 @@ import { useUserApi } from "~/composables/api";
 import type { BakingRecipeOut } from "~/lib/api/types/baking";
 import type { PizzaStyleOut } from "~/lib/api/types/pizza";
 import {
+  DOUGH_PRODUCTS,
+  PREFERMENT_HYDRATION,
+  PRODUCT_WEIGHTS_STORAGE_KEY,
+  productMixTotal,
+  splitPreferment,
+  withWeightOverrides,
+} from "~/lib/baking/preferment";
+import {
   areaSqIn,
   ballWeightFromThickness,
   calculateDough,
@@ -10,6 +18,7 @@ import {
   fermentationSchedule,
   formulaFromBaking,
   formulaFromStyle,
+  PREFERMENT_KINDS,
   sizeFromStyle,
   suggestedYeastPct,
   thicknessFromBall,
@@ -17,6 +26,7 @@ import {
   type FormulaLine,
   type FormulaSource,
   type PizzaShape,
+  type PrefermentKind,
   type RowNames,
   type SizeMode,
   type YeastType,
@@ -50,6 +60,13 @@ export interface DoughCalculatorState {
   coldHours: number | null;
   roomTempF: number | null;
   wastePct: number | null;
+  /** How many of each product, by key, for scaling by products. */
+  productCounts: Record<string, number>;
+  prefermentKind: PrefermentKind;
+  prefermentFlourPct: number | null;
+  prefermentHydrationPct: number | null;
+  /** Grams of preferment on hand. Null to use what the formula calls for. */
+  onHandG: number | null;
 }
 
 const STORAGE_KEY = "pizza-dough-calculator";
@@ -83,6 +100,11 @@ function defaults(): DoughCalculatorState {
     coldHours: 24,
     roomTempF: 70,
     wastePct: 2,
+    productCounts: {},
+    prefermentKind: "none",
+    prefermentFlourPct: 30,
+    prefermentHydrationPct: 100,
+    onHandG: null,
   };
 }
 
@@ -114,6 +136,7 @@ export function useDoughCalculator() {
   const router = useRouter();
 
   const state = useLocalStorage<DoughCalculatorState>(STORAGE_KEY, defaults(), { mergeDefaults: true });
+  const productWeights = useLocalStorage<Record<string, number>>(PRODUCT_WEIGHTS_STORAGE_KEY, {});
   const styles = ref<PizzaStyleOut[]>([]);
   const recipes = ref<BakingRecipeOut[]>([]);
   const loaded = ref(false);
@@ -132,6 +155,9 @@ export function useDoughCalculator() {
       fresh: i18n.t("pizza.dough-calc.yeast-type.fresh"),
       starter: i18n.t("pizza.dough-calc.yeast-type.starter"),
     },
+    preferment: Object.fromEntries(
+      PREFERMENT_KINDS.map(k => [k, k === "none" ? i18n.t("baking.preferment") : i18n.t(`baking.preferment-${k}`)]),
+    ) as Record<PrefermentKind, string>,
   }));
 
   const style = computed(() => styles.value.find(s => s.key === state.value.styleKey) ?? null);
@@ -147,15 +173,42 @@ export function useDoughCalculator() {
     }),
   );
 
-  const ballG = computed(() =>
-    state.value.sizeMode === "size"
-      ? ballWeightFromThickness(area.value, num(state.value.gPerSqIn))
-      : Math.max(0, num(state.value.ballG)),
-  );
+  // ------------------------------------------------------------------ products
 
-  const thickness = computed(() =>
-    state.value.sizeMode === "size" ? num(state.value.gPerSqIn) || null : thicknessFromBall(ballG.value, area.value),
+  const products = computed(() =>
+    withWeightOverrides(DOUGH_PRODUCTS, productWeights.value).map(p => ({
+      ...p,
+      count: Math.max(0, Math.floor(num(state.value.productCounts[p.key]))),
+    })),
   );
+  const productsG = computed(() => productMixTotal(products.value));
+
+  function setProductCount(key: string, count: number | string | null) {
+    state.value.productCounts = { ...state.value.productCounts, [key]: Math.max(0, Math.floor(num(count))) };
+  }
+
+  function setProductWeight(key: string, weight: number | string | null) {
+    const w = num(weight);
+    if (w > 0) {
+      productWeights.value = { ...productWeights.value, [key]: w };
+    }
+  }
+
+  function clearProducts() {
+    state.value.productCounts = {};
+  }
+
+  const ballG = computed(() => {
+    if (state.value.sizeMode === "products") return productsG.value;
+    return state.value.sizeMode === "size"
+      ? ballWeightFromThickness(area.value, num(state.value.gPerSqIn))
+      : Math.max(0, num(state.value.ballG));
+  });
+
+  const thickness = computed(() => {
+    if (state.value.sizeMode === "products") return null;
+    return state.value.sizeMode === "size" ? num(state.value.gPerSqIn) || null : thicknessFromBall(ballG.value, area.value);
+  });
 
   // ------------------------------------------------------------------ formula
 
@@ -179,21 +232,65 @@ export function useDoughCalculator() {
     yeastPct: num(yeastPct.value),
     oilName: state.value.oilName,
     sugarName: state.value.sugarName,
+    prefermentKind: state.value.prefermentKind,
+    prefermentFlourPct: num(state.value.prefermentFlourPct),
+    prefermentHydrationPct: num(state.value.prefermentHydrationPct, 100),
   }));
 
-  const ballCount = computed(() => Math.max(0, Math.floor(num(state.value.ballCount))));
+  const ballCount = computed(() =>
+    state.value.sizeMode === "products" ? 1 : Math.max(0, Math.floor(num(state.value.ballCount))),
+  );
 
   const result = computed(() => {
     if (!(ballCount.value > 0) || !(ballG.value > 0)) {
       return null;
     }
     return calculateDough(
-      { ballCount: ballCount.value, ballG: ballG.value, wastePct: num(state.value.wastePct), formula: formula.value },
+      {
+        ballCount: ballCount.value,
+        ballG: ballG.value,
+        wastePct: num(state.value.wastePct),
+        formula: formula.value,
+        onHandG: onHandG.value,
+      },
       rowNames.value,
     );
   });
 
   const schedule = computed(() => fermentationSchedule(plan.value));
+
+  // ------------------------------------------------------------------ preferment
+
+  const onHandG = computed(() => {
+    const raw = state.value.onHandG as number | string | null;
+    if (raw === null || raw === "") return null;
+    const n = num(raw, -1);
+    return n >= 0 ? n : null;
+  });
+
+  /** The formula uses a starter or a preferment. */
+  const hasPreferment = computed(() => state.value.yeastType === "starter" || state.value.prefermentKind !== "none");
+
+  const onHandSplit = computed(() =>
+    onHandG.value === null ? null : splitPreferment(onHandG.value, num(state.value.prefermentHydrationPct, 100)),
+  );
+
+  function setPrefermentKind(kind: PrefermentKind) {
+    state.value.prefermentKind = kind;
+    if (kind !== "none") {
+      state.value.prefermentHydrationPct = PREFERMENT_HYDRATION[kind] ?? 100;
+    }
+  }
+
+  function setOnHand(value: number | string | null) {
+    const n = typeof value === "string" ? Number.parseFloat(value) : value;
+    state.value.onHandG = typeof n === "number" && Number.isFinite(n) && n >= 0 ? n : null;
+  }
+
+  function useTargetPreferment() {
+    const target = result.value?.prefermentTargetG ?? 0;
+    state.value.onHandG = target > 0 ? Math.round(target) : null;
+  }
 
   // ------------------------------------------------------------------ actions
 
@@ -263,6 +360,9 @@ export function useDoughCalculator() {
       extras: f.extras.map(e => ({ ...e, pct: round2(e.pct) })),
       yeastType: f.yeastType,
       yeastPctOverride: f.yeastPct > 0 ? round2(f.yeastPct) : null,
+      prefermentKind: f.yeastType === "starter" || !f.prefermentFlourPct ? "none" : recipePrefermentKind(data.profile.prefermentKind),
+      prefermentFlourPct: f.prefermentFlourPct ? round2(f.prefermentFlourPct) : state.value.prefermentFlourPct,
+      prefermentHydrationPct: f.prefermentHydrationPct ?? 100,
     });
   }
 
@@ -270,6 +370,9 @@ export function useDoughCalculator() {
     const from = state.value.yeastType;
     const override = state.value.yeastPctOverride;
     state.value.yeastType = type;
+    if ((type === "starter") !== (from === "starter")) {
+      state.value.prefermentHydrationPct = type === "starter" ? 100 : PREFERMENT_HYDRATION[state.value.prefermentKind] ?? 100;
+    }
     if (override === null || from === type) {
       return;
     }
@@ -362,6 +465,17 @@ export function useDoughCalculator() {
     yeastPct,
     result,
     schedule,
+    products,
+    productsG,
+    setProductCount,
+    setProductWeight,
+    clearProducts,
+    onHandG,
+    onHandSplit,
+    hasPreferment,
+    setPrefermentKind,
+    setOnHand,
+    useTargetPreferment,
     load,
     reset,
     selectStyle,
@@ -371,6 +485,11 @@ export function useDoughCalculator() {
     setYeastPct,
     resetYeastPct,
   };
+}
+
+function recipePrefermentKind(kind: string | null | undefined): PrefermentKind {
+  const known: PrefermentKind[] = ["poolish", "biga", "sponge", "levain", "pate_fermentee"];
+  return known.includes(kind as PrefermentKind) ? (kind as PrefermentKind) : "preferment";
 }
 
 function round2(value: number) {

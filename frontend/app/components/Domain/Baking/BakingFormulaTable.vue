@@ -13,14 +13,12 @@
             <th scope="col">
               {{ $t("baking.grams") }}
             </th>
-            <template v-if="showBuild">
-              <th scope="col">
-                {{ $t("baking.build") }}
-              </th>
-              <th scope="col">
-                {{ $t("baking.final-mix") }}
-              </th>
-            </template>
+            <th v-if="showBuild" scope="col">
+              {{ $t("baking.build") }}
+            </th>
+            <th v-if="showBuild || showFinal" scope="col">
+              {{ $t("baking.final-mix") }}
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -56,14 +54,12 @@
             <td class="formula__grams">
               {{ displayGrams(row.grams) }}
             </td>
-            <template v-if="showBuild">
-              <td class="formula__grams formula__muted">
-                {{ row.buildG > 0.05 ? displayGrams(row.buildG) : "—" }}
-              </td>
-              <td class="formula__grams">
-                {{ row.finalG > 0.05 ? displayGrams(row.finalG) : "—" }}
-              </td>
-            </template>
+            <td v-if="showBuild" class="formula__grams formula__muted">
+              {{ row.buildG > 0.05 ? displayGrams(row.buildG) : "—" }}
+            </td>
+            <td v-if="showBuild || showFinal" class="formula__grams" :class="{ formula__changed: showFinal && Math.abs(row.finalG - row.grams) > 0.05 }">
+              {{ row.finalG > 0.05 ? displayGrams(row.finalG) : "—" }}
+            </td>
           </tr>
         </tbody>
         <tfoot>
@@ -77,20 +73,18 @@
             <td class="formula__grams">
               {{ displayGrams(shownTotal) }}
             </td>
-            <template v-if="showBuild">
-              <td class="formula__grams formula__muted">
-                {{ displayGrams(buildTotal) }}
-              </td>
-              <td class="formula__grams">
-                {{ displayGrams(finalTotal) }}
-              </td>
-            </template>
+            <td v-if="showBuild" class="formula__grams formula__muted">
+              {{ displayGrams(buildTotal) }}
+            </td>
+            <td v-if="showBuild || showFinal" class="formula__grams">
+              {{ displayGrams(finalTotal) }}
+            </td>
           </tr>
         </tfoot>
       </table>
     </div>
     <p class="formula__note">
-      {{ $t("baking.flour-fixed") }}
+      {{ showFinal ? $t("baking.on-hand-note") : $t("baking.flour-fixed") }}
     </p>
     <p v-if="Math.abs(shownTotal - doughG) > 0.5" class="formula__note">
       {{ $t("baking.rounding-note", { shown: displayGrams(shownTotal), target: displayGrams(doughG) }) }}
@@ -107,6 +101,8 @@ const props = defineProps<{
   totalPct: number;
   doughG: number;
   showBuild: boolean;
+  /** With a preferment on hand: grams are the formula, the final mix is what goes in the bowl. Percentages are locked. */
+  showFinal?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -120,7 +116,7 @@ function round(n: number, places: number) {
 
 // flour is the 100% that everything else hangs on; change it with the flour mix instead
 function editable(row: WorkRow) {
-  return row.role !== "flour" && row.role !== "starter" && !row.lines.some(l => l.synthetic);
+  return !props.showFinal && row.role !== "flour" && row.role !== "starter" && !row.lines.some(l => l.synthetic);
 }
 
 function onPct(row: WorkRow, raw: string) {
@@ -223,6 +219,10 @@ const finalTotal = computed(() => props.rows.reduce((s, r) => s + r.finalG, 0));
 
 .formula__grams {
   font-weight: 600;
+}
+
+.formula__changed {
+  color: rgb(var(--v-theme-primary));
 }
 
 @media (max-width: 480px) {
