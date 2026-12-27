@@ -1,5 +1,6 @@
 import { useFraction } from "./use-fraction";
 import { useLocales } from "../use-locales";
+import { scaleIngredientText } from "~/lib/recipe/scale-text";
 import type { IngredientFoodCreate, IngredientUnitCreate, IngredientFoodOut, IngredientFoodSummary, IngredientUnitOut, RecipeDraft, RecipeIngredient } from "~/lib/api/types/recipe";
 
 const { frac } = useFraction();
@@ -128,6 +129,10 @@ export function useIngredientTextParser() {
       }
     }
 
+    // A line that was never parsed keeps all of its text in the note: scale the amounts in that text.
+    const textOnly = !food && !unit && !referencedRecipe && !(quantity && Number(quantity) !== 0);
+    const scaledNote = textOnly && note ? scaleIngredientText(note, scale) : note;
+
     const unitName = useUnitName(unit || undefined, usePluralUnit);
     const ingName = referencedRecipe ? referencedRecipe.name || "" : useFoodName(food || undefined, usePluralFood);
 
@@ -135,7 +140,7 @@ export function useIngredientTextParser() {
       quantity: returnQty || undefined,
       unit: unitName && quantity ? unitName : undefined,
       name: ingName || undefined,
-      note: note || undefined,
+      note: scaledNote || undefined,
       recipeLink: useRecipeLink(referencedRecipe || undefined, groupSlug),
     };
   };

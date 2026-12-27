@@ -7,6 +7,14 @@
       <div v-if="weights?.available && weights.baseIngredient" class="modernist__base">
         {{ $t(weights.baseIsGroup ? "recipe-layout.scaling-base-group" : "recipe-layout.scaling-base", { ingredient: weights.baseIngredient }) }}
       </div>
+      <InsightSegmented
+        v-if="hasChefSteps"
+        v-model="stepSource"
+        :options="stepOptions"
+        :label="$t('recipe-insights.chef-steps-label')"
+        small
+        class="modernist__steps-switch d-print-none"
+      />
     </header>
 
     <table class="modernist__table">
@@ -56,7 +64,23 @@
           <td v-if="r === 0" :rowspan="Math.max(1, block.rows.length)" class="procedure">
             <div v-if="block.step >= 0" class="procedure__step">
               <span class="procedure__number">{{ block.step + 1 }}</span>
-              <SafeMarkdown class="procedure__text" :source="block.text" />
+              <div>
+                <div v-if="block.stepTitle" class="procedure__title">
+                  {{ block.stepTitle }}
+                </div>
+                <SafeMarkdown class="procedure__text" :source="block.text" />
+                <a
+                  v-for="item in block.elevations"
+                  :key="item.category"
+                  href="#chef-elevations"
+                  class="procedure__elevation d-print-none"
+                  :class="`procedure__elevation--${item.category}`"
+                >
+                  <v-icon size="14" :icon="$globals.icons.chefHat" />
+                  <span class="procedure__elevation-category">{{ $t(`recipe-insights.chef-category-${item.category}`) }}</span>
+                  {{ item.title }}
+                </a>
+              </div>
             </div>
           </td>
         </tr>
@@ -76,8 +100,10 @@
 
 <script setup lang="ts">
 import { useUserApi } from "~/composables/api";
+import InsightSegmented, { type SegmentedOption } from "~/components/Domain/Recipe/RecipeBlend/InsightSegmented.vue";
+import { useRecipeChefNotes } from "~/composables/recipe-page/use-recipe-chef-notes";
+import type { ChefElevationOut, RecipeWeightsOut } from "~/lib/api/types/insights";
 import { useIngredientTextParser } from "~/composables/recipes";
-import type { RecipeWeightsOut } from "~/lib/api/types/insights";
 import type { RecipeOut } from "~/lib/api/types/recipe";
 import { formatGrams, formatScaling, keywordsOf, modernistBlocks } from "~/lib/recipe/modernist";
 
@@ -88,6 +114,17 @@ const props = defineProps<{
 
 const api = useUserApi();
 const { useParsedIngredientText } = useIngredientTextParser();
+const i18n = useI18n();
+const chefNotes = useRecipeChefNotes(() => props.recipe);
+
+type StepSource = "chef" | "original";
+const stepSource = ref<StepSource>("chef");
+const stepOptions = computed<SegmentedOption<StepSource>[]>(() => [
+  { value: "chef", label: i18n.t("recipe-insights.chef-steps") },
+  { value: "original", label: i18n.t("recipe-insights.chef-original-steps") },
+]);
+const hasChefSteps = computed(() => !!chefNotes.value?.steps.length);
+const useChefSteps = computed(() => hasChefSteps.value && stepSource.value === "chef");
 
 const weights = ref<RecipeWeightsOut | null>(null);
 const weightsLoaded = ref(false);
@@ -133,7 +170,7 @@ const ingredients = computed<Row[]>(() =>
       const parsed = useParsedIngredientText(ingredient, props.scale, false);
       const line = lineByReference.value.get(ingredient.referenceId as string);
       const hasFood = !!(ingredient.food || ingredient.referencedRecipe);
-      const name = hasFood ? parsed.name ?? "" : stripTags(ingredient.note || ingredient.display || "");
+      const name = hasFood ? parsed.name ?? "" : stripTags(parsed.note || ingredient.display || "");
       const measure = hasFood ? [parsed.quantity, parsed.unit].filter(Boolean).join(" ") : "";
       return {
         key: ingredient.referenceId as string,
@@ -151,11 +188,23 @@ const ingredients = computed<Row[]>(() =>
 const ingredientCount = computed(() => ingredients.value.length);
 
 const blocks = computed(() => {
-  const steps = (props.recipe.recipeInstructions ?? []).map(step => ({
-    text: step.text ?? "",
-    title: step.title ?? "",
-    references: (step.ingredientReferences ?? []).map(ref => ref.referenceId ?? "").filter(Boolean),
-  }));
+  const chefSteps = useChefSteps.value ? chefNotes.value?.steps ?? [] : [];
+  const steps = chefSteps.length
+    ? chefSteps.map(step => ({ text: step.text, title: "", stepTitle: step.title, references: step.references ?? [] }))
+    : (props.recipe.recipeInstructions ?? []).map(step => ({
+        text: step.text ?? "",
+        title: step.title ?? "",
+        stepTitle: "",
+        references: (step.ingredientReferences ?? []).map(ref => ref.referenceId ?? "").filter(Boolean),
+      }));
+  const elevationsByStep = new Map<number, ChefElevationOut[]>();
+  if (chefSteps.length) {
+    for (const item of chefNotes.value?.elevations ?? []) {
+      if (item.stepIndex !== null && item.stepIndex !== undefined) {
+        elevationsByStep.set(item.stepIndex, [...(elevationsByStep.get(item.stepIndex) ?? []), item]);
+      }
+    }
+  }
   const byKey = new Map(ingredients.value.map(row => [row.key, row]));
   return modernistBlocks(
     ingredients.value.map(row => ({ referenceId: row.key, keywords: row.keywords })),
@@ -163,7 +212,9 @@ const blocks = computed(() => {
   ).map(block => ({
     step: block.step,
     title: block.step >= 0 ? steps[block.step]?.title ?? "" : "",
+    stepTitle: block.step >= 0 ? steps[block.step]?.stepTitle ?? "" : "",
     text: block.step >= 0 ? steps[block.step]?.text ?? "" : "",
+    elevations: elevationsByStep.get(block.step) ?? [],
     rows: block.ingredients.map(key => byKey.get(key)).filter((row): row is Row => !!row),
   })).map(block => ({ ...block, lines: block.rows.length ? block.rows : [null] as (Row | null)[] }));
 });
@@ -310,6 +361,54 @@ const blocks = computed(() => {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   color: rgb(var(--v-theme-primary));
+}
+
+.procedure__title {
+  font-weight: 650;
+  margin-bottom: 2px;
+}
+
+.procedure__elevation {
+  --accent: #2b7a34;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: 2px 6px 4px 0;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  color: var(--accent);
+  text-decoration: none;
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+  background: color-mix(in srgb, var(--accent) 7%, transparent);
+}
+
+.procedure__elevation--texture {
+  --accent: #a85a00;
+}
+
+.procedure__elevation--sauce {
+  --accent: #0b62b0;
+}
+
+.v-theme--dark .procedure__elevation {
+  --accent: #86d88f;
+}
+
+.v-theme--dark .procedure__elevation--texture {
+  --accent: #ffb45c;
+}
+
+.v-theme--dark .procedure__elevation--sauce {
+  --accent: #7cc0ff;
+}
+
+.procedure__elevation-category {
+  font-weight: 650;
+}
+
+.modernist__steps-switch {
+  margin-left: auto;
 }
 
 .procedure__text :deep(p) {

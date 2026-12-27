@@ -64,6 +64,7 @@
           </div>
           <RecipePageBlendBanner v-if="!isEditForm && !isCookMode" :recipe="recipe" />
           <RecipePageElevate v-if="!isEditForm && !isCookMode" :recipe="recipe" />
+          <RecipePageChefTeaser v-if="!isEditForm && !isCookMode" :recipe="recipe" />
           <div v-if="!isEditForm && !isCookMode" class="d-flex justify-end mb-2 d-print-none">
             <InsightSegmented
               v-model="layoutPreferences.layout"
@@ -127,6 +128,7 @@
               <RecipeNotes v-model="recipe.notes" :edit="isEditForm" />
             </v-col>
           </v-row>
+          <RecipePageChefNotes v-if="!isEditForm && !isCookMode" :recipe="recipe" />
           <RecipePageFooter v-model="recipe" />
         </v-card-text>
       </v-card>
@@ -253,6 +255,8 @@ import RecipePageParseDialog from "./RecipePageParts/RecipeParseDialog/RecipePag
 import RecipePageScale from "./RecipePageParts/RecipePageScale.vue";
 import RecipePageBlendBanner from "./RecipePageParts/RecipePageBlendBanner.vue";
 import RecipePageElevate from "./RecipePageParts/RecipePageElevate.vue";
+import RecipePageChefNotes from "./RecipePageParts/RecipePageChefNotes.vue";
+import RecipePageChefTeaser from "./RecipePageParts/RecipePageChefTeaser.vue";
 import RecipePageModernist from "./RecipePageParts/RecipePageModernist.vue";
 import InsightSegmented, { type SegmentedOption } from "~/components/Domain/Recipe/RecipeBlend/InsightSegmented.vue";
 import { type RecipeLayout, useRecipeLayoutPreferences } from "~/composables/use-users/preferences";

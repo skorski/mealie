@@ -10,13 +10,18 @@ from pydantic import UUID4
 
 from mealie.core.root_logger import get_logger
 from mealie.repos.all_repositories import AllRepositories
-from mealie.repos.repository_insights import RecipeMarker, RepositoryInsights, StoredLabel
+from mealie.repos.repository_insights import RecipeMarker, RepositoryInsights, StoredChefNotes, StoredLabel
 from mealie.schema.insights.insights import (
     BlendAmountOut,
     BlendDishOut,
     BlendIngredientOut,
     BlendOut,
     BlendRecipeOut,
+    ChefElevationOut,
+    ChefNotesCreate,
+    ChefNotesListItem,
+    ChefNotesOut,
+    ChefStepOut,
     CookIngredientOut,
     CookOut,
     CookRecipeOut,
@@ -105,6 +110,9 @@ def features_version() -> str:
 
 def _today() -> date:
     return datetime.now(UTC).date()
+
+
+CHEF_CATEGORIES = ("texture", "sauce", "flavor")
 
 
 class InsightsService(BaseService):
@@ -281,6 +289,110 @@ class InsightsService(BaseService):
         result.stored = len(accepted)
         self.sync(relabeled={label.recipe_id for label in accepted})
         return result
+
+    # -------------------------------------------------------- chef notes ---
+
+    @staticmethod
+    def chef_notes_problem(notes: ChefNotesCreate, line_count: int) -> str | None:
+        if [e.category for e in notes.elevations] != list(CHEF_CATEGORIES):
+            return "elevations"
+        if not notes.steps:
+            return "no steps"
+        used = [n for step in notes.steps for n in step.ingredients]
+        if any(n < 0 or n >= line_count for n in used) or len(used) != len(set(used)):
+            return "ingredient index"
+        titles = {step.title for step in notes.steps}
+        if any(e.step is not None and e.step not in titles for e in notes.elevations):
+            return "elevation step"
+        return None
+
+    def store_chef_notes(self, notes: list[ChefNotesCreate]) -> InsightLabelsResultOut:
+        self.sync()
+        features = {f.recipe_id: f for f in self.store.features()}
+        result = InsightLabelsResultOut()
+        accepted: list[StoredChefNotes] = []
+        for item in notes:
+            recipe_id = str(item.recipe_id)
+            record = features.get(recipe_id)
+            if record is None:
+                result.unknown += 1
+            elif record.fingerprint != item.fingerprint:
+                result.stale += 1
+            elif self.chef_notes_problem(item, len(record.ingredients)):
+                result.invalid += 1
+            else:
+                data = item.model_dump(include={"summary", "elevations", "steps"})
+                accepted.append(StoredChefNotes(recipe_id, item.fingerprint, item.model, data))
+        self.store.upsert_chef_notes(accepted)
+        result.stored = len(accepted)
+        return result
+
+    @staticmethod
+    def _chef_elevations(data: dict, with_steps: bool) -> list[ChefElevationOut]:
+        titles = [step["title"] for step in data["steps"]]
+        return [
+            ChefElevationOut(
+                category=e["category"],
+                title=e["title"],
+                why=e["why"],
+                how=e["how"],
+                ingredients=e["ingredients"],
+                step_index=titles.index(e["step"]) if with_steps and e.get("step") in titles else None,
+            )
+            for e in data["elevations"]
+        ]
+
+    def chef_notes_for_recipe(self, slug: str) -> ChefNotesOut:
+        self.sync()
+        record = self.store.feature_by_slug(slug)
+        if record is None:
+            return ChefNotesOut()
+        stored = self.store.chef_notes(record.recipe_id).get(record.recipe_id)
+        if stored is None:
+            return ChefNotesOut()
+        stale = stored.fingerprint != record.fingerprint
+        steps: list[ChefStepOut] = []
+        recipe = None if stale else self.group_repos.recipes.get_one(record.recipe_id, "id")
+        if recipe is not None:
+            # Chef note indexes count the non-empty ingredient lines, as recipe_lines() does.
+            references = [
+                i.reference_id
+                for i in recipe.recipe_ingredient
+                if fingerprint_module.clean_line(ingredient_text(i.original_text, i.display, i.note))
+            ]
+            steps = [
+                ChefStepOut(
+                    title=step["title"],
+                    text=step["text"],
+                    references=[references[n] for n in step["ingredients"] if n < len(references) and references[n]],
+                )
+                for step in stored.data["steps"]
+            ]
+        return ChefNotesOut(
+            available=True,
+            stale=stale,
+            model=stored.model,
+            summary=stored.data["summary"],
+            elevations=self._chef_elevations(stored.data, with_steps=bool(steps)),
+            steps=steps,
+        )
+
+    def chef_notes_list(self) -> list[ChefNotesListItem]:
+        self.sync()
+        features = {f.recipe_id: f for f in self.store.features()}
+        items = [
+            ChefNotesListItem(
+                recipe_id=recipe_id,
+                slug=features[recipe_id].slug,
+                name=features[recipe_id].name,
+                image=features[recipe_id].image,
+                summary=stored.data["summary"],
+                elevations=self._chef_elevations(stored.data, with_steps=False),
+            )
+            for recipe_id, stored in self.store.chef_notes().items()
+            if recipe_id in features
+        ]
+        return sorted(items, key=lambda item: item.name.lower())
 
     def status(self) -> InsightStatusOut:
         syncing = not self.sync(wait=False)

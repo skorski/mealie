@@ -32,6 +32,19 @@ describe("parseIngredientText", () => {
     ...overrides,
   });
 
+  test("scales the amounts in the text of an unparsed line", () => {
+    const ingredient = createRecipeIngredient({ quantity: 0, food: undefined, unit: undefined, note: "4 tablespoons (57g) butter" });
+
+    expect(parseIngredientText(ingredient, 2, false)).toBe("8 tablespoons (114g) butter");
+    expect(parseIngredientText(ingredient, 1, false)).toBe("4 tablespoons (57g) butter");
+  });
+
+  test("does not scale the note of a parsed line", () => {
+    const ingredient = createRecipeIngredient({ quantity: 2, note: "2 for garnish" });
+
+    expect(parseIngredientText(ingredient, 2, false)).toBe("4 cup Item 1 2 for garnish");
+  });
+
   test("adds note section if note present", () => {
     const ingredient = createRecipeIngredient({ note: "custom note" });
 

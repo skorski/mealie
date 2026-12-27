@@ -257,6 +257,12 @@ const topLinks = computed<SideBarLink[]>(() => [
     restricted: true,
   },
   {
+    icon: $globals.icons.chefHat,
+    to: `/g/${groupSlug.value}/recipes/chef`,
+    title: i18n.t("recipe-insights.chef-title"),
+    restricted: true,
+  },
+  {
     icon: $globals.icons.calendarWeek,
     to: `/g/${groupSlug.value}/recipes/week`,
     title: i18n.t("recipe-insights.week-title"),

@@ -1,4 +1,4 @@
-# Recipe Blends, Discover, Elevate, This Week, and the Modernist layout
+# Recipe Blends, Discover, Elevate, Chef's Elevations, This Week, and the Modernist layout
 
 This fork adds four features to Mealie v3.33.0. They keep their data in
 `DATA_DIR/insights.db`, a separate SQLite file. They do not change the Mealie
@@ -161,6 +161,54 @@ goes to the step that is linked to it, else to the step that names it. Grams
 are estimates from the recipe's measures; an ingredient without a known weight
 shows only its measure.
 
+## Chef's Elevations
+
+For a share of the recipes, an offline job asks GitHub Copilot to take the view
+of a Michelin-starred chef. Each of these recipes gets:
+
+- a one-sentence summary of what makes the dish good;
+- three elevations, one for each category: **Texture**, **Sauce** and
+  **Flavor**. Each one says why it works, how to do it, the extra ingredients
+  with amounts, and the step where it fits;
+- **Chef's Steps**: the recipe's own method as precise steps, with
+  temperatures, times and doneness cues. The ingredients and amounts do not
+  change. Each ingredient line goes with the step that first uses it.
+
+A recipe with notes shows a **Chef's Elevations** bar near the top and the
+three elevations below the steps. In the Modernist layout, the table uses the
+Chef's Steps, and each elevation shows on its step. Use the **Chef's Steps** /
+**Original Steps** switch to see the recipe's own steps. **Chef's Elevations**
+in the sidebar lists all recipes with notes; filter by category or search the
+ideas.
+
+When a recipe changes, its notes stay, but the Chef's Steps are not shown until
+the job runs again. The notes are AI text: check doneness and safe temperatures
+yourself.
+
+To write the notes, run the job. It selects a stable 15% of all recipes (the
+recipes with ingredients and steps that have the lowest hash of their ID), so
+repeat runs keep the same recipes and add new ones as the library grows:
+
+```bash
+export MEALIE_TOKEN=...   # API token of a user with "manage group" permission
+uv run dev/scripts/insights_chef_notes.py --base-url http://127.0.0.1:9000 --upload
+```
+
+The job caches notes in `~/.local/state/mealie-insights/chef_notes.jsonl` and
+writes notes only for new or changed recipes. Use `--share` to change the
+share, `--only` for some slugs, and `--upload-only` to send the cached notes
+again. Run the labeler first: the job uses the labels to skip section headings.
+
+## Scaling text ingredients
+
+A recipe whose ingredients were not parsed keeps each line as text, for example
+"4 tablespoons (57g) butter, softened". The scale buttons now change the
+amounts in that text: the leading amount, a range ("2-3"), amounts after
+"plus", and conversions in parentheses ("(57g)" becomes "(114g)" at 2x). A size
+right after a count ("1 (14 oz) can") is the size of one item and does not
+change. A line that does not start with an amount, such as "salt to taste",
+does not change.
+
 ## Labels
 
 Both features need labels for each recipe: the canonical dish, course, dish
@@ -196,6 +244,9 @@ are new or changed. Use `--upload-only` to send the cached labels again.
 | `GET` | `/api/insights/dishes/{dish}/network` | Ingredient network, clusters, and groups of a dish |
 | `GET` | `/api/insights/dishes/{dish}/elevate` | Balance and suggestions for the blend of a dish |
 | `GET` | `/api/insights/recipes/{slug}/elevate` | Balance and suggestions for a recipe |
+| `GET` | `/api/insights/recipes/{slug}/chef-notes` | Chef's elevations and steps of a recipe (`stale` is true when the recipe changed after the notes were written) |
+| `GET` | `/api/insights/chef-notes` | All recipes with chef's notes |
+| `PUT` | `/api/insights/chef-notes` | Upload chef's notes (needs "manage group" permission) |
 | `POST` | `/api/insights/dishes/{dish}/cook` | Cook mode: scaled ingredients and steps |
 | `POST` | `/api/insights/plan` | Plan dinners for a week (`nightTerms` gives the search words for each night) |
 

@@ -9,6 +9,9 @@ from mealie.routes._base.permissions import Perm, not_found, require
 from mealie.schema.insights.insights import (
     BlendDishOut,
     BlendOut,
+    ChefNotesListItem,
+    ChefNotesOut,
+    ChefNotesUpdate,
     CookOut,
     CookRequest,
     DiscoverAsksUpdate,
@@ -48,6 +51,14 @@ class InsightsController(BaseUserController):
     @router.put("/labels", response_model=InsightLabelsResultOut, dependencies=[require(Perm.GROUP_MANAGE)])
     def update_labels(self, data: InsightLabelsUpdate):
         return self.service.store_labels(data.labels)
+
+    @router.put("/chef-notes", response_model=InsightLabelsResultOut, dependencies=[require(Perm.GROUP_MANAGE)])
+    def update_chef_notes(self, data: ChefNotesUpdate):
+        return self.service.store_chef_notes(data.notes)
+
+    @router.get("/chef-notes", response_model=list[ChefNotesListItem])
+    def get_chef_notes(self):
+        return self.service.chef_notes_list()
 
     @router.get("/dishes", response_model=list[BlendDishOut])
     def get_dishes(self):
@@ -96,6 +107,10 @@ class InsightsController(BaseUserController):
     @router.get("/recipes/{slug}/weights", response_model=RecipeWeightsOut)
     def get_recipe_weights(self, slug: str):
         return self.service.recipe_weights(slug)
+
+    @router.get("/recipes/{slug}/chef-notes", response_model=ChefNotesOut)
+    def get_recipe_chef_notes(self, slug: str):
+        return self.service.chef_notes_for_recipe(slug)
 
     @router.get("/recipes/{slug}/elevate", response_model=ElevateOut)
     def get_recipe_elevate(self, slug: str, avoid: list[str] | None = AVOID):

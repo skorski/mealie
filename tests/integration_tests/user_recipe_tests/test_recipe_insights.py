@@ -474,3 +474,86 @@ def test_recipe_weights_use_the_base_of_the_dish_blend(api_client: TestClient, u
     base_lines = [line["canonical"] for line in weights["lines"] if line["isBase"]]
     assert sorted(base_lines) == ["ground beef", "pork"]
     assert weights["baseGrams"] == pytest.approx(sum(line["grams"] for line in weights["lines"] if line["isBase"]))
+
+
+def chef_notes_for(api_client: TestClient, user: TestUser, slug: str, **overrides) -> dict:
+    label = label_for(api_client, user, slug)
+    notes = {
+        "recipeId": label["recipeId"],
+        "fingerprint": label["fingerprint"],
+        "model": "test-model",
+        "summary": "Thin, crisp and fragrant.",
+        "elevations": [
+            {
+                "category": "texture",
+                "title": "Rest the Batter",
+                "why": "The flour hydrates.",
+                "how": "Rest for 20 minutes.",
+                "ingredients": [],
+                "step": "Make the Batter",
+            },
+            {
+                "category": "sauce",
+                "title": "Honey Syrup",
+                "why": "It adds shine.",
+                "how": "Simmer for 5 minutes.",
+                "ingredients": [{"name": "honey", "amount": "1/2 cup (170 g)"}],
+                "step": None,
+            },
+            {
+                "category": "flavor",
+                "title": "Lemon Zest",
+                "why": "It adds lift.",
+                "how": "Fold it in.",
+                "ingredients": [{"name": "lemon zest", "amount": "1 tbsp (6 g)"}],
+                "step": "Bake",
+            },
+        ],
+        "steps": [
+            {
+                "title": "Make the Batter",
+                "text": "Beat the eggs and sugar, then add the butter and flour.",
+                "ingredients": [1, 2, 3, 0],
+            },
+            {"title": "Bake", "text": "Bake for 30 seconds until golden.", "ingredients": []},
+        ],
+    }
+    return notes | overrides
+
+
+def test_chef_notes_map_steps_to_ingredients_and_go_stale(api_client: TestClient, unique_user: TestUser):
+    tag = random_string(6)
+    recipe = create_recipe(unique_user, f"Pizzelle {tag}", PIZZELLE[0])
+    other = create_recipe(unique_user, f"Pizzelle {tag} Two", PIZZELLE[1])
+    empty = api_client.get(api_routes.insights_recipes_slug_chef_notes(recipe.slug), headers=unique_user.token)
+    assert empty.status_code == 200
+    assert not empty.json()["available"]
+
+    good = chef_notes_for(api_client, unique_user, recipe.slug)
+    wrong_order = chef_notes_for(api_client, unique_user, other.slug)
+    wrong_order["elevations"] = list(reversed(wrong_order["elevations"]))
+    bad_index = chef_notes_for(api_client, unique_user, other.slug)
+    bad_index["steps"][1]["ingredients"] = [9]
+    stale = chef_notes_for(api_client, unique_user, other.slug, fingerprint="0" * 16)
+    body = {"notes": [good, wrong_order, bad_index, stale]}
+    result = api_client.put(api_routes.insights_chef_notes, json=body, headers=unique_user.token).json()
+    assert result == {"stored": 1, "stale": 1, "unknown": 0, "invalid": 2}
+
+    notes = api_client.get(api_routes.insights_recipes_slug_chef_notes(recipe.slug), headers=unique_user.token).json()
+    assert notes["available"] and not notes["stale"]
+    assert [e["category"] for e in notes["elevations"]] == ["texture", "sauce", "flavor"]
+    assert [e["stepIndex"] for e in notes["elevations"]] == [0, None, 1]
+    references = [i.reference_id for i in recipe.recipe_ingredient]
+    assert notes["steps"][0]["references"] == [str(references[n]) for n in (1, 2, 3, 0)]
+    assert notes["steps"][1]["references"] == []
+
+    listed = api_client.get(api_routes.insights_chef_notes, headers=unique_user.token).json()
+    assert [item["slug"] for item in listed if tag in item["name"]] == [recipe.slug]
+
+    data = api_client.get(api_routes.recipes_slug(recipe.slug), headers=unique_user.token).json()
+    data["recipeIngredient"].append({"note": "1 tsp anise seed", "quantity": 0})
+    assert api_client.put(api_routes.recipes_slug(recipe.slug), json=data, headers=unique_user.token).status_code == 200
+    changed = api_client.get(api_routes.insights_recipes_slug_chef_notes(recipe.slug), headers=unique_user.token).json()
+    assert changed["available"] and changed["stale"]
+    assert changed["steps"] == []
+    assert [e["stepIndex"] for e in changed["elevations"]] == [None, None, None]
