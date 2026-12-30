@@ -7,6 +7,7 @@ export const LEAVENINGS = ["commercial_yeast", "sourdough", "hybrid", "none"] as
 export const PREFERMENTS = ["none", "levain", "poolish", "biga", "sponge", "pate_fermentee", "tangzhong"] as const;
 export const SHAPES = ["loaf", "braid", "roll", "bun", "bagel", "flatbread", "pan"] as const;
 export const TIMES = ["under_4h", "same_day", "overnight"] as const;
+export const STATUSES = ["ready", "needs_review"] as const;
 export const SOURCES = ["king_arthur", "fresh_loaf", "baker_app", "own", "other"] as const;
 export const SHELF_ORDER = ["crusty_lean", "wet_open", "stiff_chewy", "soft_everyday", "sweet_rich", "whole_grain"] as const;
 export const SORTS = ["name", "hydration", "enrichment", "time", "last_baked"] as const;
@@ -27,6 +28,7 @@ export interface BreadFilters {
   dairy: boolean;
   time: string[];
   source: string[];
+  status: string[];
   tags: string[];
   categories: string[];
   minRating: number;
@@ -46,6 +48,7 @@ export function emptyFilters(): BreadFilters {
     dairy: false,
     time: [],
     source: [],
+    status: [],
     tags: [],
     categories: [],
     minRating: 0,
@@ -54,7 +57,7 @@ export function emptyFilters(): BreadFilters {
 }
 
 export function activeFilterCount(f: BreadFilters): number {
-  const lists = [f.enrichment, f.flour, f.leavening, f.preferment, f.shape, f.time, f.source, f.tags, f.categories];
+  const lists = [f.enrichment, f.flour, f.leavening, f.preferment, f.shape, f.time, f.source, f.status, f.tags, f.categories];
   return (
     lists.filter(l => l.length).length
     + Number(f.minWholeGrain > 0)
@@ -102,6 +105,7 @@ export function matches(item: BakingRecipeOut, f: BreadFilters): boolean {
   if (f.dairy && !((p.dairyPct ?? 0) > 0)) return false;
   if (!hasAny(f.time, timeBucket(p.totalMinutes))) return false;
   if (!hasAny(f.source, p.sourceKey ?? "own")) return false;
+  if (!hasAny(f.status, p.status)) return false;
   if (f.tags.length && !f.tags.some(t => r.tags.includes(t))) return false;
   if (f.categories.length && !f.categories.some(c => r.categories.includes(c))) return false;
   if (f.minRating > 0 && (r.rating ?? 0) < f.minRating) return false;
@@ -155,6 +159,7 @@ export function filtersFromQuery(q: Query): BreadFilters {
   f.dairy = q.dairy === "1";
   f.time = list(q, "time");
   f.source = list(q, "source");
+  f.status = list(q, "status");
   f.tags = list(q, "tags");
   f.categories = list(q, "categories");
   f.minRating = num(q, "rating", 0);
@@ -179,6 +184,7 @@ export function filtersToQuery(f: BreadFilters): Record<string, string> {
   if (f.dairy) q.dairy = "1";
   put("time", f.time);
   put("source", f.source);
+  put("status", f.status);
   put("tags", f.tags);
   put("categories", f.categories);
   if (f.minRating > 0) q.rating = String(f.minRating);

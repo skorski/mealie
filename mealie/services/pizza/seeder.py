@@ -47,6 +47,13 @@ STYLE_FIELDS = (
 )
 
 
+ACCENT_PAIRS_SEED_KEY = "pizza-pairs:accent"
+
+
+def component_seed_key(key: str) -> str:
+    return f"pizza-component:{key}"
+
+
 def reference_seed_key(name: str) -> str:
     return "pizza-reference:" + re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
 
@@ -110,18 +117,22 @@ class PizzaSeeder:
         profile.texture = data["texture"]
         profile.diet_flags = sorted(set(profile.diet_flags or []) | set(data["diet_flags"]))
 
-    def seed_components(self) -> SeedReport:
+    def seed_components(self, only: set[str] | None = None) -> SeedReport:
         report = SeedReport()
         existing = self._existing_components()
         claimed = {c.food_id: c.key for c in existing.values()}
-        owners = [c for c in self.seed.components if not c.get("same_food_as")]
-        sharers = [c for c in self.seed.components if c.get("same_food_as")]
+        wanted = [c for c in self.seed.components if only is None or c["key"] in only]
+        owners = [c for c in wanted if not c.get("same_food_as")]
+        sharers = [c for c in wanted if c.get("same_food_as")]
         for data in [*owners, *sharers]:
             if data["key"] in existing:
                 report.skipped += 1
                 continue
             owner_key = data.get("same_food_as")
             if owner_key:
+                if owner_key not in existing:
+                    report.skipped += 1
+                    continue
                 owner = existing[owner_key]
                 food = owner.food
                 owner_data = self.seed.by_key[owner_key]
@@ -144,6 +155,8 @@ class PizzaSeeder:
                 accent_only=data["accent_only"],
                 moisture=moisture,
                 texture=texture,
+                melt=data.get("melt"),
+                accent_placement=data.get("accent_placement"),
             )
             self.session.add(component)
             self.session.flush()
@@ -155,8 +168,13 @@ class PizzaSeeder:
 
     # --------------------------------------------------------------- pairs
 
-    def seed_pairs(self) -> tuple[SeedReport, int, int]:
-        """Write curated pairs and clashes on foods. Rows that already exist are left alone."""
+    def seed_pairs(
+        self, pairs: list[tuple[str, str, int]] | None = None, clashes: list[tuple[str, str]] | None = None
+    ) -> tuple[SeedReport, int, int]:
+        """Write curated pairs and clashes on foods, all of the seed's unless given. Rows that already exist
+        are left alone."""
+        seed_pairs = self.seed.pairs if pairs is None else pairs
+        seed_clashes = self.seed.clashes if clashes is None else clashes
         report = SeedReport()
         components = self._existing_components()
         food_of = {key: c.food_id for key, c in components.items()}
@@ -168,10 +186,10 @@ class PizzaSeeder:
             return (x, y) if x < y else (y, x)
 
         levels: dict = {}
-        for a, b, level in self.seed.pairs:
+        for a, b, level in seed_pairs:
             if k := key(a, b):
                 levels[k] = max(levels.get(k, 0), level)
-        clashes = {k for a, b in self.seed.clashes if (k := key(a, b))}
+        clash_keys = {k for a, b in seed_clashes if (k := key(a, b))}
         existing = set(
             self.session.execute(
                 sa.select(FoodAffinityModel.food_a_id, FoodAffinityModel.food_b_id)
@@ -180,8 +198,8 @@ class PizzaSeeder:
             ).all()
         )
         pairs = clash_count = 0
-        for k in sorted(set(levels) | clashes, key=lambda p: (str(p[0]), str(p[1]))):
-            is_clash = k in clashes
+        for k in sorted(set(levels) | clash_keys, key=lambda p: (str(p[0]), str(p[1]))):
+            is_clash = k in clash_keys
             pairs += int(not is_clash)
             clash_count += int(is_clash)
             if k in existing:
@@ -201,6 +219,43 @@ class PizzaSeeder:
             report.created += 1
         self.session.commit()
         return report, pairs, clash_count
+
+    # -------------------------------------------------------------- top-up
+
+    def _pending_additions(self) -> tuple[list[str], bool]:
+        """Components added to the seed after a group was seeded (marked `since`) that this group has not
+        had yet, and whether it still needs the pairs of the "accent" section."""
+        keys = [
+            c["key"]
+            for c in self.seed.components
+            if c.get("since") and not self.baking._has_record(component_seed_key(c["key"]))
+        ]
+        return keys, not self.baking._has_record(ACCENT_PAIRS_SEED_KEY)
+
+    def _record_additions(self, keys: list[str], pairs: bool) -> None:
+        for key in keys:
+            self.baking._record(component_seed_key(key))
+        if pairs:
+            self.baking._record(ACCENT_PAIRS_SEED_KEY)
+
+    def top_up(self) -> int:
+        """Add the seed's later components and accent pairs to a group seeded before them, one time each.
+        A component the user deletes afterwards is not added again. Return the number of rows created."""
+        keys, pairs = self._pending_additions()
+        if not keys and not pairs:
+            return 0
+        created = self.seed_components(only=set(keys)).created
+        fresh = set(keys)
+        added_pairs = [p for p in self.seed.pairs if fresh & {p[0], p[1]}]
+        added_clashes = [c for c in self.seed.clashes if fresh & set(c)]
+        if pairs:
+            added_pairs += self.seed.added_pairs
+            added_clashes += self.seed.added_clashes
+        created += self.seed_pairs(added_pairs, added_clashes)[0].created
+        self._record_additions(keys, pairs)
+        if created:
+            PizzaService(self.session, self.group_id).sync()
+        return created
 
     # -------------------------------------------------------------- styles
 
@@ -307,8 +362,10 @@ class PizzaSeeder:
 
     def seed_all(self, recipe_service, include_references: bool = True) -> PizzaSeedReport:
         out = PizzaSeedReport()
+        additions = self._pending_additions()
         components = self.seed_components()
         pair_report, out.pairs, out.clashes = self.seed_pairs()
+        self._record_additions(*additions)
         styles = self.seed_styles()
         reports = [components, pair_report, styles]
         if include_references:

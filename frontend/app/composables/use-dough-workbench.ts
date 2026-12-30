@@ -1,15 +1,28 @@
 import type { Ref } from "vue";
+import { useLocalStorage } from "@vueuse/core";
 import type { BakingScaleBody } from "~/lib/api/user/baking";
 import type { BakingRecipeDetailOut, BakingScaleMode, DoughItemTypeOut, FlourClass } from "~/lib/api/types/baking";
 import {
   computeWorkbench,
   currentFlourMix,
   rebalanceMix,
+  rowKey,
   workLines,
   type ScaleMode,
   type WorkItem,
   yieldNoun,
 } from "~/lib/baking/workbench";
+import { bakerScaleFactor, recipeItemSize } from "~/lib/baking/scale";
+import { PRODUCT_WEIGHTS_STORAGE_KEY, prefermentHydration } from "~/lib/baking/preferment";
+import { useBakerYeast } from "~/composables/use-baker-yeast";
+
+/** Preferment on hand per recipe slug. Kept in this browser only. */
+export const ON_HAND_STORAGE_KEY = "baker-preferment-on-hand";
+
+export interface OnHandEntry {
+  grams: number | null;
+  hydration: number | null;
+}
 
 export const RECIPE_ITEM_KEY = "recipe";
 
@@ -17,6 +30,9 @@ export interface WorkbenchLabels {
   recipeItem: string;
   recipeItemPlural: string;
   batch: string;
+  /** Name for the preferment row, from the recipe's preferment kind. */
+  preferment: () => string;
+  water: string;
 }
 
 /** State for the bread workbench. All scaling runs in the browser; only saving sends a request. */
@@ -32,23 +48,21 @@ export function useDoughWorkbench(
   const wastePct = ref(0);
   const rowEdits = ref<Record<string, number>>({});
   const flourMix = ref<Record<string, number> | null>(null);
-  const starterOn = ref(false);
-  const starterG = ref(0);
-  const starterHydration = ref(100);
+  const onHandStore = useLocalStorage<Record<string, OnHandEntry>>(ON_HAND_STORAGE_KEY, {});
+  const productWeights = useLocalStorage<Record<string, number>>(PRODUCT_WEIGHTS_STORAGE_KEY, {});
 
   const lines = computed(() => (detail.value ? workLines(detail.value.lines) : []));
 
   function recipeItem(): WorkItem {
     const profile = detail.value?.profile;
-    const count = detail.value?.recipe.recipeYieldQuantity || 1;
-    const weight = profile?.pieceG || (profile?.doughG ? profile.doughG / count : 0);
+    const { count, weightG } = recipeItemSize(profile?.doughG ?? 0, detail.value?.recipe.recipeYieldQuantity, profile?.pieceG);
     const noun = yieldNoun(detail.value?.recipe.recipeYield);
     return {
       key: RECIPE_ITEM_KEY,
       name: noun ?? labels.recipeItem,
       pluralName: noun ?? labels.recipeItemPlural,
       count,
-      weightG: Math.round(weight * 10) / 10,
+      weightG,
       strandOptions: [],
       strands: null,
     };
@@ -61,7 +75,7 @@ export function useDoughWorkbench(
       name: type.name,
       pluralName: type.pluralName,
       count,
-      weightG: type.defaultWeightG,
+      weightG: productWeights.value[type.key] ?? type.defaultWeightG,
       strandOptions: strands,
       strands: strands[0] ?? null,
     };
@@ -86,36 +100,72 @@ export function useDoughWorkbench(
     wastePct.value = 0;
     rowEdits.value = {};
     flourMix.value = null;
-    starterOn.value = false;
-    starterG.value = 0;
-    starterHydration.value = 100;
     doughInput.value = 0;
     flourInput.value = 0;
   }
 
-  const result = computed(() =>
-    computeWorkbench({
+  const slug = computed(() => detail.value?.recipe.slug ?? "");
+  const onHandEntry = computed<OnHandEntry>(() => onHandStore.value[slug.value] ?? { grams: null, hydration: null });
+
+  function setOnHand(patch: Partial<OnHandEntry>) {
+    if (!slug.value) return;
+    const next = { ...onHandEntry.value, ...patch };
+    const { [slug.value]: _, ...rest } = onHandStore.value;
+    onHandStore.value = next.grams === null && next.hydration === null ? rest : { ...rest, [slug.value]: next };
+  }
+
+  /** Grams of preferment on hand, or null to use what the recipe builds. */
+  const onHandG = computed({
+    get: () => onHandEntry.value.grams,
+    set: (grams: number | null) => setOnHand({ grams: grams !== null && Number.isFinite(grams) && grams >= 0 ? grams : null }),
+  });
+
+  function workbench(lineEdits: Record<string, number>) {
+    return computeWorkbench({
       lines: lines.value,
       items: items.value,
       mode: mode.value,
       doughG: doughInput.value,
       flourG: flourInput.value,
       wastePct: wastePct.value,
-      rowEdits: rowEdits.value,
+      rowEdits: Object.keys(lineEdits).length ? withoutYeastRows(rowEdits.value) : rowEdits.value,
+      lineEdits,
       flourMix: flourMix.value,
-      starter: starterOn.value ? { grams: starterG.value, hydration: starterHydration.value } : null,
-    }),
-  );
+      onHand: onHandG.value === null
+        ? null
+        : { grams: onHandG.value, hydration: onHandHydration.value, name: labels.preferment(), waterName: labels.water },
+    });
+  }
 
-  // Start "I have this much starter" from the preferment the formula already builds.
-  watch(starterOn, (on) => {
-    if (!on || starterG.value > 0) return;
-    const rows = result.value.rows;
-    const flour = rows.filter(r => r.role === "flour").reduce((sum, r) => sum + r.buildG, 0);
-    const water = rows.filter(r => r.role === "liquid").reduce((sum, r) => sum + r.buildG, 0);
-    starterG.value = Math.round(rows.reduce((sum, r) => sum + r.buildG, 0));
-    if (flour > 0) starterHydration.value = Math.round((water / flour) * 100);
+  /** Row edits without the yeast rows, which the yeast clock sets instead. */
+  function withoutYeastRows(edits: Record<string, number>) {
+    const keys = new Set([...yeast.info.value.final, ...yeast.info.value.preferment].map(rowKey));
+    return Object.fromEntries(Object.entries(edits).filter(([key]) => !keys.has(key)));
+  }
+
+  /** The formula without the yeast clock's edits. The yeast clock reads this one. */
+  const baseResult = computed(() => workbench({}));
+  const yeast = useBakerYeast(detail, lines, baseResult);
+  const result = computed(() => (yeast.active.value ? workbench(yeast.lineEdits.value) : baseResult.value));
+
+  /** The recipe preferment's own hydration, rounded, or 100 without one. */
+  const targetHydration = computed(() => {
+    const h = prefermentHydration(baseResult.value.prefermentTarget);
+    return h === null ? 100 : Math.round(h);
   });
+
+  const onHandHydration = computed({
+    get: () => onHandEntry.value.hydration ?? targetHydration.value,
+    set: (h: number) => setOnHand({ hydration: Number.isFinite(h) && h >= 0 ? h : null }),
+  });
+
+  function useTarget() {
+    onHandG.value = Math.round(result.value.prefermentTarget.grams);
+  }
+
+  function clearOnHand() {
+    setOnHand({ grams: null, hydration: null });
+  }
 
   const availableTypes = computed(() => itemTypes.value.filter(t => !items.value.some(i => i.key === t.key)));
 
@@ -148,6 +198,9 @@ export function useDoughWorkbench(
     if (target && weightG >= 0) {
       target.weightG = weightG;
       mode.value = "items";
+      if (key !== RECIPE_ITEM_KEY && weightG > 0) {
+        productWeights.value = { ...productWeights.value, [key]: weightG };
+      }
     }
   }
 
@@ -235,10 +288,7 @@ export function useDoughWorkbench(
   }
 
   /** How much bigger this batch is than the recipe as written. Shopping lists use it. */
-  const scaleFactor = computed(() => {
-    const original = detail.value?.profile.doughG;
-    return original && result.value.doughG ? result.value.doughG / original : 1;
-  });
+  const scaleFactor = computed(() => bakerScaleFactor(result.value.doughG, detail.value?.profile.doughG));
 
   watch([detail, itemTypes], reset, { immediate: true });
 
@@ -250,10 +300,13 @@ export function useDoughWorkbench(
     wastePct,
     rowEdits,
     flourMix,
-    starterOn,
-    starterG,
-    starterHydration,
+    onHandG,
+    onHandHydration,
+    targetHydration,
+    useTarget,
+    clearOnHand,
     result,
+    yeast,
     availableTypes,
     scaleFactor,
     reset,

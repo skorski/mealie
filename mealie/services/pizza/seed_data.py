@@ -19,6 +19,9 @@ class PizzaSeed:
     styles: list[dict[str, Any]]
     dough_recipe_styles: list[dict[str, Any]]
     references: list[dict[str, Any]]
+    added_pairs: list[tuple[str, str, int]]
+    """The pairs and clashes in the "accent" section, which groups seeded before it get by a top-up."""
+    added_clashes: list[tuple[str, str]]
 
     def food_key(self, component_key: str) -> str:
         """Components that share a food name the other component; the rest own their food."""
@@ -35,17 +38,26 @@ class PizzaSeed:
 
 
 @cache
-def load_seed() -> PizzaSeed:
+def load_seed(reviewed: bool = True) -> PizzaSeed:
+    """`reviewed` adds the pairs and clashes from the wildcard review to the PRD's own. The pairs for the
+    accent cheese and the parts added after the PRD always load."""
+
     def read(name: str) -> dict[str, Any]:
         return json.loads((SEED_DIR / name).read_text(encoding="utf-8"))
 
     styles = read("styles.json")
     affinities = read("affinities.json")
+    added = affinities.get("accent", {})
+    sections = [affinities, added]
+    if reviewed:
+        sections.append(affinities.get("reviewed", {}))
     return PizzaSeed(
         components=read("components.json")["components"],
-        pairs=[(a, b, int(level)) for a, b, level in affinities["pairs"]],
-        clashes=[(a, b) for a, b in affinities["clashes"]],
+        pairs=[(a, b, int(level)) for section in sections for a, b, level in section.get("pairs", [])],
+        clashes=[(a, b) for section in sections for a, b in section.get("clashes", [])],
         styles=styles["styles"],
         dough_recipe_styles=styles.get("dough_recipe_styles", []),
         references=read("references.json")["references"],
+        added_pairs=[(a, b, int(level)) for a, b, level in added.get("pairs", [])],
+        added_clashes=[(a, b) for a, b in added.get("clashes", [])],
     )

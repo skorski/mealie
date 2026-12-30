@@ -9,7 +9,7 @@
               {{ $t("baking.bakers-percent") }}
             </th>
             <th v-for="d in details" :key="d.recipe.id" scope="col">
-              <NuxtLink :to="`/g/${groupSlug}/bread/${d.recipe.slug}`">{{ d.recipe.name }}</NuxtLink>
+              <NuxtLink :to="`/g/${groupSlug}/r/${d.recipe.slug}`">{{ d.recipe.name }}</NuxtLink>
               <div class="bread-compare__shelf">
                 {{ d.profile.shelf ? $t(`baking.shelf-${d.profile.shelf}`) : "" }}
               </div>

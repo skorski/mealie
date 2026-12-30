@@ -29,7 +29,9 @@ Ratings
 import hashlib
 import math
 from collections import Counter, defaultdict
+from collections.abc import Mapping
 from dataclasses import dataclass, field
+from typing import Protocol
 
 from mealie.services.insights.features import RecipeFeatures
 
@@ -83,7 +85,20 @@ def _v_w(t: float) -> tuple[float, float]:
     return v, v * (v + t)
 
 
-def traits(recipe: RecipeFeatures) -> list[str]:
+class HasTraits(Protocol):
+    """What the model reads of a recipe. RecipeFeatures and the lighter Find rows both have it."""
+
+    @property
+    def family(self) -> str: ...
+    @property
+    def kind(self) -> str: ...
+    @property
+    def cuisine(self) -> str: ...
+    @property
+    def main_ingredient(self) -> str: ...
+
+
+def traits(recipe: HasTraits) -> list[str]:
     return [
         "bias",
         f"family:{recipe.family}",
@@ -187,7 +202,7 @@ def _cholesky_solve(lower: list[list[float]], b: list[float]) -> list[float]:
 
 
 def build_model(
-    recipes: dict[str, RecipeFeatures], swipes: list[tuple[str, str]], ratings: dict[str, int] | None = None
+    recipes: Mapping[str, HasTraits], swipes: list[tuple[str, str]], ratings: dict[str, int] | None = None
 ) -> Model:
     """Laplace approximation of the posterior over trait weights, given the swipes and the ratings."""
     rows: list[tuple[list[int], float]] = []
@@ -457,6 +472,14 @@ def evaluate(
         craved={recipe_id for recipe_id, n in craved.items() if n > 0},
         rateable=sorted(rateable, key=lambda t: (t[0], -t[3], t[1])),
     )
+
+
+def predict(
+    recipes: Mapping[str, HasTraits], swipes: list[tuple[str, str]], ratings: dict[str, int] | None = None
+) -> dict[str, float]:
+    """The like probability of each recipe, as `evaluate` gives it, without picking cards."""
+    model = build_model(recipes, swipes, ratings)
+    return {recipe_id: model.probability(traits(recipe)) for recipe_id, recipe in recipes.items()}
 
 
 def prior_information(recipes: list[RecipeFeatures]) -> dict[str, float]:

@@ -12,10 +12,13 @@
 
     <ul class="pz-card__parts">
       <li v-for="part in parts" :key="part.id" class="pz-card__part">
-        <span class="pz-card__slot">{{ $t(`pizza.slot.${part.slot}`) }}</span>
+        <span class="pz-card__slot">{{ part.kind === "accent" ? $t("pizza.accent") : $t(`pizza.slot.${part.kind}`) }}</span>
         <span class="pz-card__name">
           <v-icon v-if="lockedIds.includes(part.id)" :icon="$globals.icons.lock" size="13" class="pz-card__lock" />
           {{ part.name }}
+          <span v-if="part.kind === 'accent' && suggestion.accentPlacement" class="pz-card__place">
+            {{ $t(`pizza.placement.${suggestion.accentPlacement}`) }}
+          </span>
         </span>
         <span v-if="wildcard && jobsOf(part.id).length" class="pz-card__jobs">
           <span v-for="job in jobsOf(part.id)" :key="job" class="pz-card__job">{{ $t(`pizza.job.${job}`) }}</span>
@@ -79,7 +82,12 @@ const wild = computed(() => (props.wildcard ? (props.suggestion as PizzaWildcard
 
 const parts = computed(() => {
   const s = props.suggestion;
-  return [s.sauce, s.cheese, ...s.toppings, s.finish].filter((p): p is PizzaComponentRef => !!p);
+  const accent = s.accentCheese ? [{ ...s.accentCheese, kind: "accent" }] : [];
+  return [
+    ...[s.sauce, s.cheese].filter((p): p is PizzaComponentRef => !!p).map(p => ({ ...p, kind: p.slot as string })),
+    ...accent,
+    ...[...s.toppings, s.finish].filter((p): p is PizzaComponentRef => !!p).map(p => ({ ...p, kind: p.slot as string })),
+  ];
 });
 
 function jobsOf(id: string) {
@@ -159,6 +167,16 @@ function jobsOf(id: string) {
 
 .pz-card__name {
   font-weight: 600;
+}
+
+.pz-card__place {
+  margin-left: 4px;
+  padding: 0 6px;
+  border-radius: 6px;
+  background: rgba(var(--v-theme-on-surface), 0.07);
+  font-size: 11.5px;
+  font-weight: 500;
+  color: rgba(var(--v-theme-on-surface), 0.7);
 }
 
 .pz-card__lock {

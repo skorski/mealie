@@ -426,6 +426,10 @@ class RepositoryGeneric[Schema: MealieModel, Model: SqlAlchemyBase]:
             pagination.page = 1
 
         offset = (pagination.page - 1) * pagination.per_page
+        ranked = self._select_ranked_page(query, pagination, offset, limit)
+        if ranked is not None:
+            return ranked, count, total_pages
+
         # A query that is already ordered (e.g. by search relevance) keeps random as a tiebreaker only,
         # so it has to go through the full ORDER BY.
         if pagination.order_by == "random" and not query._order_by_clauses:
@@ -438,6 +442,12 @@ class RepositoryGeneric[Schema: MealieModel, Model: SqlAlchemyBase]:
             query = query.order_by(*primary_key).limit(limit)
 
         return query.offset(offset), count, total_pages
+
+    def _select_ranked_page(
+        self, query: Select, pagination: PaginationQuery, offset: int, limit: int | None
+    ) -> Select | None:
+        """One page of an order that the database cannot compute, or None to order in the database."""
+        return None
 
     def _shuffled_ids(self, query: Select, seed: str | None) -> list:
         """

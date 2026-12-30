@@ -252,7 +252,7 @@ const loading = ref(true);
 const pending = ref(0);
 const reviewCount = ref(0);
 const showSources = ref(false);
-const showReview = ref(false);
+const showReview = ref(route.query.review === "1");
 const sheet = ref(false);
 const compareOpen = ref(false);
 const seeding = ref(false);
@@ -303,7 +303,7 @@ function toggleCompare(item: BakingRecipeOut) {
 
 async function load() {
   loading.value = true;
-  const { data } = await api.baking.getRecipes({ kind: "bread", status: "ready" });
+  const { data } = await api.baking.getRecipes({ kind: "bread", status: "listed" });
   items.value = data?.items ?? [];
   pending.value = data?.pending ?? 0;
   loading.value = false;

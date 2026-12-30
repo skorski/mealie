@@ -1,10 +1,12 @@
 import hashlib
 import threading
+import time
 from collections import Counter, defaultdict
 from datetime import UTC, date, datetime, timedelta
 from functools import cache
 from pathlib import Path
 from typing import Any
+from uuid import UUID
 
 from pydantic import UUID4
 
@@ -39,6 +41,12 @@ from mealie.schema.insights.insights import (
     DiscoverTraitOut,
     ElevateOut,
     ElevateSuggestionOut,
+    FindFacetOut,
+    FindFacetValueOut,
+    FindFlagsOut,
+    FindOut,
+    FindQuery,
+    FindRecipeOut,
     FlavorElementOut,
     IngredientGroupOut,
     InsightLabelCreate,
@@ -59,10 +67,11 @@ from mealie.schema.insights.insights import (
 from mealie.schema.openai._base import OpenAIBase
 from mealie.schema.recipe.recipe import RecipeOut
 from mealie.schema.response.pagination import PaginationQuery
+from mealie.schema.user.user import UserRatingSave
 from mealie.services._base_service import BaseService
+from mealie.services.insights import best_match, discover, finder, network, planner, rules
 from mealie.services.insights import blend as blend_math
 from mealie.services.insights import cook as cook_math
-from mealie.services.insights import discover, network, planner, rules
 from mealie.services.insights import elevate as elevate_math
 from mealie.services.insights import fingerprint as fingerprint_module
 from mealie.services.insights.features import IngredientFeature, RecipeFeatures
@@ -73,6 +82,9 @@ from mealie.services.openai import OpenAIService
 _group_locks: defaultdict[str, threading.Lock] = defaultdict(threading.Lock)
 _contexts: dict[str, tuple[tuple[int, float], elevate_math.FlavorContext]] = {}
 _context_lock = threading.Lock()
+_find_synced: dict[str, float] = {}
+FIND_SYNC_SECONDS = 60
+FAVORITES_BACKFILL = "favorites_backfill"
 
 PLAN_FACETS = {"kind", "cuisine", "main"}
 ASK_FACETS = ("main", "kind", "cuisine")
@@ -792,7 +804,7 @@ class InsightsService(BaseService):
         self.sync()
         recipes = self.store.features()
         session_id = self._session(user_id)
-        swipes = [(s.recipe_id, s.choice) for s in self.store.swipes(session_id)]
+        swipes, _, _ = self._taste_swipes(user_id, session_id)
         cravings = [planner.Craving(c.facet, c.value.strip().lower()) for c in request.cravings]
         avoid = [planner.Craving(c.facet, c.value.strip().lower()) for c in request.avoid]
         # What the cook told Discover this week always counts, like the cravings typed here.
@@ -953,20 +965,40 @@ class InsightsService(BaseService):
         self.store.set_rating(self._session(user_id), key, data.rating)
         return self.discover_state(user_id)
 
+    def _taste_swipes(self, user_id: UUID4, session_id: str) -> tuple[list[tuple[str, str]], set[str], set[str]]:
+        """The swipes for the taste model, the recipes that are not new cards, and the user's favorites.
+
+        Favorites count as likes before the swipes of this week. A like of this week on a recipe that is no
+        longer a favorite counts as a skip. Favorites and the recipes whose newest swipe in any week is a
+        dislike are not shown as new cards.
+        """
+        favorites = self.store.favorite_ids(user_id)
+        session = [(s.recipe_id, s.choice) for s in self.store.swipes(session_id)]
+        swiped = {recipe_id for recipe_id, _ in session}
+        taste = [(recipe_id, DiscoverChoice.like.value) for recipe_id in sorted(favorites - swiped)]
+        for recipe_id, choice in session:
+            if choice == DiscoverChoice.like.value and recipe_id not in favorites:
+                choice = DiscoverChoice.skip.value
+            taste.append((recipe_id, choice))
+        passed = {r for r, c in self.store.latest_choices(user_id).items() if c == DiscoverChoice.dislike.value}
+        return taste, (passed | favorites) - swiped, favorites
+
     def discover_state(self, user_id: UUID4, cards: int = 3) -> DiscoverStateOut:
         self.sync()
+        self.backfill_favorites(user_id)
         session_id = self._session(user_id)
         recipes = self.store.features()
         swipes = [(s.recipe_id, s.choice) for s in self.store.swipes(session_id)]
+        taste, hidden, favorites = self._taste_swipes(user_id, session_id)
         asked_cravings, asked_avoid = self._asks(session_id)
         craved, avoided = self._ask_matches(recipes, asked_cravings, asked_avoid)
         result = discover.evaluate(
             session_id,
             recipes,
-            swipes,
+            taste,
             count=cards,
             craved=craved,
-            avoided=avoided,
+            avoided=avoided | hidden,
             ratings=self.store.ratings(session_id),
         )
         self.store.save_predictions(session_id, [(recipe_id, p, i) for recipe_id, (p, i) in result.predictions.items()])
@@ -992,6 +1024,7 @@ class InsightsService(BaseService):
                     cuisine=r.cuisine,
                     predicted_like=p,
                     craved=r.recipe_id in result.craved,
+                    favorite=r.recipe_id in favorites,
                 )
                 for r, p in result.recommendations
             ],
@@ -1025,13 +1058,179 @@ class InsightsService(BaseService):
         if self.store.feature_by_slug(str(recipe_id)) is None:
             raise ValueError("unknown recipe")
         session_id = self._session(user_id)
-        self.store.add_swipe(session_id, str(recipe_id), choice.value)
+        created_favorite = False
+        if choice == DiscoverChoice.like:
+            created_favorite = self.set_favorite(user_id, str(recipe_id), True)
+        self.store.add_swipe(session_id, str(recipe_id), choice.value, created_favorite)
         return self.discover_state(user_id)
 
     def undo(self, user_id: UUID4) -> DiscoverStateOut:
         session_id = self._session(user_id)
-        self.store.remove_last_swipe(session_id)
+        removed = self.store.remove_last_swipe(session_id)
+        if removed is not None:
+            swipe, created_favorite = removed
+            if swipe.choice == DiscoverChoice.like.value and created_favorite:
+                self.set_favorite(user_id, swipe.recipe_id, False)
         return self.discover_state(user_id)
+
+    # --------------------------------------------------------- favorites ---
+
+    def set_favorite(self, user_id: UUID4, recipe_id: str, favorite: bool) -> bool:
+        """Set the user's Mealie favorite for a recipe, as the favorites API does. Return True if it changed."""
+        ratings = self.group_repos.user_ratings
+        current = ratings.get_by_user_and_recipe(user_id, UUID(recipe_id))
+        if current is None:
+            if not favorite:
+                return False
+            ratings.create(UserRatingSave(user_id=user_id, recipe_id=recipe_id, rating=None, is_favorite=True))
+            return True
+        if current.is_favorite == favorite:
+            return False
+        current.is_favorite = favorite
+        ratings.update(current.id, current)
+        return True
+
+    def backfill_favorites(self, user_id: UUID4) -> int:
+        """Make each recipe that the user liked in Discover a favorite. Runs once for each user.
+
+        A recipe counts when its newest swipe in any week is a like. A like of the active week that
+        makes a favorite is marked, so undo of that swipe removes the favorite again.
+        """
+        key = f"{FAVORITES_BACKFILL}:{user_id}"
+        if self.store.meta(key):
+            return 0
+        recipes = {m.recipe_id for m in self.store.recipe_markers()}
+        active = self.store.active_session(user_id)
+        positions = self.store.session_like_positions(active) if active else {}
+        added = 0
+        for recipe_id, choice in self.store.latest_choices(user_id).items():
+            if choice != DiscoverChoice.like.value or recipe_id not in recipes:
+                continue
+            if self.set_favorite(user_id, recipe_id, True):
+                added += 1
+                if active and recipe_id in positions:
+                    self.store.mark_created_favorite(active, positions[recipe_id])
+        self.store.set_meta(key, str(time.time()))
+        if added:
+            self.logger.info(f"insights: made {added} Discover likes into favorites for user {user_id}")
+        return added
+
+    # -------------------------------------------------------------- find ---
+
+    def _sync_for_find(self) -> None:
+        group = str(self.group_id)
+        now = time.monotonic()
+        if now - _find_synced.get(group, -FIND_SYNC_SECONDS) < FIND_SYNC_SECONDS:
+            return
+        if self.sync(wait=False):
+            _find_synced[group] = now
+
+    def find(self, user_id: UUID4, household_id: UUID4 | None, query: FindQuery) -> FindOut:
+        """Filter the group's recipes and count every facet value with the other filters applied."""
+        self._sync_for_find()
+        self.backfill_favorites(user_id)
+        session_id = self.store.active_session(user_id)
+        items = finder.build_items(
+            self.store.find_rows(user_id, household_id),
+            self.store.find_features(),
+            self.store.latest_choices(user_id),
+            self.store.predictions(session_id) if session_id else {},
+        )
+        terms = query.q.lower().split()
+        filters = finder.FindFilters(
+            facets={
+                "cuisine": set(query.cuisine),
+                "family": set(query.family),
+                "kind": set(query.kind),
+                "main_ingredient": set(query.main_ingredient),
+                "source": set(query.source),
+            },
+            flags={name for name in finder.FLAGS if getattr(query, name, False)},
+            include_passed=query.include_passed,
+            terms=terms,
+        )
+        result = finder.search(items, filters)
+        ordered = finder.sort_items(result.items, query.sort.value, terms, query.seed)
+        start = (query.page - 1) * query.per_page
+        page = ordered[start : start + query.per_page]
+
+        facets = []
+        for name in finder.FACETS:
+            selected = filters.facets[name]
+            values = {item.facet(name) for item in items} | selected
+            counts = result.facet_counts[name]
+            facets.append(
+                FindFacetOut(
+                    name=name,
+                    values=sorted(
+                        (
+                            FindFacetValueOut(
+                                value=value,
+                                label=finder.facet_label(name, value),
+                                count=counts[value],
+                                selected=value in selected,
+                            )
+                            for value in values
+                        ),
+                        key=lambda v: (-v.count, v.label.lower()),
+                    ),
+                )
+            )
+        total = len(result.items)
+        return FindOut(
+            total=total,
+            page=query.page,
+            per_page=query.per_page,
+            total_pages=(total + query.per_page - 1) // query.per_page,
+            seed=query.seed,
+            items=[
+                FindRecipeOut(
+                    recipe_id=item.row.recipe_id,
+                    slug=item.row.slug,
+                    name=item.row.name,
+                    image=item.row.image,
+                    favorite=item.row.favorite,
+                    passed=item.passed,
+                    rating=item.row.user_rating or item.row.rating,
+                    total_minutes=item.minutes,
+                    last_made=item.row.last_made,
+                    source=item.source,
+                    source_name=finder.source_name(item.source),
+                    family=item.family,
+                    kind=item.kind,
+                    cuisine=item.cuisine,
+                    main_ingredient=item.main_ingredient,
+                    vegetarian=item.vegetarian,
+                )
+                for item in page
+            ],
+            facets=facets,
+            flags=FindFlagsOut(**{name: result.flag_counts[name] for name in finder.FLAGS}),
+        )
+
+    # -------------------------------------------------------- best match ---
+
+    def best_match_positions(self, user_id: UUID4, seed: str | None = None) -> dict[str, int]:
+        """The position of each recipe of the group in the Best match order for the user.
+
+        All requests with the same seed get the same ranking for a time, so the pages of one listing agree.
+        """
+        key = (str(self.group_id), str(user_id), seed or "")
+        positions = best_match.cached(key)
+        if positions is not None:
+            return positions
+        session_id = self.store.active_session(user_id)
+        if session_id:
+            taste, _, _ = self._taste_swipes(user_id, session_id)
+            ratings = self.store.ratings(session_id)
+        else:
+            taste = [(recipe_id, DiscoverChoice.like.value) for recipe_id in sorted(self.store.favorite_ids(user_id))]
+            ratings = {}
+        predictions = discover.predict(self.store.find_features(), taste, ratings) if taste or ratings else {}
+        passed = {r for r, c in self.store.latest_choices(user_id).items() if c == DiscoverChoice.dislike.value}
+        positions = best_match.rank(self.store.match_rows(user_id), predictions, passed)
+        best_match.remember(key, positions, seeded=bool(seed))
+        return positions
 
     def reset(self, user_id: UUID4) -> DiscoverStateOut:
         self.store.start_session(user_id)
@@ -1046,7 +1245,11 @@ def sync_all_groups() -> None:
         repos = get_repositories(session, group_id=None, household_id=None)
         for group in repos.groups.page_all(PaginationQuery(page=1, per_page=-1)).items:
             group_repos = get_repositories(session, group_id=group.id, household_id=None)
-            InsightsService(group_repos, group_repos, group.id).sync()
+            service = InsightsService(group_repos, group_repos, group.id)
+            service.sync()
+            members = service.store.group_user_ids()
+            for user_id in service.store.discover_user_ids() & members:
+                service.backfill_favorites(UUID(user_id))
 
 
 def start_background_sync() -> None:

@@ -16,6 +16,9 @@
         <v-btn variant="tonal" rounded="lg" :prepend-icon="$globals.icons.bookshelf" :to="`/g/${groupSlug}/pizza/builds`">
           {{ $t("pizza.builds") }}
         </v-btn>
+        <v-btn variant="tonal" rounded="lg" :prepend-icon="$globals.icons.scaleBalance" :to="`/g/${groupSlug}/pizza/dough`">
+          {{ $t("pizza.dough-calc.title") }}
+        </v-btn>
         <v-btn
           variant="text"
           rounded="lg"
@@ -135,7 +138,26 @@
             :no-cheese="b.locks.value.noCheese"
             :complete="!!b.locks.value.cheeseId || b.locks.value.noCheese"
             @toggle="id => b.toggle('cheese', id)"
-            @toggle-no-cheese="b.toggleNoCheese()"
+            @toggle-none="b.toggleNoCheese()"
+            @explore="explore"
+          />
+          <PizzaSlotCard
+            v-if="!b.locks.value.noCheese"
+            kind="accent"
+            :title="$t('pizza.slot.accent')"
+            :icon="$globals.icons.cheese"
+            :groups="b.optionGroups('accent')"
+            :locked="lockedOf([b.locks.value.accentId])"
+            :name-of="componentOptionName"
+            :food-of="componentFood"
+            :reason-text="b.reasonText"
+            :no-accent="b.locks.value.noAccent"
+            :placement="b.accentPlacement.value"
+            :complete="!!b.locks.value.accentId || b.locks.value.noAccent"
+            :hint="$t('pizza.accent-hint')"
+            @toggle="id => b.toggle('accent', id)"
+            @toggle-none="b.toggleNoAccent()"
+            @placement="p => b.setPlacement(p)"
             @explore="explore"
           />
           <PizzaSlotCard
@@ -408,7 +430,16 @@ const saved = ref<{ id: string; key: string; recipeSlug: string | null } | null>
 /** Parts and size of the pizza on screen, to tell whether it was saved already. */
 function saveKey() {
   const l = b.locks.value;
-  return JSON.stringify([l.styleId, l.sauceId, l.cheeseId, [...l.toppingIds].sort(), l.finishId, b.size.value]);
+  return JSON.stringify([
+    l.styleId,
+    l.sauceId,
+    l.cheeseId,
+    l.accentId,
+    b.accentPlacement.value,
+    [...l.toppingIds].sort(),
+    l.finishId,
+    b.size.value,
+  ]);
 }
 
 const canSave = computed(() => !!b.locks.value.styleId && b.parts.value.length > 0);
@@ -470,7 +501,7 @@ async function saveBuild(): Promise<string | null> {
     lengthIn: pan ? s.lengthIn || null : null,
     widthIn: pan ? s.widthIn || null : null,
     doughGPerSqin: s.doughGPerSqin || null,
-    parts: b.parts.value.map(componentId => ({ componentId, wasLocked: true })) as PizzaBuildIn["parts"],
+    parts: b.roledParts().map(p => ({ ...p, wasLocked: true })) as PizzaBuildIn["parts"],
   };
   const { data } = await api.pizza.createBuild(body);
   if (!data) {

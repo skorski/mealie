@@ -23,12 +23,15 @@
       <p v-if="entry.profile.reviewReasons.includes('no_flour_weight')" class="review__reason">
         {{ $t("baking.reason-no-flour-weight") }}
       </p>
+      <p v-if="entry.profile.reviewReasons.includes('check_totals')" class="review__reason">
+        {{ $t("baking.reason-check-totals", { total: Math.round(entry.profile.totalPct ?? 0), hydration: Math.round(entry.profile.hydrationEffective ?? 0) }) }}
+      </p>
 
       <ul class="review__lines">
         <li v-for="line in flagged(entry)" :key="line.referenceId ?? line.position" class="review__line">
           <div class="review__line-name">
             {{ line.displayName }}
-            <span class="review__line-why">{{ line.grams === null ? $t("baking.reason-missing-grams") : $t("baking.reason-not-dough") }}</span>
+            <span class="review__line-why">{{ $t("baking.reason-missing-grams") }}</span>
           </div>
           <div class="review__line-actions">
             <v-text-field
@@ -97,13 +100,15 @@ function key(entry: BakingRecipeDetailOut, line: BakingLineOut) {
 }
 
 function flagged(entry: BakingRecipeDetailOut): BakingLineOut[] {
-  const notDough = new Set(
-    entry.profile.reviewReasons.filter(r => r.startsWith("not_dough_line:")).map(r => r.slice("not_dough_line:".length)),
+  const missing = new Set(
+    entry.profile.reviewReasons.filter(r => r.startsWith("missing_grams:")).map(r => r.slice("missing_grams:".length)),
   );
   return entry.lines.filter(
     l =>
       (COUNTED_STAGES as readonly string[]).includes(l.stage)
-      && ((l.grams === null && !!l.referenceId) || notDough.has(l.displayName)),
+      && l.grams === null
+      && !!l.referenceId
+      && missing.has(l.displayName),
   );
 }
 

@@ -65,6 +65,12 @@
           <RecipePageBlendBanner v-if="!isEditForm && !isCookMode" :recipe="recipe" />
           <RecipePageElevate v-if="!isEditForm && !isCookMode" :recipe="recipe" />
           <RecipePageChefTeaser v-if="!isEditForm && !isCookMode" :recipe="recipe" />
+          <BakingRecipePanel
+            v-if="!isEditForm && !isCookMode && isOwnGroup"
+            v-model:scale="scale"
+            :recipe="recipe"
+            @saved="reloadRecipe"
+          />
           <div v-if="!isEditForm && !isCookMode" class="d-flex justify-end mb-2 d-print-none">
             <InsightSegmented
               v-model="layoutPreferences.layout"
@@ -259,6 +265,7 @@ import RecipePageChefNotes from "./RecipePageParts/RecipePageChefNotes.vue";
 import RecipePageChefTeaser from "./RecipePageParts/RecipePageChefTeaser.vue";
 import RecipePageModernist from "./RecipePageParts/RecipePageModernist.vue";
 import InsightSegmented, { type SegmentedOption } from "~/components/Domain/Recipe/RecipeBlend/InsightSegmented.vue";
+import BakingRecipePanel from "~/components/Domain/Baking/BakingRecipePanel.vue";
 import { type RecipeLayout, useRecipeLayoutPreferences } from "~/composables/use-users/preferences";
 import RecipePageInfoEditor from "./RecipePageParts/RecipePageInfoEditor.vue";
 import RecipePageComments from "./RecipePageParts/RecipePageComments.vue";
@@ -305,6 +312,15 @@ const { pageMode, setMode, isEditForm, isEditJSON, isCookMode, isEditMode, isPar
   = usePageState(recipe.value.slug);
 const { deactivateNavigationWarning } = useNavigationWarning();
 const scale = ref(1);
+
+/** The Baker panel saved new amounts into the recipe; show them at scale 1. */
+async function reloadRecipe() {
+  const { data } = await api.recipes.getOne(recipe.value.slug);
+  if (data) {
+    recipe.value = data;
+    scale.value = 1;
+  }
+}
 
 const i18n = useI18n();
 const layoutPreferences = useRecipeLayoutPreferences();

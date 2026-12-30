@@ -59,6 +59,11 @@ export function displayGrams(grams: number): string {
   return Math.round(grams).toFixed(0);
 }
 
+/** Like `displayGrams`, but yeast to 0.01 g: doses under a gram matter. */
+export function displayRowGrams(role: string, grams: number): string {
+  return role === "yeast" ? (Math.round(grams * 100) / 100).toFixed(2) : displayGrams(grams);
+}
+
 export function formatPct(pct: number): string {
   return `${Number(pct.toFixed(2))}%`;
 }

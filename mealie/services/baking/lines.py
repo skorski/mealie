@@ -72,6 +72,8 @@ VOLUME_UNITS: dict[str, float] = {
 PACKET_UNITS = ("packet", "packets", "envelope", "envelopes", "package", "packages", "sachet", "sachets")
 YEAST_PACKET_G = 7.0
 PIECE_UNITS = ("clove", "cloves", "large", "medium", "small", "whole", "piece", "pieces", "each")
+SMALL_VOLUME_ML = 30.0
+SMALL_VOLUME_DENSITY = 0.6
 STANDARD_UNIT_GRAMS = {"gram": 1.0, "kilogram": 1000.0, "ounce": 28.3495, "pound": 453.592}
 STANDARD_UNIT_ML = {"milliliter": 1.0, "liter": 1000.0, "cup": 236.588, "fluid_ounce": 29.574}
 
@@ -134,6 +136,11 @@ _PREFERMENT_REF_RE = re.compile(
     re.I,
 )
 _AS_NEEDED_RE = re.compile(r"\b(?:as needed|to taste|if needed|as required)\b", re.I)
+# "1 pound flour, or as needed" gives an amount; the remark only allows a little more
+_OR_AS_NEEDED_RE = re.compile(r"\b(?:or|plus)\s+(?:more\s+)?(?:as needed|if needed|as required)\b", re.I)
+_OPTIONAL_RE = re.compile(r"\boptional\b", re.I)
+# "a pinch of salt" or "pinch of yeast" has no number
+_BARE_SMALL_RE = re.compile(r"^\W*(?:a\s+)?(pinch|dash)\b", re.I)
 _ALT_RE = re.compile(r"\s+or\s+", re.I)
 
 _SECTION_PREFERMENTS: tuple[tuple[str, str], ...] = (
@@ -153,7 +160,23 @@ _SECTION_PREFERMENTS: tuple[tuple[str, str], ...] = (
     ("preferment", "preferment"),
     ("pre ferment", "preferment"),
 )
-_SECTION_FINISH = ("finish", "brush", "egg wash", "glaze", "for the pan", "for the top", "dusting", "wash")
+_SECTION_FINISH = (
+    "finish",
+    "brush",
+    "egg wash",
+    "glaze",
+    "for the pan",
+    "for the top",
+    "dusting",
+    "wash",
+    "boil",
+    "bath",
+    "poach",
+    "seasoning",
+    "coating",
+    "drizzle",
+    "sprinkl",
+)
 _SECTION_NOT_DOUGH = (
     "sauce",
     "topping",
@@ -185,6 +208,16 @@ def section_stage(title: str | None) -> tuple[str | None, str | None]:
     if any(word in norm for word in _SECTION_NOT_DOUGH):
         return "not_dough", None
     return "dough", None
+
+
+def is_preferment_reference(text: str) -> bool:
+    """True for "All of the poolish" and similar lines that add a preferment section to the final dough."""
+    return bool(_PREFERMENT_REF_RE.search(text))
+
+
+def without_side_remarks(text: str) -> str:
+    """Drop "plus more for dusting" and similar remarks that do not change what the line is for."""
+    return _SIDE_REMARK_RE.sub(" ", text)
 
 
 def parse_number(text: str) -> float | None:
@@ -338,6 +371,9 @@ class ParsedLine:
     is_known_food: bool = True
     starter_hydration: float | None = None
     text: str = ""
+    is_optional: bool = False
+    extra_kind: str | None = None
+    """Set when the line is not part of the dough: topping, filling, glaze, wash, boil, greasing, frying, serving."""
     reasons: list[str] = field(default_factory=list)
 
     @property
@@ -409,10 +445,16 @@ def _resolve_grams(
         ml = quantity * unit_ml
     elif found_volume := find_volume(first):
         ml, estimated = found_volume
+    elif bare := _BARE_SMALL_RE.search(first):
+        ml = VOLUME_UNITS[bare.group(1).lower()]
     if ml is not None:
         if composition.density_g_per_ml:
             parsed.grams, parsed.grams_source = ml * composition.density_g_per_ml, "volume"
             parsed.is_estimated = estimated
+        elif ml <= SMALL_VOLUME_ML:
+            # a spoon of a spice or powder with no known density: a small error does not move the formula
+            parsed.grams, parsed.grams_source = ml * SMALL_VOLUME_DENSITY, "volume"
+            parsed.is_estimated = True
         return
     _resolve_count(parsed, line, structured=structured, first=first, quantity=quantity)
 
@@ -483,6 +525,7 @@ def parse_line(
     elif stage == "dough" and composition.role == "inclusion":
         stage = "inclusion"
     as_needed = bool(_AS_NEEDED_RE.search(remark_free) or _PREFERMENT_REF_RE.search(text))
+    amount_with_remark = bool(_OR_AS_NEEDED_RE.search(text)) and not _PREFERMENT_REF_RE.search(text)
 
     parsed = ParsedLine(
         reference_id=line.reference_id,
@@ -497,10 +540,13 @@ def parse_line(
         as_needed=as_needed,
         is_known_food=known,
         text=text,
+        is_optional=bool(_OPTIONAL_RE.search(text)),
     )
     parsed.written_percent = find_percent(first)
 
     _resolve_grams(parsed, line, override, structured=structured, first=first, weight_text=weight_text)
+    if amount_with_remark and parsed.grams is not None:
+        parsed.as_needed = False
 
     if override:
         if override.role:

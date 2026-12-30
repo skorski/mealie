@@ -1,6 +1,9 @@
+from datetime import UTC, datetime
+
 import pytest
 
-from mealie.services.insights import blend, discover, rules
+from mealie.repos.repository_insights import FindFeatureRow, FindRecipeRow, MatchRow
+from mealie.services.insights import best_match, blend, discover, finder, rules
 from mealie.services.insights.features import IngredientFeature, RecipeFeatures
 from mealie.services.insights.fingerprint import fingerprint, ingredient_lines
 
@@ -238,3 +241,131 @@ def test_trait_key_round_trips_trait_label():
         assert discover.trait_key(*discover.trait_label(trait)) == trait
     assert discover.trait_key("kind", "cookie") is None
     assert discover.trait_key("ingredient", "salmon") is None
+
+
+@pytest.mark.parametrize(
+    "url, key, name",
+    [
+        ("https://www.kingarthurbaking.com/recipes/bread", "kingarthurbaking.com", "King Arthur Baking"),
+        ("https://assets.atlasobscura.com/foods/pizza", "atlasobscura.com", "Atlas Obscura"),
+        ("www.seriouseats.com/eggs", "seriouseats.com", "Serious Eats"),
+        ("https://www.bbcgoodfood.co.uk/recipes/x", "bbcgoodfood.co.uk", "Bbcgoodfood"),
+        ("https://the-pasta-blog.com/x", "the-pasta-blog.com", "The Pasta Blog"),
+        (None, "none", "Your recipes"),
+        ("", "none", "Your recipes"),
+    ],
+)
+def test_find_source_key_and_name(url: str | None, key: str, name: str):
+    assert finder.source_key(url) == key
+    assert finder.source_name(key) == name
+
+
+@pytest.mark.parametrize(
+    "text, minutes",
+    [
+        ("45 minutes", 45),
+        ("1 hour 10 minutes", 70),
+        ("1½ hours", 90),
+        ("30 minutes (plus marinating)", 30),
+        ("PT1H30M", 90),
+        ("2 hrs", 120),
+        ("overnight", None),
+        (None, None),
+    ],
+)
+def test_find_parse_minutes(text: str | None, minutes: int | None):
+    assert finder.parse_minutes(text) == minutes
+
+
+def find_row(recipe_id: str, **overrides) -> FindRecipeRow:
+    values = {
+        "recipe_id": recipe_id,
+        "slug": recipe_id,
+        "name": f"Recipe {recipe_id}",
+        "image": "img",
+        "org_url": None,
+        "total_time": None,
+        "total_time_seconds": None,
+        "prep_time_seconds": None,
+        "perform_time_seconds": None,
+        "rating": None,
+        "user_rating": None,
+        "favorite": False,
+        "last_made": None,
+        "created_at": None,
+    }
+    return FindRecipeRow(**(values | overrides))
+
+
+def find_feature(recipe_id: str, cuisine: str, family: str = "main", kind: str = "pasta") -> FindFeatureRow:
+    return FindFeatureRow(recipe_id, "dish", family, kind, cuisine, "beef", False)
+
+
+def test_find_counts_each_facet_with_the_other_filters():
+    rows = [
+        find_row("a", org_url="https://seriouseats.com/a", total_time_seconds=20 * 60),
+        find_row("b", org_url="https://seriouseats.com/b", favorite=True),
+        find_row("c", org_url="https://budgetbytes.com/c"),
+        find_row("d", org_url="https://budgetbytes.com/d"),
+    ]
+    features = {
+        "a": find_feature("a", "italian"),
+        "b": find_feature("b", "mexican", "dessert", "cookie"),
+        "c": find_feature("c", "italian"),
+        "d": find_feature("d", "italian"),
+    }
+    items = finder.build_items(rows, features, {"d": "dislike", "b": "dislike"}, {})
+    filters = finder.FindFilters(facets={"cuisine": {"italian"}, "source": {"seriouseats.com"}})
+    result = finder.search(items, filters)
+
+    assert [i.row.recipe_id for i in result.items] == ["a"]
+    # Cuisine counts keep the source filter: two Serious Eats recipes, one of each cuisine.
+    assert result.facet_counts["cuisine"] == {"italian": 1, "mexican": 1}
+    # Source counts keep the cuisine filter; the passed recipe d stays hidden.
+    assert result.facet_counts["source"] == {"seriouseats.com": 1, "budgetbytes.com": 1}
+    assert result.facet_counts["kind"] == {"main/pasta": 1}
+    assert result.flag_counts["quick"] == 1
+    # A favorite is never hidden as passed, even when its newest swipe is a dislike.
+    assert not next(i for i in items if i.row.recipe_id == "b").passed
+
+    shown = finder.search(items, finder.FindFilters(facets={"cuisine": {"italian"}}, include_passed=True))
+    assert {i.row.recipe_id for i in shown.items} == {"a", "c", "d"}
+    hidden = finder.search(items, finder.FindFilters(facets={"cuisine": {"italian"}}))
+    assert {i.row.recipe_id for i in hidden.items} == {"a", "c"}
+    assert hidden.flag_counts["passed"] == 1
+
+
+def test_find_random_order_repeats_for_a_seed():
+    rows = [find_row(str(i), image=None if i % 3 == 0 else "img") for i in range(30)]
+    items = finder.build_items(rows, {}, {}, {})
+    first = [i.row.recipe_id for i in finder.sort_items(items, "random", [], 7)]
+    assert first == [i.row.recipe_id for i in finder.sort_items(items, "random", [], 7)]
+    assert first != [i.row.recipe_id for i in finder.sort_items(items, "random", [], 8)]
+    # Recipes with a picture come first, also in a random order.
+    assert {int(recipe_id) % 3 for recipe_id in first[-10:]} == {0}
+
+
+def match_row(recipe_id: str, **fields) -> MatchRow:
+    defaults: dict = {"has_image": False, "favorite": False, "user_rating": None, "rating": None, "created_at": None}
+    return MatchRow(recipe_id=recipe_id, **(defaults | fields))
+
+
+def test_best_match_rank_uses_own_rating_before_group_rating_and_newest_on_ties():
+    old, new = datetime(2024, 1, 1, tzinfo=UTC), datetime(2025, 1, 1, tzinfo=UTC)
+    rows = [
+        match_row("own-low", user_rating=1, rating=5),
+        match_row("group-high", rating=5),
+        match_row("old", created_at=old),
+        match_row("new", created_at=new),
+        match_row("passed-favorite", favorite=True),
+        match_row("picture", has_image=True, created_at=old),
+    ]
+    positions = best_match.rank(rows, {}, passed={"passed-favorite"})
+    assert sorted(positions, key=positions.__getitem__) == [
+        "passed-favorite",
+        "group-high",
+        "picture",
+        "new",
+        "old",
+        "own-low",
+    ]

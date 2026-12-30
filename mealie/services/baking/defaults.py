@@ -2,7 +2,8 @@
 
 Each group gets the Baker formulas and the full pizza data one time: when it has no pizza styles and no
 pizza components. A group that has pizza data is never seeded again, so recipes that a user deletes stay
-deleted. The seeders add only what is missing.
+deleted. The seeders add only what is missing. Components added to the seed later reach groups that have
+pizza data through a one-time top-up.
 """
 
 import threading
@@ -67,14 +68,23 @@ def seed_group_defaults(session: Session, group_id: UUID) -> bool:
     return True
 
 
+def top_up_group(session: Session, group_id: UUID) -> int:
+    """Add the seed's later pizza components and pairs to a group that already has pizza data."""
+    if needs_defaults(session, group_id):
+        return 0
+    repos = get_repositories(session, group_id=group_id, household_id=None)
+    return PizzaSeeder(session, repos, group_id).top_up()
+
+
 def seed_missing_defaults() -> int:
-    """Seed every group that has no pizza data. Return the number of groups seeded."""
+    """Seed every group that has no pizza data and top up the rest. Return the number of groups seeded."""
     logger = root_logger.get_logger()
     seeded = 0
     with _lock, session_context() as session:
         for group_id in list(session.scalars(select(Group.id))):
             try:
                 seeded += seed_group_defaults(session, group_id)
+                top_up_group(session, group_id)
             except Exception:
                 session.rollback()
                 logger.exception(f"Bread and Pizza defaults failed for group {group_id}")

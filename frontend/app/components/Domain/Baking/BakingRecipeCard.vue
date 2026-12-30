@@ -1,6 +1,6 @@
 <template>
   <article class="bread-card" :class="{ 'bread-card--selected': selected }">
-    <NuxtLink :to="workbenchLink(item.recipe.slug)" class="bread-card__media" :aria-label="item.recipe.name">
+    <NuxtLink :to="recipeLink(item.recipe.slug)" class="bread-card__media" :aria-label="item.recipe.name">
       <img
         v-if="item.recipe.image && !imageFailed"
         :src="recipeSmallImage(item.recipe.id, item.recipe.image)"
@@ -11,14 +11,17 @@
       <div v-else class="bread-card__placeholder">
         <v-icon :icon="$globals.icons.breadSlice" size="34" />
       </div>
-      <span v-if="item.profile.isEstimated" class="bread-card__badge">
+      <span v-if="item.profile.status === 'needs_review'" class="bread-card__badge bread-card__badge--check" :title="$t('baking.check-description')">
+        {{ $t("baking.check") }}
+      </span>
+      <span v-else-if="item.profile.isEstimated" class="bread-card__badge">
         {{ $t("baking.estimated") }}
       </span>
     </NuxtLink>
 
     <div class="bread-card__body">
       <div class="bread-card__head">
-        <NuxtLink :to="workbenchLink(item.recipe.slug)" class="bread-card__name">
+        <NuxtLink :to="recipeLink(item.recipe.slug)" class="bread-card__name">
           {{ item.recipe.name }}
         </NuxtLink>
         <v-checkbox-btn
@@ -51,7 +54,7 @@
             <NuxtLink
               v-for="s in similar"
               :key="s.direction"
-              :to="workbenchLink(s.recipe.slug)"
+              :to="recipeLink(s.recipe.slug)"
               class="bread-card__like-link"
             >
               <span class="bread-card__direction">{{ $t(`baking.direction-${s.direction}`) }}</span>
@@ -93,8 +96,8 @@ const loading = ref(false);
 const similar = ref<BakingSimilarOut[]>([]);
 let loaded = false;
 
-function workbenchLink(slug: string) {
-  return `/g/${props.groupSlug}/bread/${slug}`;
+function recipeLink(slug: string) {
+  return `/g/${props.groupSlug}/r/${slug}`;
 }
 
 const tagline = computed(() => {
@@ -191,6 +194,11 @@ async function toggleSimilar() {
   font-weight: 600;
   background: rgba(0, 0, 0, 0.6);
   color: #fff;
+}
+
+.bread-card__badge--check {
+  background: rgb(var(--v-theme-warning));
+  color: rgb(var(--v-theme-on-warning));
 }
 
 .bread-card__body {

@@ -227,6 +227,12 @@ const topLinks = computed<SideBarLink[]>(() => [
     restricted: false,
   },
   {
+    icon: $globals.icons.imageSearch,
+    to: `/g/${groupSlug.value}/recipes/find`,
+    title: i18n.t("recipe-insights.find-title"),
+    restricted: true,
+  },
+  {
     icon: $globals.icons.search,
     to: `/g/${groupSlug.value}/recipes/finder`,
     title: i18n.t("recipe-finder.recipe-finder"),
@@ -240,9 +246,29 @@ const topLinks = computed<SideBarLink[]>(() => [
   },
   {
     icon: $globals.icons.pizza,
-    to: `/g/${groupSlug.value}/pizza`,
     title: i18n.t("pizza.pizza"),
     restricted: true,
+    childrenStartExpanded: route.path.startsWith(`/g/${groupSlug.value}/pizza`),
+    children: [
+      {
+        icon: $globals.icons.pizza,
+        to: `/g/${groupSlug.value}/pizza`,
+        title: i18n.t("pizza.builder"),
+        restricted: true,
+      },
+      {
+        icon: $globals.icons.bookshelf,
+        to: `/g/${groupSlug.value}/pizza/builds`,
+        title: i18n.t("pizza.builds"),
+        restricted: true,
+      },
+      {
+        icon: $globals.icons.scaleBalance,
+        to: `/g/${groupSlug.value}/pizza/dough`,
+        title: i18n.t("pizza.dough-calc.title"),
+        restricted: true,
+      },
+    ],
   },
   {
     icon: $globals.icons.cards,

@@ -3,7 +3,14 @@
 import itertools
 import uuid
 
-from mealie.services.pizza.engine import EngineComponent, EngineReference, EngineStyle, FoodLink, PizzaEngine
+from mealie.services.pizza.engine import (
+    DEFAULT_MELT,
+    EngineComponent,
+    EngineReference,
+    EngineStyle,
+    FoodLink,
+    PizzaEngine,
+)
 from mealie.services.pizza.seed_data import load_seed
 
 NS = uuid.UUID("6f1d2c1e-0000-4000-8000-000000000000")
@@ -25,8 +32,9 @@ def rid(name: str) -> uuid.UUID:
     return uuid.uuid5(NS, f"recipe:{name}")
 
 
-def seed_engine(with_references: bool = True) -> PizzaEngine:
-    seed = load_seed()
+def seed_engine(with_references: bool = True, reviewed: bool = True) -> PizzaEngine:
+    """`reviewed=False` uses only the PRD's pairs and clashes, for the scores the PRD lists."""
+    seed = load_seed(reviewed)
     components = [
         EngineComponent(
             id=cid(c["key"]),
@@ -38,6 +46,7 @@ def seed_engine(with_references: bool = True) -> PizzaEngine:
             moisture=c["moisture"],
             texture=c["texture"],
             accent_only=c["accent_only"],
+            melt=c.get("melt", DEFAULT_MELT),
             diet_flags=frozenset(c["diet_flags"]),
         )
         for c in seed.components

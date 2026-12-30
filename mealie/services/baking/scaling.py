@@ -48,8 +48,8 @@ class ScaledLine:
     stage: str
 
 
-def format_pct(pct: float) -> str:
-    text = f"{pct:.2f}".rstrip("0").rstrip(".")
+def format_pct(pct: float, decimals: int = 2) -> str:
+    text = f"{pct:.{decimals}f}".rstrip("0").rstrip(".")
     return f"{text}%"
 
 
@@ -71,6 +71,13 @@ def batch_label(items: Sequence[BakingScaleItem]) -> str:
 
 def round_grams(grams: float) -> float:
     return round(grams, 1) if abs(grams) < 10 else float(round(grams))
+
+
+def round_line_grams(role: str, grams: float) -> float:
+    """Yeast is weighed to 0.01 g, since long cold doughs use well under a gram."""
+    if role == "yeast" and abs(grams) < 10:
+        return round(grams, 2)
+    return round_grams(grams)
 
 
 def _flour_plan(
@@ -192,9 +199,14 @@ def scaled_ingredients(
                     push(ingredient, matched.stage)
                 continue
             food = original.food if isinstance(original.food, IngredientFoodOut) else None
-            note = format_pct(pct[ref]) if food else f"{matched.display_name}, {format_pct(pct[ref])}"
+            pct_text = format_pct(pct[ref], 3 if matched.role == "yeast" else 2)
+            note = pct_text if food else f"{matched.display_name}, {pct_text}"
             ingredient = RecipeIngredient(
-                quantity=round_grams(flour_g * pct[ref] / 100), unit=gram, food=food, note=note, **reference_kwargs
+                quantity=round_line_grams(matched.role, flour_g * pct[ref] / 100),
+                unit=gram,
+                food=food,
+                note=note,
+                **reference_kwargs,
             )
             ingredient.title = title
             push(ingredient, matched.stage)

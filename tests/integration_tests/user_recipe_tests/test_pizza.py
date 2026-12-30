@@ -68,10 +68,10 @@ def test_seed_loads_everything_once(api_client: TestClient, unique_user_fn_scope
     session = user.repos.session
     group_id = user.group_id
 
-    assert session.query(PizzaComponentModel).filter_by(group_id=group_id).count() == 79
+    assert session.query(PizzaComponentModel).filter_by(group_id=group_id).count() == 81
     curated = session.query(FoodAffinityModel).filter_by(group_id=group_id, source="curated")
-    assert curated.filter_by(is_clash=False).count() == 338
-    assert curated.filter_by(is_clash=True).count() == 19
+    assert curated.filter_by(is_clash=False).count() == 450
+    assert curated.filter_by(is_clash=True).count() == 76
     assert session.query(PizzaStyleModel).filter_by(group_id=group_id).count() == 8
     references = api_client.get(api_routes.pizza_recipes, headers=user.token).json()
     assert len(references) == 24
@@ -96,7 +96,7 @@ def test_seed_without_references(api_client: TestClient, unique_user_fn_scoped: 
     user = unique_user_fn_scoped
     seed(api_client, user, include_references=False)
     assert api_client.get(api_routes.pizza_recipes, headers=user.token).json() == []
-    assert len(components(api_client, user)) == 79
+    assert len(components(api_client, user)) == 81
 
 
 def test_baker_doughs_become_bases(api_client: TestClient, unique_user_fn_scoped: TestUser):
@@ -126,8 +126,8 @@ def test_recommend_detroit_with_cooked_tomato(api_client: TestClient, seeded: Te
         (["brick", "pepperoni", "hot_honey"], 100.0),
         (["lm_mozz", "fennel_sausage", "giardiniera", "oregano"], 93.9),
         (["lm_mozz", "mushroom", "pepperoni", "parmesan"], 96.5),
-        (["fresh_mozz", "soppressata", "basil"], 87.6),
-        (["lm_mozz", "soppressata", "hot_honey"], 97.1),
+        (["fresh_mozz", "cherry_tomato", "soppressata", "basil"], 87.6),
+        (["lm_mozz", "pickled_jalapeno", "soppressata", "hot_honey"], 94.8),
     ]
     assert data["builds"][0]["reasons"][0]["code"] == "classic-partner"
     assert len(data["wildcards"]) == 5
@@ -539,7 +539,7 @@ def test_new_group_gets_all_pizza_data_one_time(api_client: TestClient, unique_u
     all_styles = styles(api_client, user)
     assert len(all_styles) == 10
     assert all_styles["your_pizza_dough"]["doughRecipeName"] == "Pizza Dough"
-    assert len(components(api_client, user)) == 79
+    assert len(components(api_client, user)) == 81
     references = api_client.get(api_routes.pizza_recipes, headers=user.token).json()
     # the 24 reference pizzas, plus the Baker Sfincione, which is also a pizza
     assert len(references) == 25
@@ -551,3 +551,139 @@ def test_new_group_gets_all_pizza_data_one_time(api_client: TestClient, unique_u
     assert not needs_defaults(session, user.group_id)
     assert not seed_group_defaults(session, user.group_id)
     assert len(api_client.get(api_routes.pizza_recipes, headers=user.token).json()) == 24
+
+
+def test_plan_places_the_accent_cheese(api_client: TestClient, seeded: TestUser):
+    comp = components(api_client, seeded)
+    style = styles(api_client, seeded)
+    assert comp["gorgonzola"]["accentPlacement"] == "under"
+    assert comp["ricotta"]["accentPlacement"] == "dollops"
+
+    def plan(accent: str, placement: str | None = None) -> dict:
+        body = {
+            "styleId": style["new_york"]["id"],
+            "parts": [
+                {"componentId": comp["buffalo_sauce"]["id"]},
+                {"componentId": comp["lm_mozz"]["id"]},
+                {"componentId": comp[accent]["id"], "role": "accent", "placement": placement},
+                {"componentId": comp["chicken"]["id"]},
+                {"componentId": comp["scallion"]["id"]},
+            ],
+        }
+        response = api_client.post(api_routes.pizza_plan, json=body, headers=seeded.token)
+        assert response.status_code == 200, response.text
+        return response.json()
+
+    under = plan("gorgonzola")
+    parts = {p["component"]["key"]: p for p in under["parts"]}
+    assert parts["gorgonzola"]["role"] == "accent" and parts["gorgonzola"]["placement"] == "under"
+    assert parts["lm_mozz"]["role"] is None
+    # the main cheese keeps the full load; the accent adds a quarter of it
+    assert parts["gorgonzola"]["gramsEach"] == pytest.approx(parts["lm_mozz"]["gramsEach"] / 4, abs=1)
+    keys = [p["component"]["key"] for p in under["parts"]]
+    assert keys.index("gorgonzola") < keys.index("lm_mozz")
+    cheese = next(st["text"] for st in under["steps"] if st["summary"] == "Cheese")
+    assert cheese.index("gorgonzola") < cheese.index("mozzarella")
+
+    dollops = plan("ricotta")
+    assert "Accent cheese" in [st["summary"] for st in dollops["steps"]]
+    after = plan("pecorino", "after")
+    finish = next(st["text"] for st in after["steps"] if st["summary"] == "Finish")
+    assert "pecorino" in finish.lower()
+    assert next(p for p in after["parts"] if p["component"]["key"] == "pecorino")["section"] == "Finish"
+
+    no_main = {
+        "styleId": style["new_york"]["id"],
+        "parts": [{"componentId": comp["gorgonzola"]["id"], "role": "accent"}],
+    }
+    assert api_client.post(api_routes.pizza_plan, json=no_main, headers=seeded.token).status_code == 400
+
+
+def test_builds_keep_the_accent_cheese(api_client: TestClient, seeded: TestUser):
+    comp = components(api_client, seeded)
+    style = styles(api_client, seeded)
+    body = {
+        "name": "Buffalo Chicken",
+        "styleId": style["new_york"]["id"],
+        "parts": [
+            {"componentId": comp["buffalo_sauce"]["id"]},
+            {"componentId": comp["lm_mozz"]["id"]},
+            {"componentId": comp["gorgonzola"]["id"], "role": "accent", "placement": "under"},
+            {"componentId": comp["chicken"]["id"]},
+        ],
+    }
+    response = api_client.post(api_routes.pizza_builds, json=body, headers=seeded.token)
+    assert response.status_code == 201, response.text
+    build = response.json()
+    accent = next(p for p in build["parts"] if p["component"]["key"] == "gorgonzola")
+    assert accent["role"] == "accent" and accent["placement"] == "under"
+    assert build["score"] is not None
+
+    recipe = api_client.post(api_routes.pizza_builds_item_id_recipe(build["id"]), headers=seeded.token)
+    assert recipe.status_code == 201, recipe.text
+    notes = [i["note"] for i in recipe.json()["recipeIngredient"]]
+    assert "accent cheese, under the main cheese" in notes
+
+    rec = api_client.post(
+        api_routes.pizza_recommend,
+        json={
+            "sauceId": comp["buffalo_sauce"]["id"],
+            "accentCheeseId": comp["gorgonzola"]["id"],
+            "toppingIds": [comp["chicken"]["id"]],
+        },
+        headers=seeded.token,
+    ).json()
+    assert rec["builds"]
+    assert all(b["accentCheese"]["key"] == "gorgonzola" for b in rec["builds"])
+    assert all(b["accentPlacement"] == "under" for b in rec["builds"])
+
+    scored = api_client.post(
+        api_routes.pizza_score,
+        json={
+            "styleId": style["new_york"]["id"],
+            "sauceId": comp["buffalo_sauce"]["id"],
+            "cheeseId": comp["lm_mozz"]["id"],
+            "accentCheeseId": comp["gorgonzola"]["id"],
+            "toppingIds": [comp["chicken"]["id"]],
+        },
+        headers=seeded.token,
+    ).json()
+    assert scored["score"] == build["score"]
+
+
+def test_top_up_adds_new_components_once(api_client: TestClient, unique_user_fn_scoped: TestUser):
+    from mealie.db.models.baking import BakingSeedRecordModel
+    from mealie.services.baking.defaults import top_up_group
+
+    user = unique_user_fn_scoped
+    seed(api_client, user, include_references=False)
+    session = user.repos.session
+    group_id = user.group_id
+
+    def keys() -> set[str]:
+        session.expire_all()
+        return {c.key for c in session.query(PizzaComponentModel).filter_by(group_id=group_id)}
+
+    assert {"ricotta", "buffalo_sauce"} <= keys()
+    assert top_up_group(session, group_id) == 0
+
+    # a group seeded before these were added to the seed
+    for c in session.query(PizzaComponentModel).filter_by(group_id=group_id):
+        if c.key in ("ricotta", "buffalo_sauce"):
+            session.delete(c)
+    added = ["pizza-component:ricotta", "pizza-component:buffalo_sauce", "pizza-pairs:accent"]
+    session.query(BakingSeedRecordModel).filter(
+        BakingSeedRecordModel.group_id == group_id, BakingSeedRecordModel.seed_key.in_(added)
+    ).delete(synchronize_session=False)
+    session.commit()
+    assert not {"ricotta", "buffalo_sauce"} & keys()
+
+    assert top_up_group(session, group_id) > 0
+    assert {"ricotta", "buffalo_sauce"} <= keys()
+    comp = components(api_client, user)
+    assert comp["ricotta"]["foodId"] == comp["ricotta_cream"]["foodId"]
+
+    # a component the user deletes afterwards stays deleted
+    api_client.delete(api_routes.pizza_components_item_id(comp["buffalo_sauce"]["id"]), headers=user.token)
+    assert top_up_group(session, group_id) == 0
+    assert "buffalo_sauce" not in keys()

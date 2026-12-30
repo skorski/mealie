@@ -188,6 +188,11 @@
           <NuxtLink v-for="item in matches" :key="item.recipeId" :to="`/g/${groupSlug}/r/${item.slug}`" class="match">
             <img :src="smallImageFor(item)" :alt="item.name" loading="lazy">
             <div class="match__shade" />
+            <div class="match__heart">
+              <v-defaults-provider :defaults="{ VBtn: { variant: 'text' } }">
+                <RecipeFavoriteBadge :recipe-id="item.recipeId" show-always />
+              </v-defaults-provider>
+            </div>
             <div class="match__text">
               <div class="match__name">{{ item.name }}</div>
               <div class="match__meta">
@@ -327,6 +332,8 @@
 <script setup lang="ts">
 import { useStaticRoutes, useUserApi } from "~/composables/api";
 import TasteRating from "~/components/Domain/Recipe/RecipeBlend/TasteRating.vue";
+import RecipeFavoriteBadge from "~/components/Domain/Recipe/RecipeFavoriteBadge.vue";
+import { useUserSelfRatings } from "~/composables/use-users";
 import type { DiscoverAskOptionOut, DiscoverChoice, DiscoverRateableOut, DiscoverStateOut, DiscoverTraitOut, PlanTraitIn } from "~/lib/api/types/insights";
 
 definePageMeta({
@@ -623,6 +630,9 @@ async function apply(request: Promise<{ data: DiscoverStateOut | null }>) {
   }
 }
 
+// A like sets the favorite of the recipe, so the hearts in the app must update after a swipe or an undo.
+const { refreshUserRatings } = useUserSelfRatings();
+
 async function swipe(choice: DiscoverChoice) {
   const current = card.value;
   if (!current || busy.value) {
@@ -632,6 +642,9 @@ async function swipe(choice: DiscoverChoice) {
   leaving.value = choice;
   try {
     await Promise.all([apply(api.insights.swipe(current.recipeId, choice)), sleep(220)]);
+    if (choice === "like") {
+      refreshUserRatings();
+    }
   }
   finally {
     leaving.value = null;
@@ -648,6 +661,7 @@ async function undo() {
   busy.value = true;
   try {
     await apply(api.insights.undo());
+    refreshUserRatings();
   }
   finally {
     busy.value = false;
@@ -1113,6 +1127,15 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown));
   background: rgba(var(--v-theme-on-surface), 0.06);
   color: #fff;
   text-decoration: none;
+}
+
+.match__heart {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 1;
+  border-radius: 50%;
+  background: rgba(var(--v-theme-surface), 0.85);
 }
 
 .match img {

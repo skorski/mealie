@@ -1,6 +1,7 @@
 import type {
   PizzaComponentOut,
   PizzaOptionOut,
+  PizzaPlacement,
   PizzaPlanOut,
   PizzaPlanRequest,
   PizzaReasonOut,
@@ -21,7 +22,9 @@ import {
   locksFromQuery,
   MAX_TOPPINGS,
   partIds,
+  setPlacement as setLockPlacement,
   toggle as toggleLock,
+  toggleNoAccent as toggleNoAccentLock,
   toggleNoCheese as toggleNone,
   toQuery,
   VEGETARIAN_EXCLUDES,
@@ -78,6 +81,24 @@ export function usePizzaBuilder() {
   const maxToppings = computed(() => Math.min(style.value?.maxToppings ?? MAX_TOPPINGS, MAX_TOPPINGS));
   const lockedCount = computed(() => lockCount(locks.value));
   const parts = computed(() => partIds(locks.value));
+  /** Where the locked accent cheese goes: the chosen placement, else the cheese's own. */
+  const accentPlacement = computed<PizzaPlacement | null>(() => {
+    const id = locks.value.accentId;
+    if (!id) {
+      return null;
+    }
+    return locks.value.accentPlacement ?? componentsById.value.get(id)?.accentPlacement ?? "mixed";
+  });
+
+  /** The locked parts with the accent cheese marked, for the plan and a saved build. */
+  function roledParts() {
+    const accent = locks.value.accentId;
+    return parts.value.map(componentId =>
+      componentId === accent
+        ? { componentId, role: "accent" as const, placement: accentPlacement.value }
+        : { componentId },
+    );
+  }
 
   const reasonContext: ReasonContext = {
     t: (key, values) => i18n.t(key, values ?? {}),
@@ -107,6 +128,7 @@ export function usePizzaBuilder() {
       styleId: l.styleId && stylesById.value.has(l.styleId) ? l.styleId : null,
       sauceId: l.sauceId && known.has(l.sauceId) ? l.sauceId : null,
       cheeseId: l.cheeseId && known.has(l.cheeseId) ? l.cheeseId : null,
+      accentId: l.accentId && known.has(l.accentId) ? l.accentId : null,
       toppingIds: l.toppingIds.filter(t => known.has(t)),
       finishId: l.finishId && known.has(l.finishId) ? l.finishId : null,
     };
@@ -129,6 +151,8 @@ export function usePizzaBuilder() {
       sauceId: l.sauceId,
       cheeseId: l.cheeseId,
       noCheese: l.noCheese,
+      accentCheeseId: l.accentId,
+      noAccent: l.noAccent,
       toppingIds: l.toppingIds as PizzaRecommendRequest["toppingIds"],
       finishId: l.finishId,
       includeWildcards: controls.value.wildcards,
@@ -153,6 +177,7 @@ export function usePizzaBuilder() {
             styleId: l.styleId,
             sauceId: l.sauceId,
             cheeseId: l.cheeseId,
+            accentCheeseId: l.accentId,
             toppingIds: l.toppingIds as PizzaRecommendRequest["toppingIds"],
             finishId: l.finishId,
             excludeDietFlags: excludeDietFlags(),
@@ -207,7 +232,7 @@ export function usePizzaBuilder() {
       lengthIn: round ? null : s.lengthIn,
       widthIn: round ? null : s.widthIn,
       doughGPerSqin: blank(s.doughGPerSqin) ? null : s.doughGPerSqin,
-      parts: parts.value.map(componentId => ({ componentId })) as PizzaPlanRequest["parts"],
+      parts: roledParts() as PizzaPlanRequest["parts"],
     });
     if (mine !== planTicket) {
       return;
@@ -268,6 +293,14 @@ export function usePizzaBuilder() {
     locks.value = toggleNone(locks.value);
   }
 
+  function toggleNoAccent() {
+    locks.value = toggleNoAccentLock(locks.value);
+  }
+
+  function setPlacement(placement: PizzaPlacement | null) {
+    locks.value = setLockPlacement(locks.value, placement);
+  }
+
   function unlockAll() {
     locks.value = emptyLocks();
   }
@@ -320,10 +353,14 @@ export function usePizzaBuilder() {
     maxToppings,
     lockedCount,
     parts,
+    accentPlacement,
+    roledParts,
     load,
     refresh,
     toggle,
     toggleNoCheese,
+    toggleNoAccent,
+    setPlacement,
     unlockAll,
     useSuggestion,
     locked,

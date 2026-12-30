@@ -139,6 +139,20 @@
             class="quick__search"
             @update:model-value="placeRecipe"
           >
+            <template #append-inner>
+              <v-btn
+                icon
+                size="small"
+                variant="text"
+                :color="quickLiked ? 'secondary' : undefined"
+                :aria-pressed="quickLiked"
+                :title="$t('recipe-insights.week-quick-liked')"
+                :aria-label="$t('recipe-insights.week-quick-liked')"
+                @click.stop="quickLiked = !quickLiked"
+              >
+                <v-icon :icon="quickLiked ? $globals.icons.heart : $globals.icons.heartOutline" />
+              </v-btn>
+            </template>
             <template #item="{ props: itemProps, item }">
               <v-list-item v-bind="itemProps" :title="item.name">
                 <template #prepend>
@@ -366,6 +380,8 @@ const quickPick = ref<RecipeSummary | null>(null);
 const quickResults = ref<RecipeSummary[]>([]);
 const quickLoading = ref(false);
 const quickNight = ref(0);
+// With "liked" on, the quick search shows only the favorites of the user, also with no search text.
+const quickLiked = ref(false);
 
 function key(trait: PlanTraitIn) {
   return `${trait.facet}:${trait.value}`;
@@ -591,16 +607,25 @@ async function placeRecipe(recipe: RecipeSummary | null) {
 }
 
 let quickRequest = 0;
-watchDebounced(quickQuery, async (query) => {
+watchDebounced([quickQuery, quickLiked], async ([query, liked]) => {
   const id = ++quickRequest;
-  if (!query || query.trim().length < 2 || query === quickPick.value?.name) {
+  const text = (query ?? "").trim();
+  if ((!liked && text.length < 2) || (text && query === quickPick.value?.name)) {
     quickResults.value = [];
     return;
   }
   quickLoading.value = true;
-  const { data } = await api.recipes.search({ search: query.trim(), page: 1, perPage: 8 });
+  let items: RecipeSummary[] = [];
+  if (liked) {
+    const { data } = await api.insights.find({ liked: true, q: text, perPage: 8 });
+    items = (data?.items ?? []).map(r => ({ id: r.recipeId, slug: r.slug, name: r.name, image: r.image }) as RecipeSummary);
+  }
+  else {
+    const { data } = await api.recipes.search({ search: text, page: 1, perPage: 8 });
+    items = data?.items ?? [];
+  }
   if (id === quickRequest) {
-    quickResults.value = data?.items ?? [];
+    quickResults.value = items;
     quickLoading.value = false;
   }
 }, { debounce: 250 });

@@ -3,7 +3,7 @@
 import hashlib
 import json
 import re
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Iterable, Sequence
 from datetime import UTC, datetime
 from urllib.parse import urlparse
 
@@ -23,11 +23,12 @@ from mealie.db.models.recipe.recipe import RecipeModel
 from mealie.db.models.recipe.settings import RecipeSettings
 from mealie.db.models.users.users import User
 
-from . import catalog, formula
+from . import catalog, extras, formula
 from .catalog import Composition
 from .lines import LineInput, LineOverride, ParsedLine, parse_line, section_stage
 
-RULES_VERSION = 1
+# Raise this when derivation rules change. The backfill task and lazy reads rebuild every older profile.
+RULES_VERSION = 2
 BATCH_SIZE = 100
 
 _PIZZA_RE = re.compile(r"\bpizzas?\b|\bsfincione\b|\bcalzones?\b", re.I)
@@ -45,56 +46,21 @@ _SHAPE_RULES: tuple[tuple[str, re.Pattern[str]], ...] = (
 _SHAPE_WEIGHTS = {"bagel": 140.0, "roll": 50.0, "bun": 125.0, "braid": 600.0, "loaf": 850.0}
 # yeasted batters are not doughs
 _BATTER_RE = re.compile(r"\b(waffles?|pancakes?|crepes?|cr\u00eapes?|crumpets?|blinis?|blintz(?:es)?)\b", re.I)
-# roles that a filling, frosting or topping repeats after the main flour line
-_REPEATED_EXTRA_ROLES = ("sugar", "fat", "salt", "egg")
-_ALWAYS_EXTRA_AFTER_FLOUR = ("powdered_sugar", "cream_cheese")
-_UNSECTIONED_EXTRA_RE = re.compile(
-    r"\b(sauce|tomato(?:es)?|mozzarella|cheese|pepperoni|sausage|pesto|topping|filling|frosting|icing|glaze|streusel)\b",
-    re.I,
-)
+# the dough math can be right and still look wrong: a missed bath or filling shows up here
+MAX_SANE_HYDRATION = 200.0
+MAX_SANE_TOTAL_PCT = 450.0
 
 SOURCE_DOMAINS = {"kingarthurbaking.com": "king_arthur", "thefreshloaf.com": "fresh_loaf"}
 
 
-def _flat_list_extras(parsed: Sequence[ParsedLine], overrides: Mapping[str, BakingLineOverrideModel]) -> list[str]:
-    """Names of lines that look like a second component (filling, topping, bath) in a list without sections.
-
-    These only send the recipe to review. The user decides which lines are dough.
-    """
-    counted = [p for p in parsed if p.stage in ("preferment", "dough", "inclusion")]
-    flours = [p for p in counted if p.role == "flour" and p.grams]
-    flour_g = sum(p.grams or 0 for p in flours)
-    main_flour = max(flours, key=lambda p: p.grams or 0) if flours else None
-    waters = [p for p in counted if p.composition.key == "water" and p.grams]
-
-    found: list[ParsedLine] = []
-    seen_roles: set[str] = set()
-    previous_role: str | None = None
-    bath = False
-    for p in counted:
-        after_flour = main_flour is not None and p.position > main_flour.position
-        # dough pairs such as "eggs, egg yolks" or "butter, oil" are listed together; a filling is a separate group
-        repeated = p.role in seen_roles and p.role != previous_role
-        if p.stage != "preferment" and not p.is_known_food and _UNSECTIONED_EXTRA_RE.search(p.text or p.display_name):
-            found.append(p)
-        elif after_flour and p.composition.key in _ALWAYS_EXTRA_AFTER_FLOUR:
-            found.append(p)
-        elif after_flour and p.role in _REPEATED_EXTRA_ROLES and repeated:
-            found.append(p)
-        elif flour_g and p.role == "fat" and (p.grams or 0) > flour_g:
-            # frying oil
-            found.append(p)
-        elif flour_g and len(waters) > 1 and p in waters and (p.grams or 0) > flour_g:
-            # a boiling bath for bagels or pretzels
-            found.append(p)
-            bath = True
-        seen_roles.add(p.role)
-        previous_role = p.role
-    if bath:
-        found.extend(p for p in counted if p.composition.key == "baking_soda" and p not in found)
-    found.sort(key=lambda p: p.position)
-    # a line the user has already sorted needs no review
-    return [p.display_name for p in found if not (p.reference_id and p.reference_id in overrides)]
+def review_reasons(parsed: Sequence[ParsedLine], result: formula.FormulaResult) -> list[str]:
+    """What keeps a dough recipe from `ready`. Extras, optional lines and "as needed" lines never count."""
+    reasons = [f"missing_grams:{p.display_name}" for p in parsed if p.needs_attention and not p.is_optional]
+    if result.flour_g <= 0:
+        reasons.append("no_flour_weight")
+    elif result.hydration_effective > MAX_SANE_HYDRATION or result.total_pct > MAX_SANE_TOTAL_PCT:
+        reasons.append("check_totals")
+    return reasons
 
 
 def _now() -> datetime:
@@ -275,10 +241,14 @@ class BakingService:
             return "none"
         if _BATTER_RE.search(recipe.name or ""):
             return "none"
+        return "pizza" if self._named_pizza(recipe, None) else "bread"
+
+    @staticmethod
+    def _named_pizza(recipe: RecipeModel, kind_override: str | None) -> bool:
+        if kind_override:
+            return kind_override == "pizza"
         words = [recipe.name, *(t.name for t in recipe.tags), *(c.name for c in recipe.recipe_category)]
-        if any(_PIZZA_RE.search(w or "") for w in words):
-            return "pizza"
-        return "bread"
+        return any(_PIZZA_RE.search(w or "") for w in words)
 
     def derive(self, recipe: RecipeModel, *, force: bool = False) -> BakingProfileModel:
         """Rebuild the profile and lines for one recipe. The caller commits."""
@@ -303,10 +273,12 @@ class BakingService:
             recipe.baking_profile = profile
 
         parsed = self.parse_recipe(recipe)
+        locked = {ref for ref, o in overrides.items() if o.stage}
+        extras.mark_extras(parsed, is_pizza=self._named_pizza(recipe, kind_override), locked=locked)
         self._apply_written_percents(parsed)
         detected = self._kind(recipe, parsed)
         kind = kind_override or detected
-        extras = {e.key_name: e.value for e in recipe.extras}
+        recipe_extras = {e.key_name: e.value for e in recipe.extras}
 
         result = formula.compute(formula.from_parsed(parsed))
         reasons: list[str] = []
@@ -314,13 +286,7 @@ class BakingService:
         if kind == "none":
             status = "not_dough"
         else:
-            missing = [p.display_name for p in parsed if p.needs_attention]
-            reasons.extend(f"missing_grams:{name}" for name in missing)
-            if result.flour_g <= 0:
-                reasons.append("no_flour_weight")
-            has_sections = any(p.section for p in parsed)
-            if not has_sections:
-                reasons.extend(f"not_dough_line:{name}" for name in _flat_list_extras(parsed, overrides))
+            reasons = review_reasons(parsed, result)
             if reasons:
                 status = "needs_review"
 
@@ -357,7 +323,7 @@ class BakingService:
         profile.preferment_kind = result.preferment_kind if kind != "none" else None
         profile.shape_family = shape if kind != "none" else None
         profile.total_minutes = self._total_minutes(recipe)
-        profile.source_key = source_key_for(recipe.org_url, extras)
+        profile.source_key = source_key_for(recipe.org_url, recipe_extras)
         profile.input_hash = input_hash
         profile.derived_at = _now()
         profile.rules_version = RULES_VERSION
@@ -408,6 +374,7 @@ class BakingService:
                     is_whole_grain=comp.is_whole_grain,
                     is_dairy=comp.is_dairy,
                     is_listed_liquid=p.role == "liquid" and comp.is_listed_liquid,
+                    extra_kind=p.extra_kind,
                 )
             )
 

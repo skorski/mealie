@@ -12,9 +12,14 @@
           {{ $t("pizza.builds-description") }}
         </p>
       </div>
-      <v-btn color="primary" variant="flat" rounded="lg" :prepend-icon="$globals.icons.pizza" :to="`/g/${groupSlug}/pizza`">
-        {{ $t("pizza.open-builder") }}
-      </v-btn>
+      <div class="builds__actions">
+        <v-btn variant="tonal" rounded="lg" :prepend-icon="$globals.icons.scaleBalance" :to="`/g/${groupSlug}/pizza/dough`">
+          {{ $t("pizza.dough-calc.title") }}
+        </v-btn>
+        <v-btn color="primary" variant="flat" rounded="lg" :prepend-icon="$globals.icons.pizza" :to="`/g/${groupSlug}/pizza`">
+          {{ $t("pizza.open-builder") }}
+        </v-btn>
+      </div>
     </header>
 
     <v-progress-linear v-if="loading" indeterminate height="2" class="mb-4" />
@@ -126,7 +131,7 @@
 import { useUserApi } from "~/composables/api";
 import { alert } from "~/composables/use-toast";
 import type { PizzaBuildIn, PizzaBuildOut } from "~/lib/api/types/pizza";
-import { emptyControls, toQuery, type Locks } from "~/lib/pizza/locks";
+import { emptyControls, emptyLocks, toQuery, type Locks } from "~/lib/pizza/locks";
 
 definePageMeta({
   middleware: ["auth", "group-only"],
@@ -163,14 +168,7 @@ function sizeText(build: PizzaBuildOut) {
 }
 
 function builderLink(build: PizzaBuildOut) {
-  const locks: Locks = {
-    styleId: build.style?.id ?? null,
-    sauceId: null,
-    cheeseId: null,
-    noCheese: false,
-    toppingIds: [],
-    finishId: null,
-  };
+  const locks: Locks = { ...emptyLocks(), styleId: build.style?.id ?? null };
   for (const part of build.parts) {
     const id = part.component.id;
     switch (part.component.slot) {
@@ -178,7 +176,13 @@ function builderLink(build: PizzaBuildOut) {
         locks.sauceId ??= id;
         break;
       case "cheese":
-        locks.cheeseId ??= id;
+        if (part.role === "accent") {
+          locks.accentId = id;
+          locks.accentPlacement = part.placement;
+        }
+        else {
+          locks.cheeseId ??= id;
+        }
         break;
       case "topping":
         locks.toppingIds.push(id);
@@ -202,7 +206,13 @@ function body(build: PizzaBuildOut, patch: Partial<PizzaBuildIn>): PizzaBuildIn 
     doughGPerSqin: build.doughGPerSqin,
     rating: build.rating,
     notes: build.notes,
-    parts: build.parts.map(p => ({ componentId: p.component.id, wasLocked: p.wasLocked, amountG: p.amountG })) as PizzaBuildIn["parts"],
+    parts: build.parts.map(p => ({
+      componentId: p.component.id,
+      wasLocked: p.wasLocked,
+      amountG: p.amountG,
+      role: p.role,
+      placement: p.placement,
+    })) as PizzaBuildIn["parts"],
     ...patch,
   };
 }
@@ -255,6 +265,12 @@ onMounted(load);
   justify-content: space-between;
   gap: 16px;
   margin-bottom: 24px;
+}
+
+.builds__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .builds__overline {

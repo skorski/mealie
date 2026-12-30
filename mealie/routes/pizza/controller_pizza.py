@@ -23,6 +23,7 @@ from mealie.routes._base.permissions import Perm, not_found, require
 from mealie.schema.pizza.pizza import (
     PizzaBuildIn,
     PizzaBuildOut,
+    PizzaBuildPartIn,
     PizzaBuildPartOut,
     PizzaComponentIn,
     PizzaComponentOut,
@@ -32,9 +33,12 @@ from mealie.schema.pizza.pizza import (
     PizzaLibraryOut,
     PizzaLibraryRecipe,
     PizzaOptionOut,
+    PizzaPartRole,
+    PizzaPlacement,
     PizzaPlanDoughLine,
     PizzaPlanOut,
     PizzaPlanPart,
+    PizzaPlanPartIn,
     PizzaPlanRequest,
     PizzaPlanStep,
     PizzaProfilePartOut,
@@ -152,6 +156,8 @@ class PizzaController(BaseUserController):
             accent_only=c.accent_only,
             moisture=c.moisture,
             texture=c.texture,  # type: ignore[arg-type]
+            melt=c.melt,
+            accent_placement=c.accent_placement,  # type: ignore[arg-type]
             food_name=c.food.name if c.food else "",
             tastes=PizzaTastes(**dict(zip(eng.TASTES, e.tastes, strict=True))),
             intensity=profile.intensity if profile else 1,
@@ -173,11 +179,21 @@ class PizzaController(BaseUserController):
         styles = {s.id: PizzaStyleRef(id=s.id, key=s.key, name=s.name) for s in engine.styles}
         return components, styles
 
+    def _placement(self, component_id: UUID | None) -> PizzaPlacement | None:
+        """The accent cheese's own placement, else mixed."""
+        if component_id is None:
+            return None
+        component = self.session.get(PizzaComponentModel, component_id)
+        placement = component.accent_placement if component else None
+        return PizzaPlacement(placement) if placement in PizzaPlacement.__members__ else PizzaPlacement.mixed
+
     def _suggestion(self, s: eng.Suggestion, components: dict, styles: dict) -> dict:
         return {
             "style": styles[s.style_id],
             "sauce": components[s.sauce_id],
             "cheese": components[s.cheese_id] if s.cheese_id else None,
+            "accent_cheese": components[s.accent_id] if s.accent_id else None,
+            "accent_placement": self._placement(s.accent_id),
             "toppings": [components[t] for t in s.topping_ids],
             "finish": components[s.finish_id] if s.finish_id else None,
             "score": s.score,
@@ -436,6 +452,8 @@ class PizzaController(BaseUserController):
             sauce_id=data.sauce_id,
             cheese_id=data.cheese_id,
             no_cheese=data.no_cheese,
+            accent_id=data.accent_cheese_id,
+            no_accent=data.no_accent,
             topping_ids=data.topping_ids,
             finish_id=data.finish_id,
             include_wildcards=data.include_wildcards,
@@ -455,7 +473,7 @@ class PizzaController(BaseUserController):
         wildcards = []
         for w in result.wildcards:
             ref = names.get(w.closest_reference_id) if w.closest_reference_id else None
-            parts = [p for p in (w.sauce_id, w.cheese_id, *w.topping_ids, w.finish_id) if p]
+            parts = [p for p in (w.sauce_id, w.cheese_id, w.accent_id, *w.topping_ids, w.finish_id) if p]
             wildcards.append(
                 PizzaWildcardOut(
                     **self._suggestion(w, components, styles),
@@ -495,13 +513,21 @@ class PizzaController(BaseUserController):
         engine = self.service.engine()
         try:
             result = engine.score(
-                data.style_id, data.sauce_id, data.cheese_id, data.topping_ids, data.finish_id, data.use_cooccurrence
+                data.style_id,
+                data.sauce_id,
+                data.cheese_id,
+                data.topping_ids,
+                data.finish_id,
+                data.use_cooccurrence,
+                data.accent_cheese_id,
             )
         except KeyError as e:
             raise not_found("A part was not found") from e
         except ValueError as e:
             raise _error(400, str(e)) from e
-        parts = [p for p in (data.sauce_id, data.cheese_id, *data.topping_ids, data.finish_id) if p]
+        parts = [
+            p for p in (data.sauce_id, data.cheese_id, data.accent_cheese_id, *data.topping_ids, data.finish_id) if p
+        ]
         excluded = self.service.excluded_component_ids(engine, data.exclude_diet_flags, data.exclude_food_ids)
         style_index = engine.style_index.get(data.style_id) if data.style_id else None
         reasons = engine.reasons([engine.index[p] for p in parts], set(), style_index) if len(parts) >= 2 else []
@@ -556,6 +582,8 @@ class PizzaController(BaseUserController):
                     position=p.position,
                     was_locked=p.was_locked,
                     amount_g=p.amount_g,
+                    role=p.role,  # type: ignore[arg-type]
+                    placement=p.placement,  # type: ignore[arg-type]
                 )
                 for p in build.parts
             ],
@@ -563,13 +591,25 @@ class PizzaController(BaseUserController):
             update_at=build.update_at,
         )
 
+    def _check_accent(self, parts: list[PizzaBuildPartIn] | list[PizzaPlanPartIn]) -> list[PizzaComponentModel]:
+        """The parts' components. An accent part must be a cheese, one at most, next to a main cheese."""
+        components = [self._component(p.component_id) for p in parts]
+        accents = [c for p, c in zip(parts, components, strict=True) if p.role == PizzaPartRole.accent]
+        if len(accents) > 1:
+            raise _error(400, "A pizza has one accent cheese at most.")
+        if accents:
+            if accents[0].slot != "cheese":
+                raise _error(400, "The accent must be a cheese.")
+            if not any(c.slot == "cheese" for c in components if c is not accents[0]):
+                raise _error(400, "Choose a main cheese before an accent cheese.")
+        return components
+
     def _apply_build(self, build: PizzaBuildModel, data: PizzaBuildIn) -> None:
         self._style(data.style_id)
         ids = [p.component_id for p in data.parts]
         if len(set(ids)) != len(ids):
             raise _error(400, "A part is listed twice.")
-        for p in data.parts:
-            self._component(p.component_id)
+        self._check_accent(data.parts)
         build.name = data.name
         build.style_id = data.style_id
         build.pizza_count = data.pizza_count
@@ -588,6 +628,8 @@ class PizzaController(BaseUserController):
                 position=i,
                 was_locked=p.was_locked,
                 amount_g=p.amount_g,
+                role=p.role.value if p.role else None,
+                placement=p.placement.value if p.placement else None,
             )
             for i, p in enumerate(data.parts)
         ]
@@ -669,7 +711,7 @@ class PizzaController(BaseUserController):
         ids = [p.component_id for p in data.parts]
         if len(set(ids)) != len(ids):
             raise _error(400, "A part is listed twice.")
-        components = [self._component(i) for i in ids]
+        components = self._check_accent(data.parts)
         spec = BuildSpec(
             name=style.name,
             pizza_count=data.pizza_count,
@@ -677,7 +719,15 @@ class PizzaController(BaseUserController):
             length_in=data.length_in,
             width_in=data.width_in,
             dough_g_per_sqin=data.dough_g_per_sqin,
-            parts=[BuildPartSpec(p.component_id, p.amount_g) for p in data.parts],
+            parts=[
+                BuildPartSpec(
+                    p.component_id,
+                    p.amount_g,
+                    p.role.value if p.role else None,
+                    p.placement.value if p.placement else None,
+                )
+                for p in data.parts
+            ],
         )
         dough_recipe = self._dough_recipe(style)
         try:
@@ -716,6 +766,8 @@ class PizzaController(BaseUserController):
                     grams_each=part.amount.grams,
                     grams_total=round(part.amount.grams * plan.count, 1) if part.amount.grams is not None else None,
                     precook=bool(part.amount.component.precook),
+                    role=part.amount.role,  # type: ignore[arg-type]
+                    placement=part.amount.placement,  # type: ignore[arg-type]
                 )
                 for part in plan.parts
             ],

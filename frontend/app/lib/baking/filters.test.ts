@@ -29,7 +29,7 @@ describe("bread filters", () => {
   test("filters combine", () => {
     const items = [
       bread("a", { enrichmentLevel: "lean", hydrationEffective: 78, leavening: "sourdough", prefermentKind: "levain", sourceKey: "fresh_loaf", totalMinutes: 1500 }),
-      bread("b", { enrichmentLevel: "lean", hydrationEffective: 66, leavening: "commercial_yeast", eggPct: 0, sourceKey: "own", totalMinutes: 180 }),
+      bread("b", { enrichmentLevel: "lean", hydrationEffective: 66, leavening: "commercial_yeast", eggPct: 0, sourceKey: "own", totalMinutes: 180, status: "needs_review" }),
       bread("c", { enrichmentLevel: "rich", hydrationEffective: 54, eggPct: 30, dairyPct: 20, flourMix: { bread: 70, whole_wheat: 30 }, wholeGrainPct: 30 }, { rating: 5, tags: ["Holiday"] }),
     ];
     const pick = (f: Partial<ReturnType<typeof emptyFilters>>) =>
@@ -39,6 +39,7 @@ describe("bread filters", () => {
     expect(pick({ time: ["overnight"] })).toEqual(["a"]);
     expect(pick({ egg: true, dairy: true, flour: ["whole_wheat"], minWholeGrain: 25 })).toEqual(["c"]);
     expect(pick({ source: ["own"] })).toEqual(["b", "c"]);
+    expect(pick({ status: ["needs_review"] })).toEqual(["b"]);
     expect(pick({ minRating: 4, tags: ["Holiday"] })).toEqual(["c"]);
     expect(pick({ enrichment: ["lean"], leavening: ["sourdough"] })).toEqual(["a"]);
   });
@@ -50,6 +51,7 @@ describe("bread filters", () => {
       hydration: [60, 80] as [number, number],
       egg: true,
       time: ["same_day"],
+      status: ["needs_review"],
       search: "roll",
     };
     expect(filtersFromQuery(filtersToQuery(filters))).toEqual(filters);
