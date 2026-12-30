@@ -32,6 +32,19 @@ class PizzaLayer(StrEnum):
     toppings = "toppings"
 
 
+class PizzaPlacement(StrEnum):
+    """Where the accent cheese goes: under the main cheese, mixed with it, in dollops on top, or after the bake."""
+
+    under = "under"
+    mixed = "mixed"
+    dollops = "dollops"
+    after = "after"
+
+
+class PizzaPartRole(StrEnum):
+    accent = "accent"
+
+
 class PizzaTexture(StrEnum):
     crisp = "crisp"
     creamy = "creamy"
@@ -122,6 +135,8 @@ class PizzaComponentIn(MealieModel):
     melt: int | None = Field(default=None, ge=0, le=3)
     """Cheese only: how well it melts as the whole cheese layer, from 0 (not at all) to 3 (fully).
     Empty counts as 2. Wildcards use only cheeses that melt (2 or more)."""
+    accent_placement: PizzaPlacement | None = None
+    """Cheese only: where it goes when used as the accent cheese. Empty counts as mixed."""
 
 
 class PizzaComponentOut(PizzaComponentIn):
@@ -169,6 +184,8 @@ class PizzaSuggestionOut(MealieOutModel):
     style: PizzaStyleRef
     sauce: PizzaComponentRef
     cheese: PizzaComponentRef | None = None
+    accent_cheese: PizzaComponentRef | None = None
+    accent_placement: PizzaPlacement | None = None
     toppings: list[PizzaComponentRef] = []
     finish: PizzaComponentRef | None = None
     score: float
@@ -206,6 +223,9 @@ class PizzaRecommendRequest(MealieModel):
     sauce_id: UUID4 | None = None
     cheese_id: UUID4 | None = None
     no_cheese: bool = False
+    accent_cheese_id: UUID4 | None = None
+    no_accent: bool = False
+    """Leave the accent cheese out of the suggestions."""
     topping_ids: list[UUID4] = Field(default=[], max_length=6)
     finish_id: UUID4 | None = None
     include_wildcards: bool = True
@@ -229,6 +249,7 @@ class PizzaScoreRequest(MealieModel):
     style_id: UUID4 | None = None
     sauce_id: UUID4 | None = None
     cheese_id: UUID4 | None = None
+    accent_cheese_id: UUID4 | None = None
     topping_ids: list[UUID4] = Field(default=[], max_length=6)
     finish_id: UUID4 | None = None
     exclude_diet_flags: list[str] = []
@@ -301,6 +322,8 @@ class PizzaBuildPartIn(MealieModel):
     component_id: UUID4
     was_locked: bool = False
     amount_g: float | None = Field(default=None, ge=0, le=100_000)
+    role: PizzaPartRole | None = None
+    placement: PizzaPlacement | None = None
 
 
 class PizzaBuildIn(MealieModel):
@@ -321,6 +344,8 @@ class PizzaBuildPartOut(MealieOutModel):
     position: int = 0
     was_locked: bool = False
     amount_g: float | None = None
+    role: PizzaPartRole | None = None
+    placement: PizzaPlacement | None = None
 
 
 class PizzaBuildOut(MealieOutModel):
@@ -356,6 +381,8 @@ class PizzaSeedRequest(MealieModel):
 class PizzaPlanPartIn(MealieModel):
     component_id: UUID4
     amount_g: float | None = Field(default=None, ge=0, le=100_000)
+    role: PizzaPartRole | None = None
+    placement: PizzaPlacement | None = None
 
 
 class PizzaPlanRequest(MealieModel):
@@ -381,6 +408,8 @@ class PizzaPlanPart(MealieOutModel):
     grams_each: float | None = None
     grams_total: float | None = None
     precook: bool = False
+    role: PizzaPartRole | None = None
+    placement: PizzaPlacement | None = None
 
 
 class PizzaPlanStep(MealieOutModel):

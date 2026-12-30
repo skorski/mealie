@@ -1059,6 +1059,8 @@
     "yeast-sourdough": "This dough rises with a sourdough starter. The yeast calculator is for commercial yeast, so the starter stays as written."
   },
   "pizza": {
+    "accent": "Accent",
+    "accent-hint": "A second cheese, like blue cheese under the mozzarella",
     "baked-toppings": "Baked Toppings",
     "balance": "Balance",
     "balance-description": "Tastes of the locked parts, from 0 to 3 each, added up.",
@@ -1237,6 +1239,8 @@
     "needs-base": "Lock a base first.",
     "needs-sauce-or-cheese": "Lock a sauce or a cheese first.",
     "new-pairs": "New Pairs",
+    "no-accent": "No Accent",
+    "no-accent-description": "Just the main cheese",
     "no-builds": "No saved builds yet",
     "no-builds-description": "Build a pizza and select Save Build to keep it here.",
     "no-cheese": "No Cheese",
@@ -1258,6 +1262,17 @@
     "pairings": "Pairings",
     "pairings-for": "Pairings for {name}",
     "pizza": "Pizza",
+    "placement": {
+      "after": "After bake",
+      "after-description": "Add it after the bake",
+      "dollops": "Dollops",
+      "dollops-description": "Spoon it on in dollops",
+      "mixed": "Mixed in",
+      "mixed-description": "Toss it with the main cheese",
+      "title": "Where it goes",
+      "under": "Under",
+      "under-description": "Scatter it first, under the main cheese"
+    },
     "plan": "Weights and Steps",
     "plan-empty": "Lock a base and at least one part to see the weights and steps.",
     "precook": "Precook",
@@ -1323,6 +1338,7 @@
     "size-pan-needed": "Enter the pan length and width.",
     "size-round-needed": "Enter the diameter.",
     "slot": {
+      "accent": "Accent Cheese",
       "cheese": "Cheese",
       "finish": "Finish",
       "sauce": "Sauce",
@@ -1330,6 +1346,7 @@
       "topping": "Toppings"
     },
     "slot-word": {
+      "accent": "accent cheese",
       "cheese": "cheese",
       "finish": "finish",
       "sauce": "sauce",

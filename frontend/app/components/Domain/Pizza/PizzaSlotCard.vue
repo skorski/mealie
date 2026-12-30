@@ -10,11 +10,11 @@
       </div>
     </header>
 
-    <ul v-if="locked.length || noCheese" class="pz-slot__locked">
-      <li v-if="noCheese">
-        <button type="button" class="pz-slot__lock-chip" :aria-label="$t('pizza.unlock', { name: $t('pizza.no-cheese') })" @click="$emit('toggleNoCheese')">
+    <ul v-if="locked.length || noneActive" class="pz-slot__locked">
+      <li v-if="noneActive">
+        <button type="button" class="pz-slot__lock-chip" :aria-label="$t('pizza.unlock', { name: noneLabel })" @click="$emit('toggleNone')">
           <v-icon :icon="$globals.icons.lock" size="15" />
-          {{ $t("pizza.no-cheese") }}
+          {{ noneLabel }}
         </button>
       </li>
       <li v-for="item in locked" :key="item.id" class="pz-slot__locked-row">
@@ -32,18 +32,33 @@
         >
           <v-icon :icon="$globals.icons.graph" size="16" />
         </v-btn>
+        <div v-if="kind === 'accent' && placement" class="pz-slot__placement" role="radiogroup" :aria-label="$t('pizza.placement.title')">
+          <button
+            v-for="p in PLACEMENTS"
+            :key="p"
+            type="button"
+            role="radio"
+            class="pz-slot__place"
+            :class="{ 'pz-slot__place--on': p === placement }"
+            :aria-checked="p === placement"
+            :title="$t(`pizza.placement.${p}-description`)"
+            @click="$emit('placement', p)"
+          >
+            {{ $t(`pizza.placement.${p}`) }}
+          </button>
+        </div>
       </li>
     </ul>
 
     <div v-if="showOptions" class="pz-slot__options">
       <button
-        v-if="kind === 'cheese' && !noCheese"
+        v-if="(kind === 'cheese' || kind === 'accent') && !noneActive"
         type="button"
         class="pz-slot__option pz-slot__option--plain"
-        @click="$emit('toggleNoCheese')"
+        @click="$emit('toggleNone')"
       >
-        <span class="pz-slot__name">{{ $t("pizza.no-cheese") }}</span>
-        <span class="pz-slot__meta">{{ $t("pizza.no-cheese-description") }}</span>
+        <span class="pz-slot__name">{{ noneLabel }}</span>
+        <span class="pz-slot__meta">{{ kind === "accent" ? $t("pizza.no-accent-description") : $t("pizza.no-cheese-description") }}</span>
       </button>
 
       <div v-for="o in visibleMain" :key="idOf(o)" class="pz-slot__option-row">
@@ -129,8 +144,8 @@
 
 <script setup lang="ts">
 import type { OptionGroups } from "~/composables/use-pizza-builder";
-import type { PizzaOptionOut, PizzaReasonOut } from "~/lib/api/types/pizza";
-import type { BuilderSlot } from "~/lib/pizza/locks";
+import type { PizzaOptionOut, PizzaPlacement, PizzaReasonOut } from "~/lib/api/types/pizza";
+import { PLACEMENTS, type BuilderSlot } from "~/lib/pizza/locks";
 
 const props = defineProps<{
   kind: BuilderSlot;
@@ -142,6 +157,9 @@ const props = defineProps<{
   foodOf: (o: PizzaOptionOut) => string | undefined;
   reasonText: (r: PizzaReasonOut | null | undefined) => string;
   noCheese?: boolean;
+  noAccent?: boolean;
+  /** The locked accent cheese's placement. */
+  placement?: PizzaPlacement | null;
   /** The slot takes no more parts; the options stay visible but cannot be locked. */
   full?: boolean;
   /** Hide the options when the slot is complete. */
@@ -151,8 +169,13 @@ const props = defineProps<{
 
 defineEmits<{
   (e: "toggle" | "explore", id: string): void;
-  (e: "toggleNoCheese"): void;
+  (e: "toggleNone"): void;
+  (e: "placement", placement: PizzaPlacement): void;
 }>();
+
+const i18n = useI18n();
+const noneActive = computed(() => (props.kind === "accent" ? !!props.noAccent : !!props.noCheese));
+const noneLabel = computed(() => i18n.t(props.kind === "accent" ? "pizza.no-accent" : "pizza.no-cheese"));
 
 const collapsedCount = 8;
 const expanded = ref(false);
@@ -211,8 +234,40 @@ function idOf(o: PizzaOptionOut) {
 
 .pz-slot__locked-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 2px;
+}
+
+.pz-slot__placement {
+  display: grid;
+  flex: 1 0 100%;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.pz-slot__place {
+  min-height: 30px;
+  padding: 4px 8px;
+  border: 1px solid rgba(var(--v-theme-on-surface), 0.14);
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.pz-slot__place:hover {
+  border-color: rgba(var(--v-theme-primary), 0.5);
+}
+
+.pz-slot__place--on {
+  border-color: rgb(var(--v-theme-primary));
+  background: rgba(var(--v-theme-primary), 0.12);
+  color: rgb(var(--v-theme-primary));
+  font-weight: 600;
 }
 
 .pz-slot__lock-chip {

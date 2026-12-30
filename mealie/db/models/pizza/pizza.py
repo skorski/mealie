@@ -81,6 +81,8 @@ class PizzaComponentModel(SqlAlchemyBase, BaseMixins):
     texture: Mapped[str | None] = mapped_column(String)
     # cheese only: how well it melts as the whole cheese layer, 0 not at all to 3 fully
     melt: Mapped[int | None] = mapped_column(Integer)
+    # cheese only: where it goes as the second, accent cheese: under, mixed, dollops or after
+    accent_placement: Mapped[str | None] = mapped_column(String)
 
     profile_parts: Mapped[list[PizzaProfilePartModel]] = orm.relationship(
         "PizzaProfilePartModel", back_populates="component", cascade="all, delete-orphan"
@@ -191,6 +193,9 @@ class PizzaBuildPartModel(SqlAlchemyBase, BaseMixins):
     position: Mapped[int] = mapped_column(Integer, default=0)
     was_locked: Mapped[bool] = mapped_column(Boolean, default=False)
     amount_g: Mapped[float | None] = mapped_column(Float)
+    # "accent" for the second cheese, else empty; placement says where the accent cheese goes
+    role: Mapped[str | None] = mapped_column(String)
+    placement: Mapped[str | None] = mapped_column(String)
 
     @auto_init()
     def __init__(self, **_) -> None:

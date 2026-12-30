@@ -213,6 +213,34 @@
       ]
     },
     {
+      "key": "buffalo_sauce",
+      "name": "Buffalo Sauce",
+      "slot": "sauce",
+      "tastes": {
+        "salt": 2,
+        "sweet": 0,
+        "acid": 2,
+        "bitter": 0,
+        "umami": 1,
+        "fat": 2,
+        "heat": 3
+      },
+      "intensity": 3,
+      "moisture": 1,
+      "texture": "creamy",
+      "diet_flags": [
+        "dairy"
+      ],
+      "precook": false,
+      "accent_only": false,
+      "foods": [
+        "buffalo sauce",
+        "buffalo wing sauce",
+        "wing sauce"
+      ],
+      "since": "2026-12-30"
+    },
+    {
       "key": "fig_jam",
       "name": "Fig Jam",
       "slot": "sauce",
@@ -253,6 +281,7 @@
       "moisture": 3,
       "texture": "chewy",
       "melt": 3,
+      "accent_placement": "dollops",
       "diet_flags": [
         "dairy"
       ],
@@ -282,6 +311,7 @@
       "moisture": 1,
       "texture": "chewy",
       "melt": 3,
+      "accent_placement": "mixed",
       "diet_flags": [
         "dairy"
       ],
@@ -312,6 +342,7 @@
       "moisture": 1,
       "texture": "chewy",
       "melt": 3,
+      "accent_placement": "mixed",
       "diet_flags": [
         "dairy"
       ],
@@ -339,6 +370,7 @@
       "moisture": 1,
       "texture": "chewy",
       "melt": 3,
+      "accent_placement": "mixed",
       "diet_flags": [
         "dairy"
       ],
@@ -366,6 +398,7 @@
       "moisture": 1,
       "texture": "creamy",
       "melt": 3,
+      "accent_placement": "mixed",
       "diet_flags": [
         "dairy"
       ],
@@ -393,6 +426,7 @@
       "moisture": 1,
       "texture": "creamy",
       "melt": 1,
+      "accent_placement": "dollops",
       "diet_flags": [
         "dairy"
       ],
@@ -421,6 +455,7 @@
       "moisture": 1,
       "texture": "creamy",
       "melt": 1,
+      "accent_placement": "under",
       "diet_flags": [
         "dairy"
       ],
@@ -449,6 +484,7 @@
       "moisture": 1,
       "texture": "creamy",
       "melt": 2,
+      "accent_placement": "mixed",
       "diet_flags": [
         "dairy"
       ],
@@ -475,6 +511,7 @@
       "moisture": 0,
       "texture": "none",
       "melt": 1,
+      "accent_placement": "after",
       "diet_flags": [
         "dairy"
       ],
@@ -1810,6 +1847,7 @@
       "moisture": 1,
       "texture": "creamy",
       "melt": 0,
+      "accent_placement": "under",
       "diet_flags": [
         "dairy"
       ],
@@ -1837,6 +1875,7 @@
       "moisture": 1,
       "texture": "creamy",
       "melt": 2,
+      "accent_placement": "mixed",
       "diet_flags": [
         "dairy"
       ],
@@ -1865,6 +1904,7 @@
       "moisture": 1,
       "texture": "chewy",
       "melt": 3,
+      "accent_placement": "mixed",
       "diet_flags": [
         "dairy"
       ],
@@ -1892,6 +1932,7 @@
       "moisture": 2,
       "texture": "creamy",
       "melt": 1,
+      "accent_placement": "after",
       "diet_flags": [
         "dairy"
       ],
@@ -1900,6 +1941,32 @@
       "foods": [
         "stracciatella"
       ]
+    },
+    {
+      "key": "ricotta",
+      "name": "Ricotta",
+      "slot": "cheese",
+      "tastes": {
+        "salt": 1,
+        "sweet": 1,
+        "acid": 0,
+        "bitter": 0,
+        "umami": 0,
+        "fat": 2,
+        "heat": 0
+      },
+      "intensity": 1,
+      "moisture": 1,
+      "texture": "creamy",
+      "melt": 1,
+      "accent_placement": "dollops",
+      "diet_flags": [
+        "dairy"
+      ],
+      "precook": false,
+      "accent_only": true,
+      "same_food_as": "ricotta_cream",
+      "since": "2026-12-30"
     },
     {
       "key": "hard_cheese",
@@ -1918,6 +1985,7 @@
       "moisture": 0,
       "texture": "none",
       "melt": 1,
+      "accent_placement": "after",
       "diet_flags": [
         "dairy"
       ],

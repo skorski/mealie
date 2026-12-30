@@ -239,3 +239,50 @@ def test_reasons_name_a_partner(engine):
     assert first.reasons
     assert first.reasons[0].code == "classic-partner"
     assert len(first.reasons[0].component_ids) == 2
+
+
+def test_locked_accent_cheese_joins_every_pizza(engine):
+    q = Query(sauce_id=cid("buffalo_sauce"), accent_id=cid("gorgonzola"), topping_ids=[cid("chicken")])
+    rec = engine.recommend(q)
+    assert rec.builds and rec.wildcards
+    for s in [*rec.builds, *rec.wildcards]:
+        assert s.accent_id == cid("gorgonzola")
+        assert s.cheese_id not in (None, cid("gorgonzola"))
+    assert "accent" not in rec.options
+    first = rec.builds[0]
+    alone = engine.score(first.style_id, first.sauce_id, first.cheese_id, first.topping_ids, first.finish_id)
+    assert (
+        first.score
+        == engine.score(
+            first.style_id, first.sauce_id, first.cheese_id, first.topping_ids, first.finish_id, True, cid("gorgonzola")
+        ).score
+    )
+    assert first.score != alone.score
+
+
+def test_accent_cheese_food_is_not_used_twice(engine):
+    rec = engine.recommend(Query(accent_id=cid("ricotta")))
+    assert rec.builds
+    assert all(b.sauce_id != cid("ricotta_cream") for b in [*rec.builds, *rec.wildcards])
+    assert cid("ricotta_cream") in {o.id for o in rec.options["sauce"] if o.excluded}
+
+
+def test_open_accent_only_when_it_lifts_the_pizza(engine):
+    added = 0
+    for sauce in engine.slot_ids["sauce"]:
+        q = Query(sauce_id=engine.components[sauce].id)
+        for b in engine.recommend(q).builds:
+            if b.accent_id is None:
+                continue
+            added += 1
+            parts = [b.sauce_id, b.cheese_id, *b.topping_ids, b.finish_id]
+            accent = engine.index[b.accent_id]
+            assert max(int(engine.level[accent, engine.index[p]]) for p in parts if p) >= 2
+            alone = engine.score(b.style_id, b.sauce_id, b.cheese_id, b.topping_ids, b.finish_id)
+            assert alone.score is not None and b.score >= alone.score + 1
+    assert added > 0
+    rec = engine.recommend(Query(no_accent=True))
+    assert all(b.accent_id is None for b in [*rec.builds, *rec.wildcards])
+    assert "accent" not in rec.options
+    assert "accent" in engine.recommend(Query()).options
+    assert "accent" not in engine.recommend(Query(no_cheese=True)).options

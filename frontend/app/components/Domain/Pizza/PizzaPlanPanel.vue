@@ -133,6 +133,9 @@
                 <th scope="row">
                   {{ part.component.name }}
                   <span class="pz-plan__muted">· {{ part.section }}</span>
+                  <span v-if="part.role === 'accent' && part.placement" class="pz-plan__tag">
+                    {{ $t("pizza.accent") }} · {{ $t(`pizza.placement.${part.placement}`) }}
+                  </span>
                   <span v-if="part.precook" class="pz-plan__tag">{{ $t("pizza.precook") }}</span>
                 </th>
                 <td>{{ part.gramsEach === null ? "–" : `${fmt(part.gramsEach)} g` }}</td>

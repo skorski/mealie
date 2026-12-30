@@ -9,6 +9,7 @@ code and the components involved, and the frontend turns them into sentences.
 
 from __future__ import annotations
 
+import copy
 import itertools
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
@@ -40,6 +41,10 @@ MIN_WILDCARD_MELT = 2
 """A wildcard's only cheese must melt into a real cheese layer; chèvre or feta alone never does."""
 MAX_WILDCARD_SWEET = 6
 """Above this total sweetness a wildcard reads as dessert; the reviewers marked those down."""
+ACCENT_MIN_GAIN = 1.0
+"""An open accent cheese is offered only when it raises the score by this much and pairs well (level 2+) with
+the main cheese or another part."""
+ACCENT_MIN_LEVEL = 2
 WILDCARD_WEIGHTS = {"affinity": 0.45, "melt": 0.25, "balance": 0.15, "texture": 0.1, "novelty": 0.05}
 """Fitted to a chef's grades of 1000 wildcards: how well the parts pair and how the cheese melts
 matter most. The number of jobs and how many pairs reference pizzas share did not predict the grade."""
@@ -127,6 +132,7 @@ class Suggestion:
     style_fit: float
     tastes: dict[str, int]
     reasons: list[Reason]
+    accent_id: UUID | None = None
 
 
 @dataclass
@@ -151,6 +157,10 @@ class Query:
     sauce_id: UUID | None = None
     cheese_id: UUID | None = None
     no_cheese: bool = False
+    accent_id: UUID | None = None
+    """A second cheese, locked. It needs a main cheese."""
+    no_accent: bool = False
+    """Never add an accent cheese. Otherwise one is added to a pizza when it pairs well and lifts the score."""
     topping_ids: Sequence[UUID] = ()
     finish_id: UUID | None = None
     include_wildcards: bool = True
@@ -355,13 +365,19 @@ class PizzaEngine:
         topping_ids: Sequence[UUID] = (),
         finish_id: UUID | None = None,
         use_cooccurrence: bool = True,
+        accent_id: UUID | None = None,
     ) -> Score:
-        """Scores one pizza with at most one sauce, cheese and finish. See `score_parts`."""
-        for component_id, slot in ((sauce_id, "sauce"), (cheese_id, "cheese"), (finish_id, "finish")):
+        """Scores one pizza with at most one sauce, cheese, accent cheese and finish. See `score_parts`."""
+        for component_id, slot in (
+            (sauce_id, "sauce"),
+            (cheese_id, "cheese"),
+            (accent_id, "cheese"),
+            (finish_id, "finish"),
+        ):
             self._idx(component_id, slot)
         for t in topping_ids:
             self._idx(t, "topping")
-        parts = [p for p in (sauce_id, cheese_id, *topping_ids, finish_id) if p is not None]
+        parts = [p for p in (sauce_id, cheese_id, accent_id, *topping_ids, finish_id) if p is not None]
         return self.score_parts(style_id, parts, use_cooccurrence)
 
     def score_parts(self, style_id: UUID | None, part_ids: Sequence[UUID], use_cooccurrence: bool = True) -> Score:
@@ -443,15 +459,21 @@ class PizzaEngine:
         cheese = self._idx(q.cheese_id, "cheese") if q.cheese_id else None
         if q.no_cheese:
             cheese = self.dummy
+        accent = self._idx(q.accent_id, "cheese") if q.accent_id and not q.no_cheese else None
         locked_tops = sorted({self._idx(t, "topping") for t in q.topping_ids}, key=lambda i: self.keys[i])
         finish = self._idx(q.finish_id, "finish") if q.finish_id else None
         excluded = {self.index[c] for c in q.excluded_ids if c in self.index}
-        locked = [p for p in (sauce, cheese, *locked_tops, finish) if p is not None and p != self.dummy]
+        locked = [p for p in (sauce, cheese, accent, *locked_tops, finish) if p is not None and p != self.dummy]
+        if accent is not None:
+            # the accent cheese's own food is not used again, so ricotta cream is no sauce under ricotta
+            excluded |= {i for i in range(self.n) if self.food[i] == self.food[accent] and i != accent}
+            if cheese == accent:
+                accent = None
 
         def pool(slot: str, lock: int | None) -> list[int]:
             if lock is not None:
                 return [lock]
-            return [i for i in self.slot_ids[slot] if i not in excluded]
+            return [i for i in self.slot_ids[slot] if i not in excluded and i != accent]
 
         styles = [locked_style] if locked_style is not None else list(range(len(self.styles)))
         sauces, cheeses, finishes = pool("sauce", sauce), pool("cheese", cheese), pool("finish", finish)
@@ -477,6 +499,7 @@ class PizzaEngine:
             "cheese": cheese is None,
             "topping": True,
             "finish": finish is None,
+            "accent": accent is None and not q.no_accent and cheese != self.dummy,
         }
         empty = self._locked_conflict(locked, cheese, sauce, locked_tops, styles)
         if empty is None:
@@ -491,14 +514,18 @@ class PizzaEngine:
         best_by: dict[str, dict[int, float]] = {slot: {} for slot in options_slots}
         if empty is None and trios:
             parts, style_of = self._grid(trios, ts, finishes)
-            r = self._batch(parts, style_of, q.use_cooccurrence)
+            scored, roles = self._with_accent(parts, accent)
+            r = self._batch(scored, style_of, q.use_cooccurrence, roles)
             valid = r["valid"]
             if not valid.any():
                 empty = self._why_none(r)
             else:
                 self._collect_best(best_by, parts, style_of, r)
                 chosen = self._pick(parts, style_of, r, q.limit, 0.65, 0.35, with_style=True)
-                builds = [self._suggestion(parts[i], int(style_of[i]), r, i, set(locked)) for i in chosen]
+                builds = [self._suggestion(parts[i], int(style_of[i]), r, i, set(locked), accent) for i in chosen]
+                if options_slots["accent"]:
+                    best_by["accent"] = self._accent_scores(parts[chosen[0]], int(style_of[chosen[0]]), q)
+                    builds = [self._open_accent(b, excluded, q) for b in builds]
 
         options = self._options(options_slots, best_by, locked, sauce, excluded)
 
@@ -506,10 +533,97 @@ class PizzaEngine:
         if q.include_wildcards and empty is None and builds:
             shown = {frozenset([b.sauce_id, b.cheese_id, *b.topping_ids, b.finish_id]) - {None} for b in builds}
             wildcards = self._wildcards(
-                locked_style, sauces, cheeses, open_tops, locked_tops, finishes, shown, set(locked), q
+                locked_style, sauces, cheeses, open_tops, locked_tops, finishes, shown, set(locked), q, accent
             )
+            if options_slots["accent"]:
+                wildcards = [self._open_accent(w, excluded, q, wildcard=True) for w in wildcards]
 
         return Recommendation(builds, options, wildcards, empty, candidates, shortlisted)
+
+    # ---------------------------------------------------------------- accent
+
+    def _with_accent(self, parts: np.ndarray, accent: int | None) -> tuple[np.ndarray, Sequence[str] | None]:
+        """The rows and roles to score: a locked accent cheese is one more cheese column at the end."""
+        if accent is None:
+            return parts, None
+        cols = parts.shape[1]
+        roles = ["sauce", "cheese", *["topping"] * (cols - 3), "finish", "cheese"]
+        return np.column_stack([parts, np.full(len(parts), accent, dtype=np.int64)]), roles
+
+    def _accent_candidates(self, row: list[int], excluded: set[int]) -> list[int]:
+        """Cheeses that may join these parts as the accent: not a food already on the pizza, no clash."""
+        foods = {int(self.food[p]) for p in row}
+        return [
+            c
+            for c in self.slot_ids["cheese"]
+            if c not in excluded and int(self.food[c]) not in foods and not any(self.clash[c, p] for p in row)
+        ]
+
+    def _accent_batch(self, row: list[int], style: int, candidates: list[int], q: Query) -> dict[str, np.ndarray]:
+        cols = len(row)
+        rows = np.array([[*row, c] for c in candidates], dtype=np.int64)
+        roles = ["sauce", "cheese", *["topping"] * (cols - 3), "finish", "cheese"]
+        return self._batch(rows, np.full(len(rows), style), q.use_cooccurrence, roles)
+
+    def _accent_scores(self, row: np.ndarray, style: int, q: Query) -> dict[int, float]:
+        """Each cheese's score as the accent on the best pizza, for the accent column."""
+        parts = [int(p) for p in row]
+        real = [p for p in parts if p != self.dummy]
+        candidates = self._accent_candidates(real, set())
+        if not candidates:
+            return {}
+        r = self._accent_batch(parts, style, candidates, q)
+        return {c: float(r["score"][k]) for k, c in enumerate(candidates) if r["valid"][k]}
+
+    def _open_accent(self, s: Suggestion, excluded: set[int], q: Query, wildcard: bool = False) -> Suggestion:
+        """Add the accent cheese that lifts this pizza most, if one pairs well and lifts it enough."""
+        if s.cheese_id is None or s.accent_id is not None:
+            return s
+        idx = self.index
+        row = [
+            idx[s.sauce_id],
+            idx[s.cheese_id],
+            *(idx[t] for t in s.topping_ids),
+            *([self.dummy] * (max(MAX_OPEN_TOPPINGS, len(s.topping_ids)) - len(s.topping_ids))),
+            idx[s.finish_id] if s.finish_id else self.dummy,
+        ]
+        real = [p for p in row if p != self.dummy]
+        candidates = [
+            c
+            for c in self._accent_candidates(real, excluded)
+            if max(int(self.level[c, p]) for p in real) >= ACCENT_MIN_LEVEL
+        ]
+        if wildcard:
+            sweet = int(self.tastes[real, _SW].sum())
+            candidates = [c for c in candidates if sweet + int(self.tastes[c, _SW]) <= MAX_WILDCARD_SWEET]
+        if not candidates:
+            return s
+        style = self.style_index[s.style_id]
+        r = self._accent_batch(row, style, candidates, q)
+        base = s.score
+        if wildcard:
+            gains = []
+            for k, c in enumerate(candidates):
+                value, why = self.wildcard_check([*self._ids(real), self.components[c].id])
+                gains.append(value - base if value is not None and r["valid"][k] else -np.inf)
+            gain = np.array(gains)
+        else:
+            gain = np.where(r["valid"], r["score"] - base, -np.inf)
+        k = int(np.argmax(gain))
+        if gain[k] < ACCENT_MIN_GAIN:
+            return s
+        c = candidates[k]
+        out = copy.copy(s)
+        out.accent_id = self.components[c].id
+        if wildcard:
+            out.score = round(base + float(gain[k]), 1)
+        else:
+            out.score = round(float(r["score"][k]), 1)
+            out.affinity = float(r["affinity"][k])
+            out.balance = float(r["balance"][k])
+            out.texture = float(r["texture"][k])
+        out.tastes = {t: int(v) for t, v in zip(TASTES, r["tastes"][k], strict=True)}
+        return out
 
     def _shortlist(
         self, trios: list[tuple[int, int, int]], fixed: list[int], cheese_open: bool, q: Query
@@ -647,18 +761,18 @@ class PizzaEngine:
                 items.append(Option(s.id, None, round(best, 1) if best is not None else None))
             out["style"] = _sorted_options(items, {s.id: s.key for s in self.styles})
         names = {c.id: c.key for c in self.components}
-        for slot in ("sauce", "cheese", "topping", "finish"):
+        for slot in ("sauce", "cheese", "topping", "finish", "accent"):
             if not open_slots[slot]:
                 continue
             items = []
-            for i in self.slot_ids[slot]:
+            for i in self.slot_ids["cheese" if slot == "accent" else slot]:
                 if i in locked:
                     continue
                 label, blocked = self._label(i, locked)
+                best = best_by.get(slot, {}).get(i)
                 if blocked is None and slot == "cheese" and self.accent[i] and sauce is not None:
                     if sauce != self.garlic_oil:
                         blocked = Reason("accent-only", self._ids([i]))
-                best = best_by[slot].get(i)
                 items.append(
                     Option(
                         self.components[i].id,
@@ -717,11 +831,13 @@ class PizzaEngine:
         }
         return Reason(max(counts, key=lambda k: counts[k]))
 
-    def _suggestion(self, row: np.ndarray, style: int, r: dict, i: int, locked: set[int]) -> Suggestion:
+    def _suggestion(
+        self, row: np.ndarray, style: int, r: dict, i: int, locked: set[int], accent: int | None = None
+    ) -> Suggestion:
         cheese = int(row[1])
         finish = int(row[-1])
         toppings = [int(p) for p in row[2:-1] if p != self.dummy]
-        parts = [int(p) for p in row if p != self.dummy]
+        parts = [int(p) for p in row if p != self.dummy] + ([accent] if accent is not None else [])
         return Suggestion(
             style_id=self.styles[style].id,
             sauce_id=self.components[int(row[0])].id,
@@ -735,6 +851,7 @@ class PizzaEngine:
             style_fit=float(r["fit"][i]),
             tastes={k: int(v) for k, v in zip(TASTES, r["tastes"][i], strict=True)},
             reasons=self.reasons(parts, locked, style),
+            accent_id=self.components[accent].id if accent is not None else None,
         )
 
     # -------------------------------------------------------------- reasons
@@ -900,6 +1017,7 @@ class PizzaEngine:
         shown: set[frozenset],
         locked: set[int],
         q: Query,
+        accent: int | None = None,
     ) -> list[Wildcard]:
         if len(locked_tops) > 2:
             return []
@@ -973,11 +1091,15 @@ class PizzaEngine:
                 continue
             parts = np.column_stack([np.full(len(ci), a), cheese_arr[ci], ts[ti], fin_arr[fi]])
             novelty = novel[ci, ti, fi] / npairs
-            holds = wet[ci, ti][None, :] <= self.budget[style_arr][:, None]
+            wet_rows = wet[ci, ti] + (self.moisture[accent] if accent is not None else 0)
+            holds = wet_rows[None, :] <= self.budget[style_arr][:, None]
+            scored, roles = self._with_accent(parts, accent)
             # one food twice (barbecue sauce with a barbecue drizzle) is not a new pairing
-            food = np.sort(self.food[parts], axis=1)
+            food = np.sort(self.food[scored], axis=1)
             ok: np.ndarray = (food[:, 1:] != food[:, :-1]).all(axis=1)
-            ok &= self.tastes[parts, _SW].sum(axis=1) <= MAX_WILDCARD_SWEET
+            ok &= self.tastes[scored, _SW].sum(axis=1) <= MAX_WILDCARD_SWEET
+            if accent is not None:
+                ok &= ~self.clash[parts, accent].any(axis=1)
             for k in shown_sets:
                 same: np.ndarray = np.ones(len(parts), dtype=bool)
                 for c in k:
@@ -985,8 +1107,8 @@ class PizzaEngine:
                 ok &= ~same
             if not ok.any():
                 continue
-            parts, novelty, holds = parts[ok], novelty[ok], holds[:, ok]
-            r = self._batch(parts, np.full(len(parts), self.no_style), q.use_cooccurrence)
+            parts, novelty, holds, scored = parts[ok], novelty[ok], holds[:, ok], scored[ok]
+            r = self._batch(scored, np.full(len(parts), self.no_style), q.use_cooccurrence, roles)
             # the best-fitting style that can hold the water
             fits = 0.6 * np.where(self.pref_cheese[style_arr][:, parts[:, 1]], 1.0, 0.6) + 0.4 * np.where(
                 self.pref_sauce[style_arr][:, parts[:, 0]], 1.0, 0.6
@@ -1010,8 +1132,8 @@ class PizzaEngine:
         chosen = self._pick(parts, None, rr, q.limit, 0.5, 0.5, with_style=False, tie=rr["affinity"])
         out = []
         for i in chosen:
-            base = self._suggestion(parts[i], int(style_of[i]), rr, i, locked)
-            row = [int(p) for p in parts[i]]
+            base = self._suggestion(parts[i], int(style_of[i]), rr, i, locked, accent)
+            row = [int(p) for p in parts[i]] + ([accent] if accent is not None else [])
             part_jobs: dict[str, list[UUID]] = {}
             for p in row:
                 for j in _jobs(self.components[p]):

@@ -5,6 +5,8 @@
 /* Do not modify it by hand - just update the pydantic models and then re-run the script
 */
 
+export type PizzaPartRole = "accent";
+export type PizzaPlacement = "under" | "mixed" | "dollops" | "after";
 export type PizzaSlot = "sauce" | "cheese" | "topping" | "finish";
 export type PizzaTexture = "crisp" | "creamy" | "chewy" | "juicy" | "leafy" | "none";
 export type PizzaForm = "round" | "pan";
@@ -103,6 +105,8 @@ export interface PizzaBuildPartIn {
   componentId: string;
   wasLocked?: boolean;
   amountG?: number | null;
+  role?: PizzaPartRole | null;
+  placement?: PizzaPlacement | null;
 }
 export interface PizzaBuildOut {
   id: string;
@@ -138,6 +142,8 @@ export interface PizzaBuildPartOut {
   position: number;
   wasLocked: boolean;
   amountG: number | null;
+  role: PizzaPartRole | null;
+  placement: PizzaPlacement | null;
 }
 export interface PizzaComponentRef {
   id: string;
@@ -158,6 +164,7 @@ export interface PizzaComponentIn {
   moisture?: number | null;
   texture?: PizzaTexture | null;
   melt?: number | null;
+  accentPlacement?: PizzaPlacement | null;
 }
 export interface PizzaComponentOut {
   key: string;
@@ -172,6 +179,7 @@ export interface PizzaComponentOut {
   moisture?: number | null;
   texture?: PizzaTexture | null;
   melt?: number | null;
+  accentPlacement?: PizzaPlacement | null;
   id: string;
   groupId: string;
   foodName?: string;
@@ -290,6 +298,8 @@ export interface PizzaPlanPart {
   gramsEach: number | null;
   gramsTotal: number | null;
   precook: boolean;
+  role: PizzaPartRole | null;
+  placement: PizzaPlacement | null;
 }
 export interface PizzaPlanStep {
   summary: string;
@@ -299,6 +309,8 @@ export interface PizzaPlanStep {
 export interface PizzaPlanPartIn {
   componentId: string;
   amountG?: number | null;
+  role?: PizzaPartRole | null;
+  placement?: PizzaPlacement | null;
 }
 export interface PizzaPlanRequest {
   styleId: string;
@@ -428,6 +440,8 @@ export interface PizzaSuggestionOut {
   style: PizzaStyleRef;
   sauce: PizzaComponentRef;
   cheese: PizzaComponentRef | null;
+  accentCheese: PizzaComponentRef | null;
+  accentPlacement: PizzaPlacement | null;
   toppings: PizzaComponentRef[];
   finish: PizzaComponentRef | null;
   score: number;
@@ -445,6 +459,8 @@ export interface PizzaWildcardOut {
   style: PizzaStyleRef;
   sauce: PizzaComponentRef;
   cheese: PizzaComponentRef | null;
+  accentCheese: PizzaComponentRef | null;
+  accentPlacement: PizzaPlacement | null;
   toppings: PizzaComponentRef[];
   finish: PizzaComponentRef | null;
   score: number;
@@ -464,6 +480,8 @@ export interface PizzaRecommendRequest {
   sauceId?: string | null;
   cheeseId?: string | null;
   noCheese?: boolean;
+  accentCheeseId?: string | null;
+  noAccent?: boolean;
   toppingIds?:
     | []
     | [string]
@@ -492,6 +510,7 @@ export interface PizzaScoreRequest {
   styleId?: string | null;
   sauceId?: string | null;
   cheeseId?: string | null;
+  accentCheeseId?: string | null;
   toppingIds?:
     | []
     | [string]

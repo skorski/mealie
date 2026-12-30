@@ -188,7 +188,7 @@ Mealie's normal **Import from URL** page is not changed.
 ### Builder
 
 The Pizza Builder has four columns: **Base** (the style), **Sauce**, **Baked
-Toppings** (cheese and up to two toppings) and **Finish**.
+Toppings** (cheese, accent cheese and up to two toppings) and **Finish**.
 
 - Tap a choice to lock it. Tap it again to open it. Locks are kept in the page
   link, so you can bookmark a pizza.
@@ -196,6 +196,19 @@ Toppings** (cheese and up to two toppings) and **Finish**.
   choice shows how well it is known: **Classic**, **Works** or **New Pairing**.
 - Choices that clash with a lock move into **Unlikely**, with the reason, for
   example "Hot Honey and Anchovy clash."
+- **Accent Cheese** adds a second cheese to the main one, such as blue cheese
+  under the mozzarella on a buffalo chicken pizza, or ricotta in dollops on a
+  red pie. Lock one and pick where it goes:
+    - **Under**: scattered first, so it melts under the main cheese.
+    - **Mixed in**: tossed with the main cheese.
+    - **Dollops**: spooned on top of the cheese.
+    - **After bake**: added after the bake, like grated pecorino.
+
+  Each cheese has its own placement, for example gorgonzola goes under and
+  ricotta in dollops. When the accent is open, a suggestion gets one only if it
+  pairs well with the pizza (Works or Classic) and raises the score by at least
+  1 point. Choose **No Accent** to keep a single cheese. A garlic, cream and
+  ricotta layer under the cheese is a sauce: use **Ricotta Cream**.
 - **Use What I Have** shows only foods that are marked *on hand* in Mealie.
   **Vegetarian** leaves out meat and fish. **Exclude Ingredients** leaves out
   any food that you pick.
@@ -215,7 +228,9 @@ Below the columns:
 - **Weights and Steps** gives the dough and topping weights for your pan size
   and number of pizzas, and the build steps in the right order for the style.
   For example, a Detroit pizza puts the cheese to the edges first and the
-  sauce on top in stripes.
+  sauce on top in stripes. The main cheese keeps the style's full cheese
+  weight. The accent cheese adds a quarter of that weight, or a tenth after
+  the bake. The steps follow its placement.
 
 **Save Build** keeps the locks. **Save as Recipe** writes a normal Mealie
 recipe with the weights in grams and the steps. **Saved Builds** lists your
@@ -243,6 +258,12 @@ pairings always win over the starter ones.
 Each cheese has a melt value from 0 (does not melt, such as feta) to 3 (melts
 and stretches, such as mozzarella). Change it with the `melt` field of
 `PUT /api/pizza/components/{item_id}`. A cheese without a value counts as 2.
+Its `accentPlacement` (`under`, `mixed`, `dollops` or `after`) sets where it
+goes as an accent cheese. A cheese without a placement is mixed in.
+
+New starter parts, such as Ricotta (the cheese) and Buffalo Sauce, are added
+to groups that already have pizza data one time, when Mealie starts. A part
+that you delete afterwards is not added again.
 
 ### Dough balls
 

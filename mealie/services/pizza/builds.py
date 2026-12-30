@@ -19,6 +19,16 @@ from mealie.services.baking.scaling import format_pct, round_grams
 DEFAULT_TOPPING_G_PER_SQIN = 0.8
 GENERIC_YEAST_PCT = 0.4
 SECTION_FOR_LAYER = {"sauce": "Sauce", "cheese": "Baked Toppings", "toppings": "Baked Toppings"}
+ACCENT = "accent"
+DEFAULT_PLACEMENT = "mixed"
+ACCENT_SHARE = {"under": 0.25, "mixed": 0.25, "dollops": 0.25, "after": 0.1}
+"""The accent cheese's weight as a share of the style's cheese load. The main cheese keeps the full load."""
+PLACEMENT_NOTE = {
+    "under": "accent cheese, under the main cheese",
+    "mixed": "accent cheese, mixed with the main cheese",
+    "dollops": "accent cheese, in dollops",
+    "after": "accent cheese, after the bake",
+}
 CUT_TEXT = {"wedge": "Cut into wedges.", "square": "Cut into squares.", "whole": "Serve whole."}
 
 
@@ -29,6 +39,8 @@ class BuildError(ValueError):
 class BuildPartLike(Protocol):
     component_id: UUID
     amount_g: float | None
+    role: str | None
+    placement: str | None
 
 
 class BuildLike(Protocol):
@@ -50,6 +62,8 @@ class BuildLike(Protocol):
 class BuildPartSpec:
     component_id: UUID
     amount_g: float | None = None
+    role: str | None = None
+    placement: str | None = None
 
 
 @dataclass
@@ -126,20 +140,44 @@ class PartAmount:
     component: PizzaComponentModel
     grams: float | None
     """Per pizza."""
+    role: str | None = None
+    placement: str | None = None
+    """Where the accent cheese goes; empty for other parts."""
+
+    @property
+    def is_accent(self) -> bool:
+        return self.role == ACCENT
+
+
+def _accent_ids(build: BuildLike, components: Sequence[PizzaComponentModel]) -> dict[UUID, str]:
+    """The accent cheese with its placement. Only a cheese next to a main cheese is an accent."""
+    by_id = {c.id: c for c in components}
+    accents = {
+        p.component_id: p.placement or by_id[p.component_id].accent_placement or DEFAULT_PLACEMENT
+        for p in build.parts
+        if getattr(p, "role", None) == ACCENT and p.component_id in by_id and by_id[p.component_id].slot == "cheese"
+    }
+    has_main = any(c.slot == "cheese" and c.id not in accents for c in components)
+    return accents if has_main else {}
 
 
 def part_amounts(
     build: BuildLike, style: PizzaStyleModel, components: Sequence[PizzaComponentModel], area: float
 ) -> list[PartAmount]:
     """Weights per pizza. Sauce and cheese loads come from the style and are shared when a slot has
-    more than one part; toppings and finishes use their own load. A part's saved amount wins."""
+    more than one part; an accent cheese adds a share of the cheese load on top. Toppings and finishes
+    use their own load. A part's saved amount wins."""
     saved = {p.component_id: p.amount_g for p in build.parts}
-    count = {slot: sum(1 for c in components if c.slot == slot) for slot in ("sauce", "cheese")}
+    accents = _accent_ids(build, components)
+    count = {slot: sum(1 for c in components if c.slot == slot and c.id not in accents) for slot in ("sauce", "cheese")}
     out = []
     for c in components:
         grams: float | None
+        placement = accents.get(c.id)
         if saved.get(c.id) is not None:
             grams = saved[c.id]
+        elif placement is not None:
+            grams = style.cheese_g_per_sqin * area * ACCENT_SHARE.get(placement, ACCENT_SHARE[DEFAULT_PLACEMENT])
         elif c.slot == "sauce":
             grams = style.sauce_g_per_sqin * area / count["sauce"]
         elif c.slot == "cheese":
@@ -149,7 +187,14 @@ def part_amounts(
             grams = load * area
         else:
             grams = c.amount_g_per_sqin * area if c.amount_g_per_sqin is not None else None
-        out.append(PartAmount(c, round_grams(grams) if grams is not None else None))
+        out.append(
+            PartAmount(
+                c,
+                round_grams(grams) if grams is not None else None,
+                ACCENT if placement is not None else None,
+                placement,
+            )
+        )
     return out
 
 
@@ -269,8 +314,12 @@ class BuildRecipeComposer:
         area = self.size.area
         amounts = part_amounts(self.build, self.style, self.components, area)
         by_slot: dict[str, list[PartAmount]] = {"sauce": [], "cheese": [], "topping": [], "finish": []}
+        accents: dict[str, list[PartAmount]] = {"under": [], "mixed": [], "dollops": [], "after": []}
         for a in amounts:
-            by_slot[a.component.slot].append(a)
+            if a.is_accent:
+                accents.get(a.placement or DEFAULT_PLACEMENT, accents[DEFAULT_PLACEMENT]).append(a)
+            else:
+                by_slot[a.component.slot].append(a)
 
         from_recipe = self._recipe_dough()
         dough_lines, dough_steps = from_recipe or self._generic_dough()
@@ -280,8 +329,12 @@ class BuildRecipeComposer:
         slot_of_layer = {"sauce": "sauce", "cheese": "cheese", "toppings": "topping"}
         parts: list[PlanPart] = []
         for layer in layers:
+            if layer == "cheese":
+                parts.extend(PlanPart(SECTION_FOR_LAYER[layer], a) for a in accents["under"])
             parts.extend(PlanPart(SECTION_FOR_LAYER[layer], a) for a in by_slot[slot_of_layer[layer]])
-        parts.extend(PlanPart("Finish", a) for a in by_slot["finish"])
+            if layer == "cheese":
+                parts.extend(PlanPart(SECTION_FOR_LAYER[layer], a) for a in accents["mixed"] + accents["dollops"])
+        parts.extend(PlanPart("Finish", a) for a in accents["after"] + by_slot["finish"])
 
         precooks = [a.component for a in amounts if a.component.precook]
         if precooks:
@@ -301,12 +354,15 @@ class BuildRecipeComposer:
             shape = f"{divide} Stretch {target} into a {self.size.diameter_in:g} in round."
         steps.append(PlanStep(summary="Shape", text=shape))
 
+        def named(items: Sequence[PartAmount]) -> list[str]:
+            return [f"{_grams_text(a.grams)} {a.component.name.lower()}".strip() for a in items]
+
+        each = "each pizza" if self.count > 1 else "the pizza"
         for position, layer in enumerate(layers):
             layer_parts = by_slot[slot_of_layer[layer]]
             if not layer_parts:
                 continue
-            each = "each pizza" if self.count > 1 else "the pizza"
-            names = [f"{_grams_text(a.grams)} {a.component.name.lower()}".strip() for a in layer_parts]
+            names = named(layer_parts)
             if layer == "sauce":
                 on_top = position == len(layers) - 1 and position > 0
                 if on_top:
@@ -317,17 +373,33 @@ class BuildRecipeComposer:
             elif layer == "cheese":
                 edge = ", all the way to the edges of the pan" if self.style.cheese_to_edge else ""
                 text = f"Scatter {_name_list(names)} over {each}{edge}."
+                if accents["mixed"]:
+                    text = (
+                        f"Toss {_name_list(names + named(accents['mixed']))} together, "
+                        f"then scatter the mix over {each}{edge}."
+                    )
+                if accents["under"]:
+                    text = (
+                        f"Scatter {_name_list(named(accents['under']))} over {each} first, "
+                        f"so it melts under the main cheese. {text[0].upper()}{text[1:]}"
+                    )
                 summary = "Cheese"
             else:
                 text = f"Add {_name_list(names)} to {each}."
                 summary = "Toppings"
             steps.append(PlanStep(summary=summary, text=text))
+            if layer == "cheese" and accents["dollops"]:
+                steps.append(
+                    PlanStep(
+                        summary="Accent cheese",
+                        text=f"Spoon {_name_list(named(accents['dollops']))} in small dollops over {each}.",
+                    )
+                )
 
         bake = self.style.bake_note or "Bake until the crust is browned and the cheese bubbles."
         steps.append(PlanStep(summary="Bake", text=bake if bake.endswith(".") else f"Bake: {bake}."))
-        if by_slot["finish"]:
-            names = [f"{_grams_text(a.grams)} {a.component.name.lower()}".strip() for a in by_slot["finish"]]
-            each = "each pizza" if self.count > 1 else "the pizza"
+        if accents["after"] or by_slot["finish"]:
+            names = named(accents["after"] + by_slot["finish"])
             steps.append(PlanStep(summary="Finish", text=f"After the bake, add {_name_list(names)} to {each}."))
         steps.append(PlanStep(summary="Serve", text=CUT_TEXT.get(self.style.cut, CUT_TEXT["wedge"])))
 
@@ -360,7 +432,8 @@ class BuildRecipeComposer:
         last_title = None
         for part in plan.parts:
             grams = part.amount.grams * self.count if part.amount.grams is not None else None
-            ingredient = self._ingredient(IngredientFoodOut.model_validate(part.amount.component.food), grams)
+            note = PLACEMENT_NOTE.get(part.amount.placement or "", "") if part.amount.is_accent else ""
+            ingredient = self._ingredient(IngredientFoodOut.model_validate(part.amount.component.food), grams, note)
             if part.section != last_title:
                 ingredient.title = part.section
                 last_title = part.section
