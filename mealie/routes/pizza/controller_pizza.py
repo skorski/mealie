@@ -152,6 +152,7 @@ class PizzaController(BaseUserController):
             accent_only=c.accent_only,
             moisture=c.moisture,
             texture=c.texture,  # type: ignore[arg-type]
+            melt=c.melt,
             food_name=c.food.name if c.food else "",
             tastes=PizzaTastes(**dict(zip(eng.TASTES, e.tastes, strict=True))),
             intensity=profile.intensity if profile else 1,

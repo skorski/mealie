@@ -32,8 +32,17 @@ FULL_SCORE_LIMIT = 200_000
 SHORTLIST_TRIOS = 12
 KEEP_BEST = 400
 MAX_OPEN_TOPPINGS = 2
-MIN_WILDCARD_JOBS = 5
+MIN_WILDCARD_JOBS = 4
 MIN_NOVELTY = 0.5
+DEFAULT_MELT = 2
+"""How well a cheese melts when nobody said: 0 not at all, 3 fully."""
+MIN_WILDCARD_MELT = 2
+"""A wildcard's only cheese must melt into a real cheese layer; chèvre or feta alone never does."""
+MAX_WILDCARD_SWEET = 6
+"""Above this total sweetness a wildcard reads as dessert; the reviewers marked those down."""
+WILDCARD_WEIGHTS = {"affinity": 0.45, "melt": 0.25, "balance": 0.15, "texture": 0.1, "novelty": 0.05}
+"""Fitted to a chef's grades of 1000 wildcards: how well the parts pair and how the cheese melts
+matter most. The number of jobs and how many pairs reference pizzas share did not predict the grade."""
 
 _S, _SW, _A, _B, _U, _F, _H = range(7)
 _POPCOUNT = np.array([bin(i).count("1") for i in range(64)], dtype=np.int8)
@@ -50,6 +59,7 @@ class EngineComponent:
     moisture: int = 0
     texture: str = "none"
     accent_only: bool = False
+    melt: int = DEFAULT_MELT
     diet_flags: frozenset[str] = frozenset()
 
 
@@ -188,6 +198,7 @@ class PizzaEngine:
         self.texture_bits: np.ndarray = np.zeros(size, dtype=np.int64)
         self.job_bits: np.ndarray = np.zeros(size, dtype=np.int64)
         self.accent: np.ndarray = np.zeros(size, dtype=bool)
+        self.melt: np.ndarray = np.zeros(size, dtype=np.int32)
         for i, c in enumerate(self.components):
             self.tastes[i] = c.tastes
             self.moisture[i] = c.moisture
@@ -195,6 +206,9 @@ class PizzaEngine:
                 self.texture_bits[i] = 1 << TEXTURES.index(c.texture)
             self.job_bits[i] = sum(1 << JOBS.index(j) for j in _jobs(c))
             self.accent[i] = c.accent_only
+            self.melt[i] = c.melt
+        foods = {f: k for k, f in enumerate(dict.fromkeys(c.food_id for c in self.components))}
+        self.food: np.ndarray = np.array([foods[c.food_id] for c in self.components] + [-1], dtype=np.int64)
         self.garlic_oil = next((i for i, c in enumerate(self.components) if c.key == GARLIC_OIL), -1)
 
         self.level: np.ndarray = np.zeros((size, size), dtype=np.int8)
@@ -836,11 +850,18 @@ class PizzaEngine:
 
     def wildcard_check(self, part_ids: Sequence[UUID], style_id: UUID | None = None) -> tuple[float | None, str]:
         """Checks any list of parts against the wildcard rules. Returns the score, or None with the rule
-        that failed: clash, too-wet, familiar, jobs or foothold."""
+        that failed: clash, melt, same-food, too-sweet, too-wet, familiar, jobs or foothold."""
         parts = [self.index[p] for p in part_ids]
         pairs = list(itertools.combinations(parts, 2))
         if any(self.clash[a, b] for a, b in pairs):
             return None, "clash"
+        cheeses = [p for p in parts if self.components[p].slot == "cheese" and not self.accent[p]]
+        if not cheeses or max(int(self.melt[c]) for c in cheeses) < MIN_WILDCARD_MELT:
+            return None, "melt"
+        if len({int(self.food[p]) for p in parts}) < len(parts):
+            return None, "same-food"
+        if int(self.tastes[parts, _SW].sum()) > MAX_WILDCARD_SWEET:
+            return None, "too-sweet"
         if style_id is not None:
             style = self.styles[self.style_index[style_id]]
             wet = sum(int(self.moisture[p]) for p in parts if self.components[p].slot != "finish")
@@ -854,19 +875,19 @@ class PizzaEngine:
             return None, "jobs"
         if not any(self.level[a, b] >= 2 or self.ref[a, b] for a, b in pairs):
             return None, "foothold"
-        seen = sum(1 for a, b in pairs if self.ref[a, b]) / len(pairs)
+        pv, lv = self.pair_value[True], self.link_value[True]
+        mean = sum(float(pv[a, b]) for a, b in pairs) / len(pairs)
+        weakest = min(max(float(lv[a, b]) for b in parts if b != a) for a in parts)
         t = self.tastes[parts].sum(axis=0)[None, :]
-        bal = float(_balance(t)[0])
         tex_bits = int(np.bitwise_or.reduce(self.texture_bits[parts]))
-        tex = min(1.0, _POPCOUNT[tex_bits] / 3)
-        value = 100 * (
-            0.4 * _POPCOUNT[jobs] / 6
-            + 0.25 * bal
-            + 0.1 * tex
-            + 0.15 * min(1.0, novelty / 0.6)
-            + 0.1 * min(1.0, seen / 0.3)
+        value = _wildcard_value(
+            np.array([0.7 * mean + 0.3 * weakest]),
+            np.array([max(int(self.melt[c]) for c in cheeses)]),
+            _balance(t),
+            np.array([min(1.0, _POPCOUNT[tex_bits] / 3)]),
+            np.array([novelty]),
         )
-        return round(float(value), 1), "ok"
+        return round(float(value[0]), 1), "ok"
 
     def _wildcards(
         self,
@@ -882,7 +903,7 @@ class PizzaEngine:
     ) -> list[Wildcard]:
         if len(locked_tops) > 2:
             return []
-        cheeses = [c for c in cheeses if c != self.dummy and not self.accent[c]]
+        cheeses = [c for c in cheeses if c != self.dummy and not self.accent[c] and self.melt[c] >= MIN_WILDCARD_MELT]
         if not cheeses or not sauces or not finishes:
             return []
         need = 2 - len(locked_tops)
@@ -915,7 +936,6 @@ class PizzaEngine:
         t1, t2 = ts[:, 0], ts[:, 1]
         not_linked = (self.level == 0).astype(np.int8)
         clash: np.ndarray = self.clash.astype(np.int8)
-        ref: np.ndarray = self.ref.astype(np.int8)
         strong = ((self.level >= 2) | self.ref).astype(np.int8)
         max_budget = int(self.budget[style_arr].max())
 
@@ -953,9 +973,11 @@ class PizzaEngine:
                 continue
             parts = np.column_stack([np.full(len(ci), a), cheese_arr[ci], ts[ti], fin_arr[fi]])
             novelty = novel[ci, ti, fi] / npairs
-            seen: np.ndarray = grid(ref, a)[ci, ti, fi].astype(float)
             holds = wet[ci, ti][None, :] <= self.budget[style_arr][:, None]
-            ok: np.ndarray = np.ones(len(parts), dtype=bool)
+            # one food twice (barbecue sauce with a barbecue drizzle) is not a new pairing
+            food = np.sort(self.food[parts], axis=1)
+            ok: np.ndarray = (food[:, 1:] != food[:, :-1]).all(axis=1)
+            ok &= self.tastes[parts, _SW].sum(axis=1) <= MAX_WILDCARD_SWEET
             for k in shown_sets:
                 same: np.ndarray = np.ones(len(parts), dtype=bool)
                 for c in k:
@@ -963,21 +985,14 @@ class PizzaEngine:
                 ok &= ~same
             if not ok.any():
                 continue
-            job_count = _POPCOUNT[jobs[ci, ti, fi]][ok]
-            parts, novelty, seen, holds = parts[ok], novelty[ok], seen[ok], holds[:, ok]
+            parts, novelty, holds = parts[ok], novelty[ok], holds[:, ok]
             r = self._batch(parts, np.full(len(parts), self.no_style), q.use_cooccurrence)
             # the best-fitting style that can hold the water
             fits = 0.6 * np.where(self.pref_cheese[style_arr][:, parts[:, 1]], 1.0, 0.6) + 0.4 * np.where(
                 self.pref_sauce[style_arr][:, parts[:, 0]], 1.0, 0.6
             )
             fits = np.where(holds, fits, -1.0)
-            value = 100 * (
-                0.4 * job_count / 6
-                + 0.25 * r["balance"]
-                + 0.1 * r["texture"]
-                + 0.15 * np.minimum(1.0, novelty / 0.6)
-                + 0.1 * np.minimum(1.0, (seen / npairs) / 0.3)
-            )
+            value = _wildcard_value(r["affinity"], self.melt[parts[:, 1]], r["balance"], r["texture"], novelty)
             keep_rows.append(parts)
             keep_style.append(style_arr[np.argmax(fits, axis=0)])
             keep["score"].append(value)
@@ -1057,6 +1072,25 @@ def jobs_for(tastes: Sequence[int], texture: str | None) -> set[str]:
     if texture == "crisp":
         jobs.add("crunch")
     return jobs
+
+
+def _wildcard_value(
+    affinity: np.ndarray, melt: np.ndarray, balance: np.ndarray, texture: np.ndarray, novelty: np.ndarray
+) -> np.ndarray:
+    """The wildcard score, 0-100. Affinity is 0.7 x the mean pair value + 0.3 x the weakest part's best
+    link. With at least half of the pairs untested it runs from nothing linked (an orphan part) up to
+    every other pair a classic; that range counts as 0 to 1."""
+    w = WILDCARD_WEIGHTS
+    low = 0.7 * UNLINKED_VALUE
+    high = 0.7 * (MIN_NOVELTY * UNLINKED_VALUE + (1 - MIN_NOVELTY) * LEVEL_VALUE[3]) + 0.3 * LEVEL_VALUE[3]
+    pairing = np.clip((affinity - low) / (high - low), 0, 1)
+    return 100 * (
+        w["affinity"] * pairing
+        + w["melt"] * np.minimum(melt, 3) / 3
+        + w["balance"] * balance
+        + w["texture"] * texture
+        + w["novelty"] * np.minimum(1.0, novelty / 0.6)
+    )
 
 
 def _balance(t: np.ndarray) -> np.ndarray:

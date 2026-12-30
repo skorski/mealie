@@ -157,6 +157,7 @@ export interface PizzaComponentIn {
   accentOnly?: boolean;
   moisture?: number | null;
   texture?: PizzaTexture | null;
+  melt?: number | null;
 }
 export interface PizzaComponentOut {
   key: string;
@@ -170,6 +171,7 @@ export interface PizzaComponentOut {
   accentOnly?: boolean;
   moisture?: number | null;
   texture?: PizzaTexture | null;
+  melt?: number | null;
   id: string;
   groupId: string;
   foodName?: string;

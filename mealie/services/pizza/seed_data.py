@@ -35,16 +35,19 @@ class PizzaSeed:
 
 
 @cache
-def load_seed() -> PizzaSeed:
+def load_seed(reviewed: bool = True) -> PizzaSeed:
+    """`reviewed` adds the pairs and clashes from the wildcard review to the PRD's own."""
+
     def read(name: str) -> dict[str, Any]:
         return json.loads((SEED_DIR / name).read_text(encoding="utf-8"))
 
     styles = read("styles.json")
     affinities = read("affinities.json")
+    extra = affinities.get("reviewed", {}) if reviewed else {}
     return PizzaSeed(
         components=read("components.json")["components"],
-        pairs=[(a, b, int(level)) for a, b, level in affinities["pairs"]],
-        clashes=[(a, b) for a, b in affinities["clashes"]],
+        pairs=[(a, b, int(level)) for a, b, level in [*affinities["pairs"], *extra.get("pairs", [])]],
+        clashes=[(a, b) for a, b in [*affinities["clashes"], *extra.get("clashes", [])]],
         styles=styles["styles"],
         dough_recipe_styles=styles.get("dough_recipe_styles", []),
         references=read("references.json")["references"],

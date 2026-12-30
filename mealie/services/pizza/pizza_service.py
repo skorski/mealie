@@ -56,6 +56,7 @@ from mealie.schema.pizza.pizza import (
 )
 from mealie.services.baking.baking_service import _PIZZA_RE
 from mealie.services.pizza.engine import (
+    DEFAULT_MELT,
     JOBS,
     EngineComponent,
     EngineReference,
@@ -265,6 +266,7 @@ class PizzaService:
             moisture=int(moisture or 0),
             texture=texture or "none",
             accent_only=bool(c.accent_only),
+            melt=DEFAULT_MELT if c.melt is None else int(c.melt),
             diet_flags=frozenset(p.diet_flags or []) if p else frozenset(),
         )
 
