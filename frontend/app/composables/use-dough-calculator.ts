@@ -10,17 +10,29 @@ import {
   splitPreferment,
   withWeightOverrides,
 } from "~/lib/baking/preferment";
+import { useYeastSettings } from "~/composables/use-yeast-settings";
+import {
+  calculateYeast,
+  isCommercialPreferment,
+  PREFERMENT_DEFAULTS,
+  type CommercialPreferment,
+  type FermentationPlan,
+  type YeastResult,
+} from "~/lib/baking/yeast";
 import {
   areaSqIn,
   ballWeightFromThickness,
   calculateDough,
   convertYeastPct,
+  doughToMix,
   fermentationSchedule,
   formulaFromBaking,
   formulaFromStyle,
+  formulaTotalPct,
   PREFERMENT_KINDS,
+  prefermentTarget,
+  roundedStarterPct,
   sizeFromStyle,
-  suggestedYeastPct,
   thicknessFromBall,
   type DoughFormula,
   type FormulaLine,
@@ -59,6 +71,9 @@ export interface DoughCalculatorState {
   roomHours: number | null;
   coldHours: number | null;
   roomTempF: number | null;
+  coldTempF: number | null;
+  /** Dough temperature at the end of mixing. Null to use the chart's baseline. */
+  mixTempF: number | null;
   wastePct: number | null;
   /** How many of each product, by key, for scaling by products. */
   productCounts: Record<string, number>;
@@ -67,6 +82,9 @@ export interface DoughCalculatorState {
   prefermentHydrationPct: number | null;
   /** Grams of preferment on hand. Null to use what the formula calls for. */
   onHandG: number | null;
+  /** The preferment build. Null for the kind's usual time and temperature. */
+  prefermentHours: number | null;
+  prefermentTempF: number | null;
 }
 
 const STORAGE_KEY = "pizza-dough-calculator";
@@ -99,12 +117,16 @@ function defaults(): DoughCalculatorState {
     roomHours: 2,
     coldHours: 24,
     roomTempF: 70,
+    coldTempF: 38,
+    mixTempF: 77,
     wastePct: 2,
     productCounts: {},
     prefermentKind: "none",
     prefermentFlourPct: 30,
     prefermentHydrationPct: 100,
     onHandG: null,
+    prefermentHours: null,
+    prefermentTempF: null,
   };
 }
 
@@ -212,16 +234,78 @@ export function useDoughCalculator() {
 
   // ------------------------------------------------------------------ formula
 
-  const plan = computed(() => ({
+  const { adjustmentPct } = useYeastSettings();
+
+  const plan = computed<FermentationPlan>(() => ({
     roomHours: num(state.value.roomHours),
     coldHours: num(state.value.coldHours),
     roomTempF: num(state.value.roomTempF, 70),
+    coldTempF: num(state.value.coldTempF, 38),
+    mixTempF: state.value.mixTempF === null || (state.value.mixTempF as unknown) === "" ? null : num(state.value.mixTempF, 77),
   }));
 
-  const suggestedPct = computed(() => suggestedYeastPct(state.value.yeastType, plan.value));
+  function setPlan(next: FermentationPlan) {
+    Object.assign(state.value, next);
+  }
+
+  /** The commercial-yeast preferment on its own clock, or null. A "levain" with commercial yeast counts as a generic preferment. */
+  const prefermentClockKind = computed<CommercialPreferment | null>(() => {
+    const kind = state.value.prefermentKind;
+    if (state.value.yeastType === "starter" || kind === "none") return null;
+    return isCommercialPreferment(kind) ? kind : "preferment";
+  });
+
+  const prefermentBuild = computed(() => {
+    const kind = prefermentClockKind.value;
+    if (!kind) return null;
+    const d = PREFERMENT_DEFAULTS[kind];
+    return { hours: num(state.value.prefermentHours, d.hours), tempF: num(state.value.prefermentTempF, d.tempF) };
+  });
+
+  function setPrefermentBuild(next: { hours: number; tempF: number }) {
+    state.value.prefermentHours = next.hours;
+    state.value.prefermentTempF = next.tempF;
+  }
+
+  /** Flour in the formula without yeast, so the yeast clock does not depend on its own answer. */
+  const flourBeforeYeastG = computed(() => {
+    const total = formulaTotalPct({ ...formulaBase.value, yeastPct: 0 });
+    return (doughToMix(ballCount.value, ballG.value, num(state.value.wastePct)) * 100) / total;
+  });
+
+  /** Share of the total flour in the preferment that goes in the bowl: on hand, or the formula's. */
+  const prefermentSharePct = computed(() => {
+    if (!prefermentClockKind.value) return 0;
+    if (onHandG.value !== null && flourBeforeYeastG.value > 0) {
+      return (splitPreferment(onHandG.value, num(state.value.prefermentHydrationPct, 100)).flourG * 100) / flourBeforeYeastG.value;
+    }
+    return num(state.value.prefermentFlourPct);
+  });
+
+  const yeastResult = computed<YeastResult | null>(() => {
+    const type = state.value.yeastType;
+    const build = prefermentBuild.value;
+    if (type === "starter") return null;
+    return calculateYeast({
+      plan: plan.value,
+      yeastType: type,
+      doughMassG: ballG.value,
+      preferment: build && prefermentClockKind.value
+        ? { kind: prefermentClockKind.value, flourPct: prefermentSharePct.value, hours: build.hours, tempF: build.tempF }
+        : null,
+      adjustmentPct: num(adjustmentPct.value),
+    });
+  });
+
+  /** Suggested yeast for the final mix to 0.001%, or starter to 0.5%. */
+  const suggestedPct = computed(() =>
+    state.value.yeastType === "starter"
+      ? roundedStarterPct(plan.value)
+      : Math.round((yeastResult.value?.finalPct ?? 0) * 1000) / 1000,
+  );
   const yeastPct = computed(() => state.value.yeastPctOverride ?? suggestedPct.value);
 
-  const formula = computed<DoughFormula>(() => ({
+  const formulaBase = computed<DoughFormula>(() => ({
     flours: state.value.flours.map(f => ({ ...f, pct: num(f.pct) })),
     hydrationPct: num(state.value.hydrationPct),
     saltPct: num(state.value.saltPct),
@@ -229,13 +313,21 @@ export function useDoughCalculator() {
     sugarPct: num(state.value.sugarPct),
     extras: state.value.extras.map(e => ({ ...e, pct: num(e.pct) })),
     yeastType: state.value.yeastType,
-    yeastPct: num(yeastPct.value),
+    yeastPct: state.value.yeastType === "starter" ? num(yeastPct.value) : 0,
     oilName: state.value.oilName,
     sugarName: state.value.sugarName,
     prefermentKind: state.value.prefermentKind,
     prefermentFlourPct: num(state.value.prefermentFlourPct),
     prefermentHydrationPct: num(state.value.prefermentHydrationPct, 100),
   }));
+
+  const formula = computed<DoughFormula>(() => ({ ...formulaBase.value, yeastPct: num(yeastPct.value) }));
+
+  /** Flour in the preferment the formula builds, for the yeast that goes into it. */
+  const prefermentFlourG = computed(() => {
+    const r = result.value;
+    return r ? (prefermentTarget(formula.value, r.flourG)?.flourG ?? 0) : 0;
+  });
 
   const ballCount = computed(() =>
     state.value.sizeMode === "products" ? 1 : Math.max(0, Math.floor(num(state.value.ballCount))),
@@ -277,6 +369,8 @@ export function useDoughCalculator() {
 
   function setPrefermentKind(kind: PrefermentKind) {
     state.value.prefermentKind = kind;
+    state.value.prefermentHours = null;
+    state.value.prefermentTempF = null;
     if (kind !== "none") {
       state.value.prefermentHydrationPct = PREFERMENT_HYDRATION[kind] ?? 100;
     }
@@ -377,7 +471,7 @@ export function useDoughCalculator() {
       return;
     }
     state.value.yeastPctOverride = from !== "starter" && type !== "starter"
-      ? Math.round(convertYeastPct(override, from, type) * 100) / 100
+      ? Math.round(convertYeastPct(override, from, type) * 1000) / 1000
       : null;
   }
 
@@ -461,6 +555,11 @@ export function useDoughCalculator() {
     ballCount,
     thickness,
     plan,
+    setPlan,
+    prefermentBuild,
+    setPrefermentBuild,
+    prefermentFlourG,
+    yeastResult,
     suggestedPct,
     yeastPct,
     result,

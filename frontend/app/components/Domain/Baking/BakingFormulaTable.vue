@@ -26,6 +26,7 @@
             <th scope="row" class="formula__name">
               {{ row.name }}
               <span v-if="row.isEstimated" class="formula__estimated">{{ $t("baking.estimated") }}</span>
+              <span v-if="isLocked(row)" class="formula__calculated">{{ $t("baking.yeast-calculated") }}</span>
             </th>
             <td>
               <div class="formula__pct">
@@ -35,11 +36,11 @@
                   min="0"
                   step="0.1"
                   inputmode="decimal"
-                  :value="round(row.pct, 2)"
+                  :value="round(row.pct, row.role === 'yeast' ? 3 : 2)"
                   :aria-label="$t('baking.percent-of', { name: row.name })"
                   @change="onPct(row, ($event.target as HTMLInputElement).value)"
                 >
-                <span v-else>{{ round(row.pct, 2) }}</span>
+                <span v-else>{{ round(row.pct, row.role === 'yeast' ? 3 : 2) }}</span>
                 <button
                   v-if="row.edited"
                   type="button"
@@ -52,13 +53,13 @@
               </div>
             </td>
             <td class="formula__grams">
-              {{ displayGrams(row.grams) }}
+              {{ displayRowGrams(row.role, row.grams) }}
             </td>
             <td v-if="showBuild" class="formula__grams formula__muted">
-              {{ row.buildG > 0.05 ? displayGrams(row.buildG) : "—" }}
+              {{ row.buildG > minShown(row) ? displayRowGrams(row.role, row.buildG) : "—" }}
             </td>
             <td v-if="showBuild || showFinal" class="formula__grams" :class="{ formula__changed: showFinal && Math.abs(row.finalG - row.grams) > 0.05 }">
-              {{ row.finalG > 0.05 ? displayGrams(row.finalG) : "—" }}
+              {{ row.finalG > minShown(row) ? displayRowGrams(row.role, row.finalG) : "—" }}
             </td>
           </tr>
         </tbody>
@@ -93,7 +94,7 @@
 </template>
 
 <script setup lang="ts">
-import { displayGrams } from "~/lib/baking/math";
+import { displayGrams, displayRowGrams } from "~/lib/baking/math";
 import type { WorkRow } from "~/lib/baking/workbench";
 
 const props = defineProps<{
@@ -103,6 +104,8 @@ const props = defineProps<{
   showBuild: boolean;
   /** With a preferment on hand: grams are the formula, the final mix is what goes in the bowl. Percentages are locked. */
   showFinal?: boolean;
+  /** Rows the yeast clock sets. They show their amount but cannot be edited. */
+  lockedKeys?: string[];
 }>();
 
 const emit = defineEmits<{
@@ -114,9 +117,18 @@ function round(n: number, places: number) {
   return Number(n.toFixed(places));
 }
 
+function isLocked(row: WorkRow) {
+  return !!props.lockedKeys?.includes(row.key);
+}
+
 // flour is the 100% that everything else hangs on; change it with the flour mix instead
 function editable(row: WorkRow) {
-  return !props.showFinal && row.role !== "flour" && row.role !== "starter" && !row.lines.some(l => l.synthetic);
+  return !props.showFinal && !isLocked(row) && row.role !== "flour" && row.role !== "starter" && !row.lines.some(l => l.synthetic);
+}
+
+/** Yeast shows down to 0.01 g; other rows hide crumbs under 0.05 g. */
+function minShown(row: WorkRow) {
+  return row.role === "yeast" ? 0.005 : 0.05;
 }
 
 function onPct(row: WorkRow, raw: string) {
@@ -126,7 +138,7 @@ function onPct(row: WorkRow, raw: string) {
   }
 }
 
-const shownTotal = computed(() => props.rows.reduce((s, r) => s + Number(displayGrams(r.grams)), 0));
+const shownTotal = computed(() => props.rows.reduce((s, r) => s + Number(displayRowGrams(r.role, r.grams)), 0));
 const buildTotal = computed(() => props.rows.reduce((s, r) => s + r.buildG, 0));
 const finalTotal = computed(() => props.rows.reduce((s, r) => s + r.finalG, 0));
 </script>
@@ -175,6 +187,13 @@ const finalTotal = computed(() => props.rows.reduce((s, r) => s + r.finalG, 0));
   font-size: 10.5px;
   font-weight: 600;
   color: rgb(var(--v-theme-warning));
+}
+
+.formula__calculated {
+  margin-left: 6px;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: rgb(var(--v-theme-primary));
 }
 
 .formula__pct {

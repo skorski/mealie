@@ -594,6 +594,24 @@ def test_scale_updates_recipe_with_flour_mix(api_client: TestClient, unique_user
     assert profile["hydrationEffective"] == pytest.approx(65, abs=0.1)
 
 
+def test_scale_weighs_yeast_to_hundredths(api_client: TestClient, unique_user: TestUser):
+    loaf = create(api_client, unique_user, f"Cold Loaf {random_string(5)}", LOAF)
+    yeast = next(line for line in bake(api_client, unique_user, loaf["slug"])["lines"] if line["role"] == "yeast")
+    response = api_client.post(
+        api_routes.baking_recipes_slug_scale(loaf["slug"]),
+        json={
+            "items": [{"name": "boule", "count": 1, "weightG": 835.24}],
+            "percentEdits": {yeast["referenceId"]: 0.048},
+            "mode": "update",
+        },
+        headers=unique_user.token,
+    )
+    assert response.status_code == 200, response.text
+    line = next(i for i in response.json()["recipeIngredient"] if i["referenceId"] == yeast["referenceId"])
+    assert line["quantity"] == pytest.approx(0.24)
+    assert "0.048%" in line["note"]
+
+
 def test_admin_rescan_writes_report(api_client: TestClient, unique_user: TestUser, unique_admin: TestUser):
     create(api_client, unique_user, f"Rescan Loaf {random_string(5)}", LOAF)
     response = api_client.post(api_routes.baking_rescan, headers=unique_admin.token)

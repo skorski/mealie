@@ -6,6 +6,7 @@ import {
   computeWorkbench,
   currentFlourMix,
   rebalanceMix,
+  rowKey,
   workLines,
   type ScaleMode,
   type WorkItem,
@@ -13,6 +14,7 @@ import {
 } from "~/lib/baking/workbench";
 import { bakerScaleFactor, recipeItemSize } from "~/lib/baking/scale";
 import { PRODUCT_WEIGHTS_STORAGE_KEY, prefermentHydration } from "~/lib/baking/preferment";
+import { useBakerYeast } from "~/composables/use-baker-yeast";
 
 /** Preferment on hand per recipe slug. Kept in this browser only. */
 export const ON_HAND_STORAGE_KEY = "baker-preferment-on-hand";
@@ -118,25 +120,37 @@ export function useDoughWorkbench(
     set: (grams: number | null) => setOnHand({ grams: grams !== null && Number.isFinite(grams) && grams >= 0 ? grams : null }),
   });
 
-  const result = computed(() =>
-    computeWorkbench({
+  function workbench(lineEdits: Record<string, number>) {
+    return computeWorkbench({
       lines: lines.value,
       items: items.value,
       mode: mode.value,
       doughG: doughInput.value,
       flourG: flourInput.value,
       wastePct: wastePct.value,
-      rowEdits: rowEdits.value,
+      rowEdits: Object.keys(lineEdits).length ? withoutYeastRows(rowEdits.value) : rowEdits.value,
+      lineEdits,
       flourMix: flourMix.value,
       onHand: onHandG.value === null
         ? null
         : { grams: onHandG.value, hydration: onHandHydration.value, name: labels.preferment(), waterName: labels.water },
-    }),
-  );
+    });
+  }
+
+  /** Row edits without the yeast rows, which the yeast clock sets instead. */
+  function withoutYeastRows(edits: Record<string, number>) {
+    const keys = new Set([...yeast.info.value.final, ...yeast.info.value.preferment].map(rowKey));
+    return Object.fromEntries(Object.entries(edits).filter(([key]) => !keys.has(key)));
+  }
+
+  /** The formula without the yeast clock's edits. The yeast clock reads this one. */
+  const baseResult = computed(() => workbench({}));
+  const yeast = useBakerYeast(detail, lines, baseResult);
+  const result = computed(() => (yeast.active.value ? workbench(yeast.lineEdits.value) : baseResult.value));
 
   /** The recipe preferment's own hydration, rounded, or 100 without one. */
   const targetHydration = computed(() => {
-    const h = prefermentHydration(result.value.prefermentTarget);
+    const h = prefermentHydration(baseResult.value.prefermentTarget);
     return h === null ? 100 : Math.round(h);
   });
 
@@ -292,6 +306,7 @@ export function useDoughWorkbench(
     useTarget,
     clearOnHand,
     result,
+    yeast,
     availableTypes,
     scaleFactor,
     reset,

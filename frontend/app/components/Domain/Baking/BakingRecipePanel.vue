@@ -99,6 +99,36 @@
             />
           </InsightPanel>
 
+          <InsightPanel :title="$t('baking.yeast-clock.title')" :subtitle="$t('baking.yeast-description')" :icon="$globals.icons.clockOutline">
+            <p v-if="yeast.info.value.block" class="baker__hint mb-0">
+              {{ $t(yeast.info.value.block === "sourdough" ? "baking.yeast-sourdough" : "baking.yeast-no-yeast") }}
+            </p>
+            <template v-else>
+              <InsightSegmented
+                v-model="yeast.mode.value"
+                :options="yeastModes"
+                :label="$t('baking.yeast-mode')"
+                small
+                class="mb-3"
+              />
+              <BakingYeastClock
+                v-if="yeast.active.value"
+                :plan="yeast.plan.value"
+                :preferment="yeast.prefermentBuild.value"
+                :result="yeast.result.value"
+                :yeast-name="yeastName"
+                :preferment-name="bench.result.value.onHand ? '' : prefermentName"
+                :flour-g="bench.result.value.flourG"
+                :preferment-flour-g="bench.result.value.onHand ? 0 : yeast.prefermentFlourG.value"
+                @update:plan="yeast.setPlan"
+                @update:preferment="yeast.setPrefermentBuild"
+              />
+              <p v-if="yeast.missingFinalG.value > 0" class="baker__hint mt-2 mb-0">
+                {{ $t("baking.yeast-no-final-line", { grams: displayRowGrams("yeast", yeast.missingFinalG.value), name: yeastName }) }}
+              </p>
+            </template>
+          </InsightPanel>
+
           <InsightPanel :title="$t('baking.flour-mix')" :subtitle="$t('baking.flour-mix-description')" :icon="$globals.icons.tune">
             <BakingFlourMix
               :mix="bench.result.value.flourMix"
@@ -144,6 +174,7 @@
               :dough-g="bench.result.value.doughG"
               :show-build="bench.result.value.hasPreferment && !bench.result.value.onHand"
               :show-final="!!bench.result.value.onHand"
+              :locked-keys="yeastRowKeys"
               @pct="bench.setRowPct"
               @reset="bench.resetRow"
             />
@@ -207,9 +238,11 @@ import BakingFlourMix from "~/components/Domain/Baking/BakingFlourMix.vue";
 import BakingFormulaTable from "~/components/Domain/Baking/BakingFormulaTable.vue";
 import BakingItemPicker from "~/components/Domain/Baking/BakingItemPicker.vue";
 import BakingPrefermentPanel from "~/components/Domain/Baking/BakingPrefermentPanel.vue";
+import BakingYeastClock from "~/components/Domain/Baking/BakingYeastClock.vue";
+import type { BakerYeastMode } from "~/composables/use-baker-yeast";
 import type { BakingRecipeDetailOut, BakingScaleMode, DoughItemTypeOut } from "~/lib/api/types/baking";
 import type { RecipeOut } from "~/lib/api/types/recipe";
-import { displayGrams } from "~/lib/baking/math";
+import { displayGrams, displayRowGrams } from "~/lib/baking/math";
 import { countForScale, recipeItemSize, sameScale } from "~/lib/baking/scale";
 import { COUNTED_STAGES, scheduleSteps } from "~/lib/baking/workbench";
 
@@ -283,9 +316,28 @@ watch(bench.scaleFactor, (factor) => {
   }
 });
 
+const yeast = bench.yeast;
+const yeastModes = computed<SegmentedOption<BakerYeastMode>[]>(() => [
+  { value: "manual", label: i18n.t("baking.yeast-manual") },
+  { value: "calculate", label: i18n.t("baking.yeast-calculate") },
+]);
+const yeastName = computed(() => {
+  const line = yeast.info.value.final[0] ?? yeast.info.value.preferment[0];
+  return line?.name ?? i18n.t("pizza.dough-calc.yeast-type.instant");
+});
+const prefermentName = computed(() => {
+  const kind = yeast.info.value.prefermentKind;
+  return kind ? i18n.t(`baking.preferment-${kind}`) : i18n.t("baking.preferment");
+});
+/** Rows the yeast clock sets, locked in the formula table. */
+const yeastRowKeys = computed(() => {
+  const edits = yeast.lineEdits.value;
+  return bench.result.value.rows.filter(r => r.lines.some(l => l.ref in edits)).map(r => r.key);
+});
+
 const canSave = computed(() => !bench.result.value.error && bench.result.value.doughG > 0);
 const formulaChanged = computed(
-  () => Object.keys(bench.rowEdits.value).length > 0 || !!bench.flourMix.value,
+  () => Object.keys(bench.rowEdits.value).length > 0 || !!bench.flourMix.value || Object.keys(yeast.lineEdits.value).length > 0,
 );
 
 function pct(n: number) {

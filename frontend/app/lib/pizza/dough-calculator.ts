@@ -1,6 +1,7 @@
 // Pure math for the pizza dough ball calculator. All percentages are baker's percentages
 // (a share of the total flour weight, where total flour is 100%).
 import { finalMix, prefermentFromFlourPct, splitPreferment, type PrefermentParts } from "~/lib/baking/preferment";
+import { convertYeast, roundYeastGrams, yeastTypeFromName, type FermentationPlan } from "~/lib/baking/yeast";
 
 export type PizzaShape = "round" | "pan";
 export type YeastType = "instant" | "active_dry" | "fresh" | "starter";
@@ -48,11 +49,10 @@ export interface DoughFormula {
   prefermentKind?: PrefermentKind;
 }
 
-export interface FermentationPlan {
-  roomHours: number;
-  coldHours: number;
-  roomTempF: number;
-}
+export type { FermentationPlan } from "~/lib/baking/yeast";
+
+/** The parts of a plan the starter rule and the schedule read. */
+export type RoomAndFridge = Pick<FermentationPlan, "roomHours" | "coldHours" | "roomTempF">;
 
 export type RowKind = "flour" | "water" | "salt" | "oil" | "sugar" | "extra" | "yeast" | "starter" | "preferment";
 
@@ -138,77 +138,52 @@ export function ozPerSqIn(gPerSqIn: number): number {
 
 // ------------------------------------------------------------------ yeast model
 
-/**
- * A simple, conservative yeast model.
- *
- * - Reference: 0.45% instant dry yeast (IDY) ferments a dough in 7 h at 70 °F.
- * - Room hours count at a rate of q10^((T − 70) / 18): the rate doubles for each 18 °F (10 °C) of warmth.
- * - One hour in the refrigerator counts as `coldWeight` (0.2) of an hour at 70 °F.
- * - IDY % = reference % × reference hours / equivalent hours, clamped to [minIdyPct, maxIdyPct].
- * - Active dry yeast = IDY × 1.25. Fresh (cake) yeast = IDY × 3.
- * - Starter (100% hydration) % = 20% × 7 / equivalent hours, clamped to [5%, 30%].
- */
-export const YEAST_MODEL = {
-  referenceIdyPct: 0.45,
+// Commercial yeast runs on the shared yeast clock in `~/lib/baking/yeast` (TXCraig1's model), the
+// same one the Baker panel uses. A sourdough starter is a different culture and keeps this rule:
+//
+// - Reference: 20% starter (100% hydration) ferments a dough in 7 h at 70 °F.
+// - Room hours count at a rate of q10^((T − 70) / 18): the rate doubles for each 18 °F (10 °C) of warmth.
+// - One hour in the refrigerator counts as `coldWeight` (0.2) of an hour at 70 °F.
+// - Starter % = 20% × 7 / equivalent hours, clamped to [5%, 30%].
+export const STARTER_MODEL = {
+  referenceStarterPct: 20,
   referenceHours: 7,
   referenceTempF: 70,
   q10: 2,
   degreesFPerQ10Step: 18,
   coldWeight: 0.2,
   minEquivalentHours: 1,
-  minIdyPct: 0.02,
-  maxIdyPct: 2,
-  referenceStarterPct: 20,
   minStarterPct: 5,
   maxStarterPct: 30,
 } as const;
 
-export const YEAST_FACTORS: Record<Exclude<YeastType, "starter">, number> = {
-  instant: 1,
-  active_dry: 1.25,
-  fresh: 3,
-};
-
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
-/** How fast yeast works at a temperature, compared to the reference temperature. */
+/** How fast a starter works at a temperature, compared to the reference temperature. */
 export function temperatureFactor(tempF: number): number {
-  const m = YEAST_MODEL;
+  const m = STARTER_MODEL;
   return m.q10 ** ((tempF - m.referenceTempF) / m.degreesFPerQ10Step);
 }
 
-/** Fermentation time expressed as hours at the reference temperature. */
-export function equivalentHours(plan: FermentationPlan): number {
-  return positive(plan.roomHours) * temperatureFactor(plan.roomTempF) + positive(plan.coldHours) * YEAST_MODEL.coldWeight;
+/** Fermentation time expressed as starter hours at the reference temperature. */
+export function starterEquivalentHours(plan: RoomAndFridge): number {
+  return positive(plan.roomHours) * temperatureFactor(plan.roomTempF) + positive(plan.coldHours) * STARTER_MODEL.coldWeight;
 }
 
-function effectiveHours(plan: FermentationPlan): number {
-  return Math.max(YEAST_MODEL.minEquivalentHours, equivalentHours(plan));
-}
-
-export function suggestedInstantYeastPct(plan: FermentationPlan): number {
-  const m = YEAST_MODEL;
-  const pct = (m.referenceIdyPct * m.referenceHours) / effectiveHours(plan);
-  return clamp(pct, m.minIdyPct, m.maxIdyPct);
-}
-
-export function suggestedStarterPct(plan: FermentationPlan): number {
-  const m = YEAST_MODEL;
-  const pct = (m.referenceStarterPct * m.referenceHours) / effectiveHours(plan);
+export function suggestedStarterPct(plan: RoomAndFridge): number {
+  const m = STARTER_MODEL;
+  const pct = (m.referenceStarterPct * m.referenceHours) / Math.max(m.minEquivalentHours, starterEquivalentHours(plan));
   return clamp(pct, m.minStarterPct, m.maxStarterPct);
 }
 
-/** Suggested percentage for a yeast type, rounded to 0.01% (yeast) or 0.5% (starter). */
-export function suggestedYeastPct(type: YeastType, plan: FermentationPlan): number {
-  if (type === "starter") {
-    return Math.round(suggestedStarterPct(plan) * 2) / 2;
-  }
-  return Math.round(convertYeastPct(suggestedInstantYeastPct(plan), "instant", type) * 100) / 100;
+/** Suggested starter percentage, rounded to 0.5%. */
+export function roundedStarterPct(plan: RoomAndFridge): number {
+  return Math.round(suggestedStarterPct(plan) * 2) / 2;
 }
 
-/** Converts a commercial yeast percentage between types. */
+/** Converts a commercial yeast percentage between types, with the shared yeast clock's ratios. */
 export function convertYeastPct(pct: number, from: Exclude<YeastType, "starter">, to: Exclude<YeastType, "starter">): number {
-  return (pct / YEAST_FACTORS[from]) * YEAST_FACTORS[to];
+  return convertYeast(pct, from, to);
 }
 
 // ------------------------------------------------------------------ schedule
@@ -226,7 +201,7 @@ export interface ScheduleStep {
  * With cold hours, the balls go into the refrigerator after the bulk rise and the final proof becomes the warm-up.
  * The bake window is 1 h for a same-day dough and 2 h for a cold dough.
  */
-export function fermentationSchedule(plan: FermentationPlan): ScheduleStep[] {
+export function fermentationSchedule(plan: RoomAndFridge): ScheduleStep[] {
   const room = positive(plan.roomHours);
   const cold = positive(plan.coldHours);
   const proof = Math.min(3, room / 2);
@@ -252,9 +227,12 @@ export function fermentationSchedule(plan: FermentationPlan): ScheduleStep[] {
 
 // ------------------------------------------------------------------ dough
 
-/** Yeast to 0.1 g. Other rows to 1 g, or to 0.1 g when under 10 g. */
+/** Yeast to 0.01 g. Other rows to 1 g, or to 0.1 g when under 10 g. */
 export function roundRowGrams(kind: RowKind, grams: number): number {
-  if (kind === "yeast" || Math.abs(grams) < 10) {
+  if (kind === "yeast") {
+    return roundYeastGrams(grams);
+  }
+  if (Math.abs(grams) < 10) {
     return Math.round(grams * 10) / 10;
   }
   return Math.round(grams);
@@ -450,11 +428,7 @@ export interface BakingLineLike {
 
 const COUNTED_STAGES = new Set(["preferment", "dough", "inclusion"]);
 
-export function yeastTypeFromName(name: string): Exclude<YeastType, "starter"> {
-  if (/active/i.test(name)) return "active_dry";
-  if (/fresh|cake|compressed/i.test(name)) return "fresh";
-  return "instant";
-}
+export { yeastTypeFromName };
 
 /**
  * Reads a pizza dough recipe's baking lines into a formula. Liquids become water at the profile's
