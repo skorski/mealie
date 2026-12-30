@@ -67,6 +67,8 @@ export interface WorkbenchInput {
   flourG: number;
   wastePct: number;
   rowEdits: Record<string, number>;
+  /** New percentages for single lines by reference, applied before row edits. The yeast clock sets these. */
+  lineEdits?: Record<string, number>;
   flourMix: Record<string, number> | null;
   onHand: OnHandInput | null;
 }
@@ -159,6 +161,20 @@ export function workLines(lines: BakingLineOut[]): WorkLine[] {
 
 function starterFlourFrac(line: WorkLine): number {
   return Math.max(0, 1 - line.waterFrac);
+}
+
+/** Set single lines to new percentages. Unknown references are ignored. */
+export function applyLineEdits(lines: WorkLine[], edits: Record<string, number>): { lines: WorkLine[]; percentEdits: Record<string, number> } {
+  const percentEdits: Record<string, number> = {};
+  const out = lines.map((l) => {
+    const pct = edits[l.ref];
+    if (pct === undefined || !Number.isFinite(pct) || pct < 0) {
+      return l;
+    }
+    percentEdits[l.ref] = pct;
+    return { ...l, pct };
+  });
+  return { lines: out, percentEdits };
 }
 
 /** Apply edits to whole rows. The preferment keeps its share; the final mix takes the change. */
@@ -440,9 +456,10 @@ export function computeWorkbench(input: WorkbenchInput): WorkbenchResult {
   };
   let lines = base;
   try {
-    const edited = applyRowEdits(lines, input.rowEdits);
+    const lined = applyLineEdits(lines, input.lineEdits ?? {});
+    const edited = applyRowEdits(lined.lines, input.rowEdits);
     lines = edited.lines;
-    result.percentEdits = edited.percentEdits;
+    result.percentEdits = { ...lined.percentEdits, ...edited.percentEdits };
     if (input.flourMix) {
       lines = applyFlourMix(lines, input.flourMix);
       result.flourMix = { ...input.flourMix };

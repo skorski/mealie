@@ -3,25 +3,23 @@ import {
   areaSqIn,
   ballWeightFromThickness,
   calculateDough,
-  convertYeastPct,
   doughToMix,
-  equivalentHours,
   fermentationSchedule,
   formulaFromBaking,
   formulaFromStyle,
   formulaTotalPct,
   ozPerSqIn,
+  roundedStarterPct,
   roundRowGrams,
-  suggestedInstantYeastPct,
+  starterEquivalentHours,
   suggestedStarterPct,
-  suggestedYeastPct,
   thicknessFromBall,
   yeastTypeFromName,
   type DoughFormula,
-  type FermentationPlan,
+  type RoomAndFridge,
 } from "./dough-calculator";
 
-const sameDay: FermentationPlan = { roomHours: 7, coldHours: 0, roomTempF: 70 };
+const sameDay: RoomAndFridge = { roomHours: 7, coldHours: 0, roomTempF: 70 };
 
 const pizzaDough: DoughFormula = {
   flours: [
@@ -152,63 +150,25 @@ describe("dough", () => {
     expect(row(extra.rows, "water").grams / row(plain.rows, "water").grams).toBeCloseTo(1.02, 9);
   });
 
-  test("rounds yeast and small rows to 0.1 g and the rest to 1 g", () => {
-    expect(roundRowGrams("yeast", 12.34)).toBe(12.3);
+  test("rounds yeast to 0.01 g, small rows to 0.1 g and the rest to 1 g", () => {
+    expect(roundRowGrams("yeast", 0.2449)).toBe(0.24);
+    expect(roundRowGrams("yeast", 12.345)).toBe(12.35);
     expect(roundRowGrams("salt", 8.76)).toBe(8.8);
     expect(roundRowGrams("water", 310.6)).toBe(311);
   });
 });
 
-describe("yeast model", () => {
+describe("starter rule", () => {
   test("reference schedule gives the reference amount", () => {
-    expect(equivalentHours(sameDay)).toBeCloseTo(7, 9);
-    expect(suggestedInstantYeastPct(sameDay)).toBeCloseTo(0.45, 9);
+    expect(starterEquivalentHours(sameDay)).toBeCloseTo(7, 9);
+    expect(roundedStarterPct(sameDay)).toBe(20);
+    expect(roundedStarterPct({ ...sameDay, roomHours: 14 })).toBe(10);
   });
 
-  test("less yeast for more time", () => {
-    const hours = [2, 4, 7, 12, 18];
-    const pcts = hours.map(h => suggestedInstantYeastPct({ ...sameDay, roomHours: h }));
-    for (let i = 1; i < pcts.length; i++) {
-      expect(pcts[i]).toBeLessThan(pcts[i - 1]!);
-    }
-  });
-
-  test("less yeast when warmer", () => {
-    const temps = [62, 66, 70, 75, 80];
-    const pcts = temps.map(t => suggestedInstantYeastPct({ ...sameDay, roomTempF: t }));
-    for (let i = 1; i < pcts.length; i++) {
-      expect(pcts[i]).toBeLessThan(pcts[i - 1]!);
-    }
-    expect(suggestedInstantYeastPct({ ...sameDay, roomTempF: 88 })).toBeCloseTo(0.225, 9);
-  });
-
-  test("cold hours count much less than room hours", () => {
-    const cold = suggestedInstantYeastPct({ roomHours: 2, coldHours: 24, roomTempF: 70 });
-    const room = suggestedInstantYeastPct({ roomHours: 26, coldHours: 0, roomTempF: 70 });
-    expect(cold).toBeGreaterThan(room);
-    expect(equivalentHours({ roomHours: 0, coldHours: 10, roomTempF: 70 })).toBeCloseTo(2, 9);
-    const longer = suggestedInstantYeastPct({ roomHours: 2, coldHours: 72, roomTempF: 70 });
-    expect(longer).toBeLessThan(cold);
-  });
-
-  test("clamps very short and very long schedules", () => {
-    expect(suggestedInstantYeastPct({ roomHours: 0, coldHours: 0, roomTempF: 70 })).toBe(2);
-    expect(suggestedInstantYeastPct({ roomHours: 400, coldHours: 0, roomTempF: 90 })).toBe(0.02);
+  test("fridge hours count less, and the amount stays between 5% and 30%", () => {
+    expect(starterEquivalentHours({ roomHours: 0, coldHours: 10, roomTempF: 70 })).toBeCloseTo(2, 9);
     expect(suggestedStarterPct({ roomHours: 1, coldHours: 0, roomTempF: 70 })).toBe(30);
     expect(suggestedStarterPct({ roomHours: 48, coldHours: 0, roomTempF: 70 })).toBe(5);
-  });
-
-  test("converts between yeast types", () => {
-    expect(convertYeastPct(0.4, "instant", "active_dry")).toBeCloseTo(0.5, 9);
-    expect(convertYeastPct(0.4, "instant", "fresh")).toBeCloseTo(1.2, 9);
-    expect(convertYeastPct(1.2, "fresh", "active_dry")).toBeCloseTo(0.5, 9);
-    expect(suggestedYeastPct("active_dry", sameDay)).toBeCloseTo(0.56, 9);
-    expect(suggestedYeastPct("fresh", sameDay)).toBeCloseTo(1.35, 9);
-  });
-
-  test("starter amount follows the schedule", () => {
-    expect(suggestedYeastPct("starter", sameDay)).toBe(20);
-    expect(suggestedYeastPct("starter", { roomHours: 14, coldHours: 0, roomTempF: 70 })).toBe(10);
   });
 });
 

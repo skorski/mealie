@@ -321,41 +321,18 @@
           </div>
         </InsightPanel>
 
-        <InsightPanel :title="$t('pizza.dough-calc.yeast-and-time')" :icon="$globals.icons.clockOutline">
-          <div class="dough__grid">
-            <v-text-field
-              v-model.number="s.roomHours"
-              type="number"
-              min="0"
-              step="0.5"
-              :label="$t('pizza.dough-calc.room-hours')"
-              density="compact"
-              variant="outlined"
-              hide-details
-            />
-            <v-text-field
-              v-model.number="s.coldHours"
-              type="number"
-              min="0"
-              step="1"
-              :label="$t('pizza.dough-calc.cold-hours')"
-              density="compact"
-              variant="outlined"
-              hide-details
-            />
-            <v-text-field
-              v-model.number="s.roomTempF"
-              type="number"
-              min="50"
-              max="95"
-              step="1"
-              suffix="°F"
-              :label="$t('pizza.dough-calc.room-temp')"
-              density="compact"
-              variant="outlined"
-              hide-details
-            />
-          </div>
+        <InsightPanel :title="$t('baking.yeast-clock.title')" :icon="$globals.icons.clockOutline">
+          <BakingYeastClock
+            :plan="c.plan.value"
+            :preferment="c.prefermentBuild.value"
+            :result="c.yeastResult.value"
+            :yeast-name="yeastName"
+            :preferment-name="prefermentName"
+            :flour-g="c.result.value?.flourG ?? 0"
+            :preferment-flour-g="c.prefermentFlourG.value"
+            @update:plan="c.setPlan"
+            @update:preferment="c.setPrefermentBuild"
+          />
           <div class="dough__grid mt-3">
             <v-select
               :model-value="s.yeastType"
@@ -370,7 +347,7 @@
               :model-value="c.yeastPct.value"
               type="number"
               min="0"
-              :step="s.yeastType === 'starter' ? 1 : 0.01"
+              :step="s.yeastType === 'starter' ? 1 : 0.001"
               suffix="%"
               :label="s.yeastType === 'starter' ? $t('pizza.dough-calc.starter-pct') : $t('pizza.dough-calc.yeast-pct')"
               density="compact"
@@ -381,7 +358,7 @@
           </div>
           <div class="dough__suggest">
             <span class="dough__muted">
-              {{ $t("pizza.dough-calc.suggested", { pct: fmt(c.suggestedPct.value, 2) }) }}
+              {{ $t("pizza.dough-calc.suggested", { pct: fmt(c.suggestedPct.value, s.yeastType === 'starter' ? 1 : 3) }) }}
             </span>
             <v-btn
               v-if="s.yeastPctOverride !== null"
@@ -393,25 +370,9 @@
               {{ $t("pizza.dough-calc.use-suggested") }}
             </v-btn>
           </div>
-
-          <v-expansion-panels variant="accordion" class="dough__help">
-            <v-expansion-panel>
-              <v-expansion-panel-title>
-                <v-icon :icon="$globals.icons.informationOutline" size="18" class="mr-2" />
-                {{ $t("pizza.dough-calc.how-title") }}
-              </v-expansion-panel-title>
-              <v-expansion-panel-text>
-                <p>{{ $t("pizza.dough-calc.how-reference", { pct: YEAST_MODEL.referenceIdyPct, hours: YEAST_MODEL.referenceHours, temp: YEAST_MODEL.referenceTempF }) }}</p>
-                <p>{{ $t("pizza.dough-calc.how-temperature") }}</p>
-                <p>{{ $t("pizza.dough-calc.how-cold", { weight: YEAST_MODEL.coldWeight }) }}</p>
-                <p>{{ $t("pizza.dough-calc.how-types") }}</p>
-                <p>{{ $t("pizza.dough-calc.how-starter", { pct: YEAST_MODEL.referenceStarterPct, hours: YEAST_MODEL.referenceHours, min: YEAST_MODEL.minStarterPct, max: YEAST_MODEL.maxStarterPct }) }}</p>
-                <p class="mb-0">
-                  {{ $t("pizza.dough-calc.how-limits") }}
-                </p>
-              </v-expansion-panel-text>
-            </v-expansion-panel>
-          </v-expansion-panels>
+          <p v-if="s.yeastType === 'starter'" class="dough__muted mt-2 mb-0">
+            {{ $t("pizza.dough-calc.starter-rule") }}
+          </p>
 
           <v-text-field
             v-model.number="s.wastePct"
@@ -643,13 +604,13 @@
 
 <script setup lang="ts">
 import InsightPanel from "~/components/Domain/Recipe/RecipeBlend/InsightPanel.vue";
+import BakingYeastClock from "~/components/Domain/Baking/BakingYeastClock.vue";
 import { useCopy } from "~/composables/use-copy";
 import { useDoughCalculator } from "~/composables/use-dough-calculator";
 import {
   ozPerSqIn,
   PREFERMENT_KINDS,
   roundRowGrams,
-  YEAST_MODEL,
   YEAST_TYPES,
   type IngredientRow,
   type ScheduleStep,
@@ -719,6 +680,8 @@ const bowlChange = computed(() => {
 });
 
 const yeastItems = computed(() => YEAST_TYPES.map(t => ({ title: i18n.t(`pizza.dough-calc.yeast-type.${t}`), value: t })));
+const yeastName = computed(() => i18n.t(`pizza.dough-calc.yeast-type.${s.value.yeastType}`));
+const prefermentName = computed(() => i18n.t(`baking.preferment-${s.value.prefermentKind === "none" ? "preferment" : s.value.prefermentKind}`));
 
 const recipeItems = computed(() => {
   const items = c.recipes.value.map(r => ({ title: r.recipe.name, value: r.recipe.slug }));
@@ -741,7 +704,8 @@ function fmt(value: number, digits: number) {
 
 function grams(row: IngredientRow, value = row.grams) {
   const g = roundRowGrams(row.kind, value);
-  return g.toLocaleString(undefined, { minimumFractionDigits: g < 10 || row.kind === "yeast" ? 1 : 0, maximumFractionDigits: 1 });
+  const digits = row.kind === "yeast" ? 2 : g < 10 ? 1 : 0;
+  return g.toLocaleString(undefined, { minimumFractionDigits: digits, maximumFractionDigits: digits });
 }
 
 function hoursText(h: number) {

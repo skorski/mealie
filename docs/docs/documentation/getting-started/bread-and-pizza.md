@@ -95,6 +95,14 @@ the parts that are different for dough:
   no preferment, type one you have and its flour and water come out of the
   bowl. The values are saved per recipe on this device only. Select **Clear**
   to go back to the recipe.
+- **Yeast and Timing** shows for doughs with commercial yeast. Select **As
+  Written** to keep the recipe yeast, or **Calculate Yeast** to get the yeast
+  from your schedule; see [Yeast and timing](#yeast-and-timing). The
+  calculated yeast lines are marked **Calculated** in the formula. The yeast
+  is split between the preferment and the final mix. When the recipe has no
+  yeast line in the final mix and the preferment does not bring enough
+  yeast, a note shows the grams to add. The schedule is saved per recipe on
+  this device. **Save Changes** writes the calculated yeast into the recipe.
 - **Flour Mix** changes the flours. The sliders always add up to 100%.
 - **Extras** lists the lines that are not part of the dough, by type: topping,
   filling, glaze or icing, wash, boil, for the pan, for frying, sauce and for
@@ -280,31 +288,66 @@ the bowl and on the bench:
 - Flour = dough to mix × 100 ÷ total %.
 - Each other ingredient = flour × its % ÷ 100.
 
-The calculator rounds yeast to 0.1 g. It rounds other ingredients to 1 g,
+The calculator rounds yeast to 0.01 g. It rounds other ingredients to 1 g,
 but ingredients less than 10 g to 0.1 g.
 
 #### Yeast and timing
 
-Type the hours at room temperature, the hours in the fridge and the room
-temperature in °F. The calculator suggests a yeast amount for this plan.
-The model is simple and careful:
+The Dough Calculator and the Baker panel use the same yeast calculator. Type
+the hours at room temperature and the room temperature, the hours in the
+fridge and the fridge temperature, and the temperature of the **Dough After Mixing**.
+Select **°F** or **°C**. The calculator then gives the commercial yeast for
+the final mix and, with a poolish, biga or sponge, the yeast for the
+preferment.
 
-1. The reference is 0.45% instant dry yeast for a dough that rises for 7
-   hours at 70 °F.
-2. Yeast works about two times faster for each 18 °F (10 °C) of warmth. One
-   room hour counts as 2^((temperature − 70) ÷ 18) hours at 70 °F.
-3. One fridge hour counts as 0.2 hours at 70 °F.
-4. Equivalent hours = room hours × 2^((temperature − 70) ÷ 18) + fridge
-   hours × 0.2. The minimum is 1 hour.
-5. Instant dry yeast % = 0.45 × 7 ÷ equivalent hours. The limits are 0.02%
-   and 2%.
-6. Active dry yeast = instant dry yeast × 1.25. Fresh yeast = instant dry
-   yeast × 3.
-7. Sourdough starter (100% hydration) % = 20 × 7 ÷ equivalent hours,
-   rounded to 0.5%. The limits are 5% and 30%.
+The calculator uses the yeast prediction model by Craig ("TXCraig1") from the
+[Pizza Making Forum](https://www.pizzamaking.com/forum/index.php?topic=26831.0):
 
-For example, 2 hours at 70 °F and 24 hours in the fridge give 6.8 equivalent
-hours and 0.46% instant dry yeast.
+1. Yeast speed at a temperature T (°C) is a × x^b × e^(c × x), where
+   x = 45 − T, a = 0.02645608, b = 2.037020784 and c = −0.198964236. The speed
+   is highest near 35 °C (95 °F).
+2. Each hour counts as (speed at its temperature ÷ speed at 70 °F) hours at
+   70 °F. With a fridge, the room hours are split: the dough rises before the
+   fridge, and the last room hours (up to 3, at most half) are the final proof.
+3. The dough does not change temperature at once. It starts at the dough
+   temperature after mixing and moves toward the room or fridge temperature.
+   The chart assumes a dough mixed at 77 °F (25 °C), so the calculator adds
+   the difference between your dough and a dough mixed at 77 °F. A large
+   dough changes temperature more slowly than a ball.
+4. Instant dry yeast % = 0.048 × (equivalent hours ÷ 12)^−1.6. So 0.048%
+   instant dry yeast is ready in 12 hours at 70 °F.
+5. A short schedule needs more yeast than the chart, which is made for long
+   pizza doughs: the % is multiplied by 1 + 4.5 × e^(−hours ÷ 2). This is
+   about 2 times at 3 hours, 22% more at 6 hours and 3% more at 10 hours.
+   The limits are 0.003% and 3%.
+6. Active dry yeast = instant dry yeast ÷ 0.762. Fresh yeast = instant dry
+   yeast × 2.381 ÷ 0.762 (about 1.31× and 3.12×).
+7. **Your Adjustment** (for example, +20% or −15%) changes all of the yeast
+   for your flour, kitchen and taste. It is saved on this device and used in
+   both places.
+
+For example, 500 g flour that rises for 12 hours at 70 °F needs 0.24 g
+(0.048%) instant dry yeast. With 2 hours at room temperature and 24 hours in
+a 39 °F fridge, a dough mixed at 78 °F needs 0.25% and a dough mixed at
+70 °F needs 0.31%.
+
+The calculator also shows the water temperature for the dough temperature
+you want: water = 3 × dough − 2 × room − friction. The friction is 7 °F by
+hand and 22 °F with a mixer.
+
+**Preferments.** A poolish, biga, sponge or pâte fermentée has its own clock:
+type its build hours and temperature (each type has a default, for example
+14 hours at 70 °F for a poolish). The calculator gives its yeast as a % of
+the preferment flour, from the same model. A ripe preferment brings its yeast
+into the final mix: at least 0.33% instant dry yeast on the preferment flour.
+The calculator subtracts this from the yeast the final mix needs. When the
+preferment brings enough yeast, the final mix needs no more yeast and a note
+shows.
+
+Sourdough starter does not use this model. The starter % suggestion is
+20 × 7 ÷ equivalent hours, rounded to 0.5%, with limits of 5% and 30%. One
+room hour counts as 2^((temperature − 70) ÷ 18) hours and one fridge hour as
+0.2 hours.
 
 When you use a starter, its flour and water come from its hydration (100% by
 default: half flour, half water). The calculator removes this flour and water
@@ -349,9 +392,10 @@ uses it. Select **Use Suggested** to use the suggestion. Select **How This
 Works** to read the model on the page.
 
 !!! warning "Limits of the yeast model"
-    The model is only a guide. Flour, starter strength, fridge temperature
-    and dough temperature all change how fast dough rises. The model does
-    not know these values. Watch the dough, not the clock. When you know an
+    The model is only a guide. Flour, salt, sugar, fat, starter strength and
+    the yeast itself all change how fast dough rises. The model does not know
+    these values. The short-schedule factor and the preferment amounts are
+    estimates. Watch the dough, not the clock. When you know an
     amount that works for you, type it.
 
 #### Results
