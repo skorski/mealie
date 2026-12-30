@@ -79,6 +79,8 @@ class PizzaComponentModel(SqlAlchemyBase, BaseMixins):
     # set when this role differs from the food profile, such as a sauce used as a dry drizzle
     moisture: Mapped[int | None] = mapped_column(Integer)
     texture: Mapped[str | None] = mapped_column(String)
+    # cheese only: how well it melts as the whole cheese layer, 0 not at all to 3 fully
+    melt: Mapped[int | None] = mapped_column(Integer)
 
     profile_parts: Mapped[list[PizzaProfilePartModel]] = orm.relationship(
         "PizzaProfilePartModel", back_populates="component", cascade="all, delete-orphan"

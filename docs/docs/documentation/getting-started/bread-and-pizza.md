@@ -205,9 +205,12 @@ Below the columns:
 - **Complete My Pizza** (or **Surprise Me** when nothing is locked) gives five
   different pizzas that keep every locked part. Each one explains why it works.
 - **Wildcards** are less familiar pizzas. At least half of their pairs are
-  new, they cover at least five of the six jobs (rich, savory, sharp, sweet, kick
-  and crunch), and they keep one familiar pairing. Turn them off with
-  **Show Wildcards**.
+  new, they cover at least four of the six jobs (rich, savory, sharp, sweet,
+  kick and crunch), and they keep one familiar pairing. Their cheese must melt
+  into a real cheese layer, so goat cheese, feta, gorgonzola or stracciatella
+  is never the only cheese. Wildcards rank first by how well their parts pair,
+  then by how well the cheese melts, the taste balance and the textures. Turn
+  them off with **Show Wildcards**.
 - **Balance** shows the tastes of the locked parts and one tip.
 - **Weights and Steps** gives the dough and topping weights for your pan size
   and number of pizzas, and the build steps in the right order for the style.
@@ -230,6 +233,16 @@ Tap the pairing icon next to any choice, or **Pairings** on a food in
 - **Untested, But Fills a Gap**: foods with no pairing yet that add two or
   more jobs this food lacks.
 - **Groups** and **Reference Pizzas** that use the food.
+
+The starter pairings and clashes include the ones from a review of 1000
+wildcard pizzas: pairs that the reviewers kept praising, such as soppressata
+with caramelized onion, and clashes that they kept faulting, such as barbecue
+sauce with feta. A clash that a reference pizza uses was left out. Your own
+pairings always win over the starter ones.
+
+Each cheese has a melt value from 0 (does not melt, such as feta) to 3 (melts
+and stretches, such as mozzarella). Change it with the `melt` field of
+`PUT /api/pizza/components/{item_id}`. A cheese without a value counts as 2.
 
 ### Dough balls
 

@@ -70,8 +70,8 @@ def test_seed_loads_everything_once(api_client: TestClient, unique_user_fn_scope
 
     assert session.query(PizzaComponentModel).filter_by(group_id=group_id).count() == 79
     curated = session.query(FoodAffinityModel).filter_by(group_id=group_id, source="curated")
-    assert curated.filter_by(is_clash=False).count() == 338
-    assert curated.filter_by(is_clash=True).count() == 19
+    assert curated.filter_by(is_clash=False).count() == 415
+    assert curated.filter_by(is_clash=True).count() == 70
     assert session.query(PizzaStyleModel).filter_by(group_id=group_id).count() == 8
     references = api_client.get(api_routes.pizza_recipes, headers=user.token).json()
     assert len(references) == 24
@@ -126,8 +126,8 @@ def test_recommend_detroit_with_cooked_tomato(api_client: TestClient, seeded: Te
         (["brick", "pepperoni", "hot_honey"], 100.0),
         (["lm_mozz", "fennel_sausage", "giardiniera", "oregano"], 93.9),
         (["lm_mozz", "mushroom", "pepperoni", "parmesan"], 96.5),
-        (["fresh_mozz", "soppressata", "basil"], 87.6),
-        (["lm_mozz", "soppressata", "hot_honey"], 97.1),
+        (["fresh_mozz", "cherry_tomato", "soppressata", "basil"], 87.6),
+        (["lm_mozz", "pickled_jalapeno", "soppressata", "hot_honey"], 94.8),
     ]
     assert data["builds"][0]["reasons"][0]["code"] == "classic-partner"
     assert len(data["wildcards"]) == 5

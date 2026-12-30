@@ -119,6 +119,9 @@ class PizzaComponentIn(MealieModel):
     """Set only when this role differs from the food's own moisture."""
     texture: PizzaTexture | None = None
     """Set only when this role differs from the food's own texture."""
+    melt: int | None = Field(default=None, ge=0, le=3)
+    """Cheese only: how well it melts as the whole cheese layer, from 0 (not at all) to 3 (fully).
+    Empty counts as 2. Wildcards use only cheeses that melt (2 or more)."""
 
 
 class PizzaComponentOut(PizzaComponentIn):

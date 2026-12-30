@@ -13,6 +13,12 @@ def engine():
     return seed_engine()
 
 
+@pytest.fixture(scope="module")
+def prd_engine():
+    """Only the PRD's pairs and clashes, which its listed scores come from."""
+    return seed_engine(reviewed=False)
+
+
 def keys(engine, ids):
     names = {c.id: c.key for c in engine.components}
     return [names[i] for i in ids if i is not None]
@@ -42,16 +48,16 @@ def test_clash_is_rejected(engine):
     assert set(result.rejected.component_ids) == {cid("bbq"), cid("anchovy")}
 
 
-def test_shared_food_reference_scores(engine):
+def test_shared_food_reference_scores(prd_engine):
     # the PRD scored these per component; with links on foods they pick up the shared food's links
     expected = {"Hula Pig": 61.4, "Rosa": 54.9}
     for ref in load_seed().references:
         if ref["name"] in expected:
-            result = engine.score_parts(None, [cid(p) for p in ref["components"]], False)
+            result = prd_engine.score_parts(None, [cid(p) for p in ref["components"]], False)
             assert result.score == pytest.approx(expected[ref["name"]], abs=0.1)
 
 
-def test_reference_scores(engine):
+def test_reference_scores(prd_engine):
     # hard cheese and the barbecue drizzle share a food with parmesan and barbecue sauce, and affinities
     # belong to foods, so pizzas with those parts pick up the links of the shared food
     shared = {"hard_cheese", "bbq_drizzle"}
@@ -59,12 +65,13 @@ def test_reference_scores(engine):
         parts = ref["components"]
         if shared & set(parts):
             continue
-        result = engine.score_parts(None, [cid(p) for p in parts], False)
+        result = prd_engine.score_parts(None, [cid(p) for p in parts], False)
         # One Dad's scores 74.35, which rounds up to 74.4; the PRD lists 74.3
         assert result.score == pytest.approx(ref["safe_bet_score"], abs=0.1 + 1e-9), ref["name"]
 
 
-def test_detroit_cooked_tomato_five(engine):
+def test_detroit_cooked_tomato_five(prd_engine):
+    engine = prd_engine
     rec = engine.recommend(Query(style_id=sid("detroit"), sauce_id=cid("cooked_tomato"), use_cooccurrence=False))
     got = [(keys(engine, [b.cheese_id, *b.topping_ids, b.finish_id]), b.score) for b in rec.builds]
     assert got == [
@@ -81,8 +88,13 @@ def test_detroit_cooked_tomato_five(engine):
 @pytest.mark.parametrize(
     "parts, expected",
     [
-        (["cooked_tomato", "goat_cheese", "hot_peppers", "red_onion", "mushroom"], (100.0, "ok")),
-        (["bbq", "lm_mozz", "pulled_pork", "hot_peppers", "fried_onion"], (100.0, "ok")),
+        (["cooked_tomato", "brick", "hot_peppers", "red_onion", "mushroom"], (66.2, "ok")),
+        (["bbq", "lm_mozz", "pulled_pork", "hot_peppers", "fried_onion"], (57.8, "ok")),
+        # goat cheese never melts into a cheese layer of its own
+        (["cooked_tomato", "goat_cheese", "hot_peppers", "red_onion", "mushroom"], (None, "melt")),
+        # the barbecue drizzle is the barbecue sauce food again
+        (["bbq", "lm_mozz", "pulled_pork", "hot_peppers", "bbq_drizzle"], (None, "same-food")),
+        (["fig_jam", "fontina", "peach", "pineapple", "hot_honey"], (None, "too-sweet")),
         (["cooked_tomato", "lm_mozz", "fennel_sausage", "giardiniera", "parmesan"], (None, "familiar")),
         (["bbq", "lm_mozz", "anchovy", "basil"], (None, "clash")),
     ],
@@ -139,13 +151,27 @@ def test_same_request_same_result(engine):
 def test_wildcards_explain_themselves(engine):
     rec = engine.recommend(Query(style_id=sid("detroit"), sauce_id=cid("cooked_tomato"), use_cooccurrence=False))
     assert len(rec.wildcards) == 5
-    found = [keys(engine, [*w.topping_ids, w.finish_id]) for w in rec.wildcards]
-    assert ["dill_pickle", "nduja", "hot_honey"] in found
+    found = [keys(engine, [w.cheese_id, *w.topping_ids, w.finish_id]) for w in rec.wildcards]
+    assert ["brick", "cherry_tomato", "pepperoni", "balsamic"] in found
     for w in rec.wildcards:
         assert len(w.topping_ids) == 2
-        assert len(w.jobs) >= 5
+        assert len(w.jobs) >= 4
         assert len(w.new_pairs) >= 5
         assert w.closest_reference_id is not None
+
+
+def test_wildcards_use_a_melting_cheese(engine):
+    melts = {c.id: c.melt for c in engine.components}
+    for q in [
+        Query(),
+        Query(sauce_id=cid("fig_jam")),
+        Query(topping_ids=[cid("pear")]),
+        Query(finish_id=cid("hot_honey")),
+    ]:
+        rec = engine.recommend(q)
+        assert rec.wildcards
+        assert all(w.cheese_id is not None and melts[w.cheese_id] >= 2 for w in rec.wildcards)
+    assert engine.recommend(Query(cheese_id=cid("goat_cheese"))).wildcards == []
 
 
 def test_locked_clash_names_the_parts(engine):

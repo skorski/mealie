@@ -144,6 +144,7 @@ class PizzaSeeder:
                 accent_only=data["accent_only"],
                 moisture=moisture,
                 texture=texture,
+                melt=data.get("melt"),
             )
             self.session.add(component)
             self.session.flush()
