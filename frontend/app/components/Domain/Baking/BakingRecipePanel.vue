@@ -222,10 +222,14 @@
         </v-btn>
       </template>
       <BakeTimeline
-        v-model:ready-by="readyBy"
+        v-model:ready-by="timing.readyBy.value"
+        v-model:mode="timing.mode.value"
+        v-model:fit="timing.fit.value"
+        :fit-result="yeast.fit.value"
+        :ingredients="ingredientsByStep"
         :steps="yeast.timeline.value"
         :plan="yeast.plan.value"
-        :preferment="yeast.prefermentBuild.value"
+        :preferment="yeast.effectivePreferment.value"
         :preferment-ready="!!bench.result.value.onHand"
         :timed="yeast.active.value"
         :result="yeast.active.value ? yeast.result.value : null"
@@ -294,7 +298,8 @@ import type { BakingRecipeDetailOut, BakingScaleMode, DoughItemTypeOut } from "~
 import type { RecipeOut } from "~/lib/api/types/recipe";
 import { displayGrams } from "~/lib/baking/math";
 import { countForScale, recipeItemSize, sameScale } from "~/lib/baking/scale";
-import { COUNTED_STAGES } from "~/lib/baking/workbench";
+import { stepIngredients, type MixItem } from "~/lib/baking/timeline";
+import { COUNTED_STAGES, ON_HAND_ROW_KEY } from "~/lib/baking/workbench";
 import { roundYeastGrams } from "~/lib/baking/yeast";
 
 const props = defineProps<{ recipe: RecipeOut }>();
@@ -506,14 +511,54 @@ function useTargetOrStart() {
   }
 }
 
-function defaultReadyBy() {
-  const d = new Date();
-  d.setDate(d.getDate() + 1);
-  d.setHours(18, 0, 0, 0);
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
-const readyBy = ref(defaultReadyBy());
+const timing = yeast.timing;
+
+/** When the bread is ready: from now, or the ready-by time. */
+const readyAt = computed(() => {
+  if (timing.mode.value === "ready-by") return new Date(timing.readyBy.value);
+  const hours = yeast.timeline.value.reduce((t, s) => t + Math.max(0, s.hours), 0);
+  return new Date(timing.now.value.getTime() + hours * 3_600_000);
+});
+
+/** What goes in at each step: the preferment's build, the final mix, the preferment itself, and the extras. */
+const ingredientsByStep = computed(() => {
+  const r = bench.result.value;
+  const items: MixItem[] = [];
+  let buildTotal = 0;
+  for (const row of r.rows) {
+    const references = row.lines.map(l => l.ref);
+    if (row.key === ON_HAND_ROW_KEY) {
+      items.push({ key: row.key, name: row.name, grams: row.finalG, role: row.role, part: "preferment" });
+      continue;
+    }
+    if (row.buildG > 0.005) {
+      buildTotal += row.buildG;
+      items.push({ key: `${row.key}:build`, name: row.name, grams: row.buildG, role: row.role, part: "build", references });
+    }
+    if (row.finalG > 0.005) {
+      items.push({ key: `${row.key}:final`, name: row.name, grams: row.finalG, role: row.role, part: "final", references });
+    }
+  }
+  if (buildTotal > 0 && !r.onHand) {
+    items.push({ key: "preferment:built", name: i18n.t("baking.timeline.all-of", { name: prefermentName.value.toLowerCase() }), grams: buildTotal, role: "preferment", part: "preferment" });
+  }
+  if (yeast.missingFinalG.value > 0 && finalYeastG.value) {
+    items.push({ key: "yeast:final", name: yeastName.value, grams: finalYeastG.value, role: "yeast", part: "final" });
+  }
+  for (const line of detail.value?.lines ?? []) {
+    const counted = (COUNTED_STAGES as readonly string[]).includes(line.stage);
+    if (counted && line.percent !== null) continue;
+    items.push({
+      key: `extra:${line.referenceId ?? line.position}`,
+      name: line.displayName,
+      grams: line.grams ? line.grams * bench.scaleFactor.value : null,
+      role: line.role,
+      part: "extra",
+      references: line.referenceId ? [line.referenceId] : [],
+    });
+  }
+  return stepIngredients(items, yeast.timeline.value);
+});
 
 function formatTime(date: Date) {
   return date.toLocaleString(i18n.locale.value, { weekday: "short", hour: "numeric", minute: "2-digit" });
@@ -529,7 +574,7 @@ const summaryParts = computed(() => {
   if (finalYeastG.value !== null) {
     parts.push(i18n.t("baking.timeline.summary-yeast", { grams: finalYeastG.value.toFixed(2), name: yeastName.value.toLowerCase() }));
   }
-  parts.push(i18n.t("baking.timeline.summary-ready", { time: formatTime(new Date(readyBy.value)) }));
+  parts.push(i18n.t("baking.timeline.summary-ready", { time: formatTime(readyAt.value) }));
   return parts;
 });
 

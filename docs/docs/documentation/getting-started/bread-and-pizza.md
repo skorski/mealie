@@ -96,8 +96,8 @@ are different for dough:
 - **Extras** lists the lines that are not part of the dough, by type: topping,
   filling, glaze or icing, wash, boil, for the pan, for frying, sauce and for
   serving.
-- **Timeline** is the recipe's steps with a start time for each, planned
-  backward from **Ready By**. See [Timeline](#timeline).
+- **Timeline** is the recipe's steps with a start time for each, starting
+  now, and what to add at each step. See [Timeline](#timeline).
 - When you change the formula, the flour mix or the timeline, a bar shows at
   the top of the section. **Save Changes** writes the changes into the recipe
   at this scale, **Save as New Recipe** keeps the original, and **Discard**
@@ -116,6 +116,20 @@ It reads the recipe's steps:
   **Proof** are the final proof, and a proof or rise in the fridge is fridge
   time. The first temperature in a step's text is its temperature.
 - The first mixing step is where the yeast goes in.
+- The first step with an oven temperature, such as "bake at 190 °C (375 °F)
+  for 25–30 minutes", is the bake.
+
+Each step lists what to add at that step, in grams for what you're making.
+The preferment's flour, water and yeast are at the step that builds it. The
+rest of the dough, with all of the preferment, is at the step that mixes the
+final dough. Extras such as an egg wash are at the step that names them. A
+step's linked ingredients come first; otherwise, an ingredient goes to the
+step whose text names it. The calculated yeast is highlighted with its
+percentage.
+
+The oven temperature shows in large type above the steps and at the bake
+step, in both °F and °C, with the bake time and when to preheat: 45 minutes
+before, or an hour for an oven at 500 °F (260 °C) or hotter.
 
 For doughs with commercial yeast, the timeline calculates the yeast by
 default. The bulk, fridge and proof steps and the preferment build have their
@@ -143,9 +157,31 @@ out of the bowl.
 A sourdough levain stays as written: the timeline shows the recipe's step
 times, and you can still use a levain that you have.
 
-**Ready By** opens a calendar and a time list. **°F** and **°C** switch the
-unit everywhere; it starts in °F for a US English language and in °C
-otherwise.
+The timeline starts now and shows in large type when the bread will be
+ready. To finish at a set time, open the timing button (**Start Now**),
+select **Be Ready By**, and choose a date and time. It shows how many hours
+you have. Then choose one:
+
+- **Fit the rise to my time** changes the rise to fit the hours you have, and
+  the yeast changes to match, so you start now. With less time, the dough's
+  fridge time goes first, then the preferment's fridge time, then the bulk
+  rise and the proof shrink together, to 1 hour and 30 minutes at least. With
+  more time, the fridge time grows; without fridge time, the room rise grows
+  up to 8 hours and the rest goes in the fridge. The hours that were fitted
+  can't be changed while it is on; the temperatures can. If even the shortest
+  rise doesn't fit, the timeline says how long the bake needs and keeps the
+  recipe's times. The rise is fitted only when the yeast is calculated.
+- **Keep the recipe's times** keeps the times and the yeast, and works back
+  from the ready-by time to tell you when to start. If that start has passed,
+  the timeline says so.
+
+**Classic** and **Modernist** switch the layout. Modernist is a table like the
+recipe page's Modernist layout: what to add at each step, with grams, on the
+left, and the step, its start time, its settings and the recipe's text on the
+right. The choice is shared with the recipe page.
+
+**°F** and **°C** switch the unit everywhere; it starts in °F for a US English
+language and in °C otherwise.
 
 ### Extras
 
@@ -363,7 +399,8 @@ but ingredients less than 10 g to 0.1 g.
 
 The Dough Calculator and the Baker panel use the same yeast calculator and
 the same **Timeline**: the preferment build, mixing, bulk rise, the fridge,
-the warm-up or final proof, and the bake at the **Ready By** time. Type the
+the warm-up or final proof, and the bake, starting now or ready at a set
+time, with what to add at each step and the oven temperature. Type the
 hours and temperature in each step, and the temperature of the **Dough After
 Mixing**. Select **°F** or **°C**. The calculator then gives the commercial
 yeast for the final mix and, with a poolish, biga or sponge, the yeast for the

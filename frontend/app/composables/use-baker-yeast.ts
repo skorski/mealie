@@ -3,7 +3,8 @@ import { useLocalStorage } from "@vueuse/core";
 import { useYeastSettings } from "~/composables/use-yeast-settings";
 import type { BakingRecipeDetailOut } from "~/lib/api/types/baking";
 import { bakerYeastLines, spreadPct } from "~/lib/baking/baker-yeast";
-import { breadTimeline, timingFromSteps, type PrefermentBuild, type RecipeStepLike } from "~/lib/baking/timeline";
+import { useBakeTiming } from "~/composables/use-bake-timing";
+import { breadTimeline, fitBake, fixedHours, timingFromSteps, type BakeFit, type PrefermentBuild, type RecipeStepLike } from "~/lib/baking/timeline";
 import type { WorkbenchResult, WorkLine } from "~/lib/baking/workbench";
 import {
   calculateYeast,
@@ -111,17 +112,33 @@ export function useBakerYeast(
     });
   }
 
-  /** The recipe's steps, with the fermentation timed by the plan in Calculate mode. */
-  const timeline = computed(() =>
-    breadTimeline({
+  const timing = useBakeTiming();
+
+  function timelineFor(p: FermentationPlan, preferment = prefermentBuild.value) {
+    return breadTimeline({
       steps: steps.value,
-      plan: plan.value,
-      preferment: prefermentBuild.value,
+      plan: p,
+      preferment,
       timed: active.value,
       prefermentReady: !!base.value.onHand,
       hasPreferment: !!detail.value?.profile.prefermentKind || base.value.prefermentTarget.grams > 0,
-    }),
-  );
+    });
+  }
+
+  /** The rise fitted to the time until ready-by, when the baker asks for it and the yeast is calculated. */
+  const fit = computed<BakeFit | null>(() => {
+    if (!timing.fitting.value || !active.value) return null;
+    const built = base.value.onHand ? null : prefermentBuild.value;
+    return fitBake(plan.value, built, fixedHours(timelineFor(plan.value)), timing.availableHours.value);
+  });
+
+  /** The plan the yeast and the timeline use: the baker's, or the fitted one. */
+  const effectivePlan = computed(() => (fit.value?.possible ? fit.value.plan : plan.value));
+  /** The preferment build the yeast and the timeline use, with its fridge time fitted. */
+  const effectivePreferment = computed(() => (fit.value?.possible && fit.value.preferment ? fit.value.preferment : prefermentBuild.value));
+
+  /** The recipe's steps, with the fermentation timed by the plan in Calculate mode. */
+  const timeline = computed(() => timelineFor(effectivePlan.value, effectivePreferment.value));
 
   /** Preferment flour that goes in the bowl, as a share of the total flour: on hand, or the recipe's. */
   const prefermentSharePct = computed(() => {
@@ -134,10 +151,10 @@ export function useBakerYeast(
 
   const result = computed<YeastResult | null>(() => {
     if (!available.value) return null;
-    const build = prefermentBuild.value;
+    const build = effectivePreferment.value;
     const kind = info.value.prefermentKind;
     return calculateYeast({
-      plan: plan.value,
+      plan: effectivePlan.value,
       yeastType: info.value.finalType,
       doughMassG: base.value.doughG,
       preferment: build && kind ? { kind, flourPct: prefermentSharePct.value, ...build } : null,
@@ -180,6 +197,10 @@ export function useBakerYeast(
     prefermentBuild,
     setPrefermentBuild,
     timeline,
+    timing,
+    fit,
+    effectivePlan,
+    effectivePreferment,
     prefermentFlourG,
     result,
     lineEdits,

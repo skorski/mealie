@@ -447,10 +447,14 @@
       class="mt-4"
     >
       <BakeTimeline
-        v-model:ready-by="readyBy"
+        v-model:ready-by="c.timing.readyBy.value"
+        v-model:mode="c.timing.mode.value"
+        v-model:fit="c.timing.fit.value"
+        :fit-result="c.fit.value"
+        :ingredients="ingredientsByStep"
         :steps="c.timeline.value"
         :plan="c.plan.value"
-        :preferment="c.prefermentBuild.value"
+        :preferment="c.effectivePreferment.value"
         :preferment-ready="c.onHandG.value !== null"
         :timed="true"
         :result="c.yeastResult.value"
@@ -526,7 +530,7 @@ import BakingFormulaTable from "~/components/Domain/Baking/BakingFormulaTable.vu
 import { useCopy } from "~/composables/use-copy";
 import { useDoughCalculator } from "~/composables/use-dough-calculator";
 import { useNumberText } from "~/composables/use-number-text";
-import { timelineStarts } from "~/lib/baking/timeline";
+import { stepIngredients, timelineFrom, timelineStarts, type MixItem } from "~/lib/baking/timeline";
 import type { WorkRow } from "~/lib/baking/workbench";
 import {
   ozPerSqIn,
@@ -646,28 +650,40 @@ const tableRows = computed<WorkRow[]>(() =>
   })),
 );
 
-function defaultReadyBy() {
-  const d = new Date();
-  d.setDate(d.getDate() + 1);
-  d.setHours(18, 0, 0, 0);
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
-
-/** When the pizzas go in the oven. Kept with the calculator's other settings. */
-const readyBy = computed({
-  get: () => s.value.readyBy || defaultReadyBy(),
-  set: (v: string) => {
-    s.value.readyBy = v;
-  },
+/** What goes in at each step: the preferment's flour, water, and yeast, then everything in the bowl. */
+const ingredientsByStep = computed(() => {
+  const r = result.value;
+  if (!r) return {};
+  const items: MixItem[] = [];
+  const build = c.prefermentBuild.value;
+  const flourG = c.prefermentFlourG.value;
+  if (build && c.onHandG.value === null && flourG > 0) {
+    const nameOf = (kind: string, fallback: string) => r.rows.find(row => row.kind === kind)?.name ?? fallback;
+    items.push(
+      { key: "build:flour", name: nameOf("flour", i18n.t("pizza.dough-calc.flour")), grams: flourG, role: "flour", part: "build" },
+      { key: "build:water", name: nameOf("water", i18n.t("pizza.dough-calc.water")), grams: (flourG * (s.value.prefermentHydrationPct ?? 100)) / 100, role: "liquid", part: "build" },
+    );
+    const yeastG = ((c.yeastResult.value?.prefermentPct ?? 0) * flourG) / 100;
+    if (yeastG > 0) {
+      items.push({ key: "build:yeast", name: yeastName.value, grams: yeastG, role: "yeast", part: "build" });
+    }
+  }
+  for (const row of r.rows) {
+    if (row.grams > 0.005) {
+      items.push({ key: row.key, name: row.name, grams: row.grams, role: row.kind, part: row.kind === "preferment" ? "preferment" : "final" });
+    }
+  }
+  return stepIngredients(items, c.timeline.value);
 });
 
 function formatTime(date: Date) {
   return date.toLocaleString(i18n.locale.value, { weekday: "short", hour: "numeric", minute: "2-digit" });
 }
 
+/** Each step's start: forward from now, or back from the ready-by time. */
 const starts = computed(() => {
-  const target = new Date(readyBy.value);
+  if (c.timing.mode.value === "now") return timelineFrom(c.timeline.value, c.timing.now.value);
+  const target = new Date(c.timing.readyBy.value);
   return Number.isNaN(target.getTime()) ? [] : timelineStarts(c.timeline.value, target);
 });
 

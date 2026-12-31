@@ -11,7 +11,8 @@ import {
   withWeightOverrides,
 } from "~/lib/baking/preferment";
 import { useYeastSettings } from "~/composables/use-yeast-settings";
-import { pizzaTimeline, type PrefermentBuild } from "~/lib/baking/timeline";
+import { useBakeTiming } from "~/composables/use-bake-timing";
+import { fitBake, fixedHours, pizzaTimeline, type BakeFit, type PrefermentBuild } from "~/lib/baking/timeline";
 import {
   calculateYeast,
   isCommercialPreferment,
@@ -91,8 +92,6 @@ export interface DoughCalculatorState {
   /** Fridge time after the preferment's warm build. */
   prefermentColdHours?: number | null;
   prefermentColdTempF?: number | null;
-  /** Local date and time the dough should be ready to bake. */
-  readyBy?: string | null;
 }
 
 const STORAGE_KEY = "pizza-dough-calculator";
@@ -138,7 +137,6 @@ function defaults(): DoughCalculatorState {
     proofHours: null,
     prefermentColdHours: null,
     prefermentColdTempF: null,
-    readyBy: null,
   };
 }
 
@@ -261,6 +259,8 @@ export function useDoughCalculator() {
     Object.assign(state.value, next);
   }
 
+  const timing = useBakeTiming();
+
   /** The commercial-yeast preferment on its own clock, or null. A "levain" with commercial yeast counts as a generic preferment. */
   const prefermentClockKind = computed<CommercialPreferment | null>(() => {
     const kind = state.value.prefermentKind;
@@ -302,12 +302,34 @@ export function useDoughCalculator() {
     return num(state.value.prefermentFlourPct);
   });
 
+  function timelineFor(p: FermentationPlan, preferment = prefermentBuild.value) {
+    return pizzaTimeline({
+      plan: p,
+      preferment,
+      prefermentReady: onHandG.value !== null,
+      showPreferment: state.value.yeastType !== "starter",
+      bakeNote: style.value?.bakeNote,
+    });
+  }
+
+  /** The rise fitted to the time until ready-by, when the baker asks for it. */
+  const fit = computed<BakeFit | null>(() => {
+    if (!timing.fitting.value) return null;
+    const built = onHandG.value !== null ? null : prefermentBuild.value;
+    return fitBake(plan.value, built, fixedHours(timelineFor(plan.value)), timing.availableHours.value);
+  });
+
+  /** The plan the yeast and the timeline use: the baker's, or the fitted one. */
+  const effectivePlan = computed(() => (fit.value?.possible ? fit.value.plan : plan.value));
+  /** The preferment build the yeast and the timeline use, with its fridge time fitted. */
+  const effectivePreferment = computed(() => (fit.value?.possible && fit.value.preferment ? fit.value.preferment : prefermentBuild.value));
+
   const yeastResult = computed<YeastResult | null>(() => {
     const type = state.value.yeastType;
-    const build = prefermentBuild.value;
+    const build = effectivePreferment.value;
     if (type === "starter") return null;
     return calculateYeast({
-      plan: plan.value,
+      plan: effectivePlan.value,
       yeastType: type,
       doughMassG: ballG.value,
       preferment: build && prefermentClockKind.value
@@ -320,7 +342,7 @@ export function useDoughCalculator() {
   /** Suggested yeast for the final mix to 0.001%, or starter to 0.5%. */
   const suggestedPct = computed(() =>
     state.value.yeastType === "starter"
-      ? roundedStarterPct(plan.value)
+      ? roundedStarterPct(effectivePlan.value)
       : Math.round((yeastResult.value?.finalPct ?? 0) * 1000) / 1000,
   );
   const yeastPct = computed(() => state.value.yeastPctOverride ?? suggestedPct.value);
@@ -369,15 +391,8 @@ export function useDoughCalculator() {
     );
   });
 
-  const schedule = computed(() => fermentationSchedule(plan.value));
-  const timeline = computed(() =>
-    pizzaTimeline({
-      plan: plan.value,
-      preferment: prefermentBuild.value,
-      prefermentReady: onHandG.value !== null,
-      showPreferment: state.value.yeastType !== "starter",
-    }),
-  );
+  const schedule = computed(() => fermentationSchedule(effectivePlan.value));
+  const timeline = computed(() => timelineFor(effectivePlan.value, effectivePreferment.value));
 
   // ------------------------------------------------------------------ preferment
 
@@ -599,6 +614,10 @@ export function useDoughCalculator() {
     result,
     schedule,
     timeline,
+    timing,
+    fit,
+    effectivePlan,
+    effectivePreferment,
     products,
     productsG,
     setProductCount,

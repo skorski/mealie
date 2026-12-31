@@ -1,10 +1,15 @@
 import { describe, expect, test } from "vitest";
 import {
   breadTimeline,
+  fitBake,
+  fitPlan,
+  ovenTemp,
+  stepIngredients,
   classifyStep,
   pizzaTimeline,
   setPhaseHours,
   stepTempF,
+  timelineFrom,
   timelineStarts,
   timingFromSteps,
 } from "./timeline";
@@ -95,4 +100,72 @@ test("pizzaTimeline bakes at the ready-by time, with the fridge between bulk and
 test("setPhaseHours keeps the room hours as bulk plus proof", () => {
   expect(setPhaseHours({ ...fallback, roomHours: 4 }, "proof", 1)).toMatchObject({ roomHours: 3, proofHours: 1 });
   expect(setPhaseHours({ ...fallback, roomHours: 4, proofHours: 1 }, "bulk", 5)).toMatchObject({ roomHours: 6, proofHours: 1 });
+});
+
+describe("ovenTemp", () => {
+  test("reads an oven temperature or range and its time", () => {
+    expect(ovenTemp("Bake in a convection oven at 190°C (375°F) for 25–30 minutes")).toMatchObject({ lowF: 374, highF: 374 });
+    expect(ovenTemp("260–290°C, 8–12 min")).toEqual({ lowF: 500, highF: 554, note: "8–12 min" });
+  });
+
+  test("ignores a dough temperature", () => {
+    expect(ovenTemp("Proof at 27°C")).toBeNull();
+  });
+});
+
+describe("fitPlan", () => {
+  const plan: FermentationPlan = { ...fallback, roomHours: 3, proofHours: 1, coldHours: 0 };
+
+  test("shrinks the room rise to fit, keeping the proof share", () => {
+    const fit = fitPlan(plan, 1, 2.5);
+    expect(fit.possible).toBe(true);
+    expect(fit.plan.roomHours).toBeCloseTo(1.5, 5);
+    expect(fit.plan.proofHours).toBeCloseTo(0.5, 5);
+  });
+
+  test("puts a long wait in the fridge", () => {
+    const fit = fitPlan(plan, 1, 25);
+    expect(fit.plan).toMatchObject({ roomHours: 8, coldHours: 16 });
+  });
+
+  test("says when even the shortest rise does not fit", () => {
+    const fit = fitPlan(plan, 1, 2);
+    expect(fit.possible).toBe(false);
+    expect(fit.minHours).toBe(2.5);
+  });
+});
+
+test("fitBake cuts the preferment's fridge time before the rise", () => {
+  const plan: FermentationPlan = { ...fallback, roomHours: 3, proofHours: 1, coldHours: 0 };
+  const sponge = { hours: 3, tempF: 81, coldHours: 21, coldTempF: 38 };
+  // 24 h of sponge and 1 h of mixing and baking, with 20 h to go.
+  const fit = fitBake(plan, sponge, 25, 20);
+  expect(fit.possible).toBe(true);
+  expect(fit.preferment?.coldHours).toBe(13);
+  expect(fit.plan.roomHours).toBe(3);
+  expect(fit.minHours).toBe(5.5);
+  expect(fitBake(plan, sponge, 25, 30).preferment?.coldHours).toBe(21);
+});
+
+test("timelineFrom runs forward from the start", () => {
+  const starts = timelineFrom([{ hours: 1 }, { hours: 0.5 }, { hours: 2 }], new Date(2026, 0, 1, 8));
+  expect(starts.map(d => d.getHours() + d.getMinutes() / 60)).toEqual([8, 9, 9.5]);
+});
+
+test("stepIngredients puts the sponge build, the final dough and the extras at their steps", () => {
+  const steps = breadTimeline({ steps: buns, plan: fallback, preferment: null, timed: false, prefermentReady: false, hasPreferment: true });
+  steps[0]!.text = "Mix 270g of the bread flour, all water, and all yeast.";
+  steps[2]!.text = "Add remaining bread flour, milk, softened butter, sugar, salt to sponge.";
+  steps[4]!.text = "Brush buns with egg wash and apply seeds.";
+  steps[4]!.title = "Egg Wash and Seed";
+  const placed = stepIngredients([
+    { key: "flour-build", name: "Bread flour", grams: 271, role: "flour", part: "build" },
+    { key: "flour", name: "Bread flour", grams: 502, role: "flour", part: "final" },
+    { key: "milk", name: "Whole milk", grams: 271, role: "liquid", part: "final" },
+    { key: "sponge", name: "Sponge", grams: 507, role: "preferment", part: "preferment" },
+    { key: "seeds", name: "Sesame seeds", grams: null, role: "other", part: "extra" },
+  ], steps);
+  expect(placed["step-0"]!.map(i => i.key)).toEqual(["flour-build"]);
+  expect(placed["step-2"]!.map(i => i.key)).toEqual(["flour", "milk", "sponge"]);
+  expect(placed["step-4"]!.map(i => i.key)).toEqual(["seeds"]);
 });
