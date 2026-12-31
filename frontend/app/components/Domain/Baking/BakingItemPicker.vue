@@ -160,6 +160,7 @@ const { read, show } = useNumberText();
 .picker {
   display: grid;
   gap: 18px;
+  container-type: inline-size;
 }
 
 .picker__items {
@@ -183,7 +184,7 @@ const { read, show } = useNumberText();
   font-size: 14px;
   font-weight: 500;
   min-width: 0;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .picker__stepper {
@@ -286,7 +287,8 @@ const { read, show } = useNumberText();
   cursor: pointer;
 }
 
-@media (max-width: 480px) {
+/* In a narrow column the name gets its own line above the count and weight. */
+@container (max-width: 420px) {
   .picker__row {
     grid-template-columns: auto minmax(0, 1fr) 36px;
     grid-template-areas:

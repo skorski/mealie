@@ -64,7 +64,7 @@
             </v-form>
           </div>
           <div>
-            <RecipePageScale v-model="scale" :recipe="recipe" />
+            <RecipePageScale v-model="scale" :recipe="recipe" :hide-scale="bakerActive" />
           </div>
           <RecipePageBlendBanner v-if="!isEditForm && !isCookMode" :recipe="recipe" />
           <RecipePageElevate v-if="!isEditForm && !isCookMode" :recipe="recipe" />
@@ -72,6 +72,7 @@
           <BakingRecipePanel
             v-if="!isEditForm && !isCookMode && isOwnGroup"
             v-model:scale="scale"
+            v-model:active="bakerActive"
             :recipe="recipe"
             @saved="reloadRecipe"
           />
@@ -103,8 +104,26 @@
               md="4"
               :class="$vuetify.display.mdAndUp ? 'border-e-thin' : null"
             >
+              <div v-if="!isEditForm && bakerActive" class="pr-2 mb-2 d-print-none">
+                <h2 class="text-h5 font-weight-medium opacity-80">
+                  {{ $t("recipe.ingredients") }}
+                </h2>
+                <p class="text-body-2 text-medium-emphasis my-2">
+                  {{ $t("baking.timeline.ingredients-in-baker") }}
+                </p>
+                <v-btn
+                  variant="text"
+                  size="small"
+                  rounded="lg"
+                  class="ml-n2"
+                  :append-icon="showRecipeIngredients ? $globals.icons.chevronUp : $globals.icons.chevronDown"
+                  @click="showRecipeIngredients = !showRecipeIngredients"
+                >
+                  {{ $t("baking.timeline.show-recipe-list") }}
+                </v-btn>
+              </div>
               <RecipePageIngredientToolsView
-                v-if="!isEditForm"
+                v-if="!isEditForm && (!bakerActive || showRecipeIngredients)"
                 :recipe="displayedRecipe"
                 :scale="scale"
                 :ingredient-storage-key="ingredientStorageKey"
@@ -318,6 +337,8 @@ const { pageMode, setMode, isEditForm, isEditJSON, isCookMode, isEditMode, isPar
   = usePageState(recipe.value.slug);
 const { deactivateNavigationWarning } = useNavigationWarning();
 const scale = ref(1);
+const bakerActive = ref(false);
+const showRecipeIngredients = ref(false);
 
 /** The Baker panel saved new amounts into the recipe; show them at scale 1. */
 async function reloadRecipe() {

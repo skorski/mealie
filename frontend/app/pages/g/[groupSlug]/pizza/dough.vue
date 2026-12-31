@@ -303,19 +303,8 @@
           </div>
         </InsightPanel>
 
-        <InsightPanel :title="$t('baking.yeast-clock.title')" :icon="$globals.icons.clockOutline">
-          <BakingYeastClock
-            :plan="c.plan.value"
-            :preferment="c.prefermentBuild.value"
-            :result="c.yeastResult.value"
-            :yeast-name="yeastName"
-            :preferment-name="prefermentName"
-            :flour-g="c.result.value?.flourG ?? 0"
-            :preferment-flour-g="c.prefermentFlourG.value"
-            @update:plan="c.setPlan"
-            @update:preferment="c.setPrefermentBuild"
-          />
-          <div class="dough__grid mt-3">
+        <InsightPanel :title="$t('pizza.dough-calc.yeast')" :icon="$globals.icons.breadSlice">
+          <div class="dough__grid">
             <v-select
               :model-value="s.yeastType"
               :items="yeastItems"
@@ -353,6 +342,7 @@
           </div>
           <p v-if="s.yeastType === 'starter'" class="dough__muted mt-2 mb-0">
             {{ $t("pizza.dough-calc.starter-rule") }}
+            {{ $t("pizza.dough-calc.starter-is-preferment", { pct: fmt(c.yeastPct.value, 1) }) }}
           </p>
 
           <BaseNumberInput
@@ -368,79 +358,6 @@
           />
         </InsightPanel>
 
-        <InsightPanel :title="$t('baking.preferment')" :icon="$globals.icons.timer">
-          <p v-if="s.yeastType === 'starter'" class="dough__muted dough__lead">
-            {{ $t("pizza.dough-calc.starter-is-preferment", { pct: fmt(c.yeastPct.value, 1) }) }}
-          </p>
-          <div class="dough__grid">
-            <v-select
-              v-if="s.yeastType !== 'starter'"
-              :model-value="s.prefermentKind"
-              :items="prefermentItems"
-              :label="$t('pizza.dough-calc.preferment-kind')"
-              density="compact"
-              variant="outlined"
-              hide-details
-              @update:model-value="c.setPrefermentKind"
-            />
-            <BaseNumberInput
-              v-if="s.yeastType !== 'starter' && s.prefermentKind !== 'none'"
-              v-model="s.prefermentFlourPct"
-              :min="0"
-              :max="100"
-              suffix="%"
-              :label="$t('pizza.dough-calc.preferment-flour-pct')"
-              density="compact"
-              variant="outlined"
-              hide-details
-            />
-            <BaseNumberInput
-              v-model="s.prefermentHydrationPct"
-              :min="0"
-              :max="300"
-              suffix="%"
-              :label="$t('pizza.dough-calc.preferment-hydration')"
-              density="compact"
-              variant="outlined"
-              hide-details
-            />
-            <BaseNumberInput
-              :model-value="s.onHandG"
-              :min="0"
-              suffix="g"
-              :label="$t('pizza.dough-calc.on-hand')"
-              :placeholder="targetG > 0 ? fmt(targetG, 0) : ''"
-              persistent-placeholder
-              clearable
-              density="compact"
-              variant="outlined"
-              hide-details
-              @update:model-value="c.setOnHand"
-            />
-          </div>
-          <div v-if="targetG > 0" class="dough__suggest">
-            <span class="dough__muted">{{ $t("pizza.dough-calc.preferment-needs", { grams: fmt(targetG, 0) }) }}</span>
-            <v-btn
-              v-if="c.onHandG.value === null || Math.round(c.onHandG.value) !== Math.round(targetG)"
-              variant="text"
-              size="small"
-              rounded="lg"
-              @click="c.useTargetPreferment()"
-            >
-              {{ $t("baking.preferment-use-target") }}
-            </v-btn>
-          </div>
-          <p v-if="c.onHandSplit.value" class="dough__muted dough__note">
-            {{ $t("baking.starter-split", { flour: fmt(c.onHandSplit.value.flourG, 0), water: fmt(c.onHandSplit.value.waterG, 0) }) }}
-            <template v-if="bowlChange">
-              · {{ bowlChange }}
-            </template>
-          </p>
-          <p v-else class="dough__muted dough__note">
-            {{ c.hasPreferment.value ? $t("pizza.dough-calc.on-hand-hint") : $t("pizza.dough-calc.on-hand-none-hint") }}
-          </p>
-        </InsightPanel>
-
         <v-btn variant="text" rounded="lg" size="small" class="align-self-start" @click="c.reset()">
           {{ $t("pizza.dough-calc.reset") }}
         </v-btn>
@@ -448,7 +365,7 @@
 
       <!-- Results -->
       <div class="dough__results">
-        <InsightPanel :title="$t('pizza.dough-calc.dough')" :icon="$globals.icons.formatListCheck">
+        <InsightPanel :title="$t('baking.timeline.ingredients')" :icon="$globals.icons.formatListCheck">
           <template #actions>
             <div class="dough__no-print">
               <v-btn
@@ -505,89 +422,130 @@
               {{ $t("baking.preferment-too-much-water", { grams: fmt(result.excessWaterG, 0) }) }}
             </v-alert>
 
-            <table class="dough__table">
-              <thead>
-                <tr>
-                  <th>{{ $t("pizza.dough-calc.ingredient") }}</th>
-                  <th class="dough__num">
-                    {{ $t("pizza.dough-calc.bakers-pct") }}
-                  </th>
-                  <th class="dough__num">
-                    {{ result.onHand ? $t("pizza.dough-calc.formula-grams") : $t("pizza.dough-calc.grams") }}
-                  </th>
-                  <th v-if="result.onHand" class="dough__num">
-                    {{ $t("pizza.dough-calc.bowl-grams") }}
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="row in result.rows" :key="row.key">
-                  <th scope="row">
-                    {{ row.name }}
-                  </th>
-                  <td class="dough__num dough__muted">
-                    {{ fmt(row.pct, 2) }}%
-                  </td>
-                  <td v-if="result.onHand" class="dough__num dough__muted">
-                    {{ grams(row, row.formulaG) }} g
-                  </td>
-                  <td class="dough__num" :class="{ dough__changed: result.onHand && Math.abs(row.grams - row.formulaG) > 0.05 }">
-                    {{ grams(row) }} g
-                  </td>
-                </tr>
-              </tbody>
-              <tfoot>
-                <tr>
-                  <th scope="row">
-                    {{ $t("pizza.total") }}
-                  </th>
-                  <td class="dough__num dough__muted">
-                    {{ fmt(result.totalPct, 2) }}%
-                  </td>
-                  <td v-if="result.onHand" class="dough__num dough__muted">
-                    {{ fmt(result.doughG, 0) }} g
-                  </td>
-                  <td class="dough__num">
-                    {{ fmt(result.onHand ? result.bowlG : result.doughG, 0) }} g
-                  </td>
-                </tr>
-              </tfoot>
-            </table>
-            <p v-if="result.onHand" class="dough__muted dough__note">
-              {{ $t("pizza.dough-calc.bowl-note") }}
-            </p>
+            <BakingFormulaTable
+              class="mt-3"
+              :rows="tableRows"
+              :total-pct="result.totalPct"
+              :dough-g="result.doughG"
+              :show-build="false"
+              :show-final="!!result.onHand"
+              readonly
+              :note="result.onHand ? $t('pizza.dough-calc.bowl-note') : ''"
+            />
             <p v-if="result.starterFlourG > 0" class="dough__muted dough__note">
               {{ $t("pizza.dough-calc.starter-note", { flour: fmt(result.starterFlourG, 0), water: fmt(result.starterWaterG, 0) }) }}
             </p>
           </template>
         </InsightPanel>
-
-        <InsightPanel :title="$t('pizza.dough-calc.schedule')" :icon="$globals.icons.timer">
-          <ol class="dough__steps">
-            <li v-for="step in c.schedule.value" :key="step.key">
-              <span class="dough__when">{{ stepTime(step) }}</span>
-              <span>{{ $t(`pizza.dough-calc.step.${step.key}`) }}</span>
-            </li>
-          </ol>
-        </InsightPanel>
       </div>
     </div>
+
+    <InsightPanel
+      v-if="c.loaded.value"
+      :title="$t('baking.timeline.title')"
+      :icon="$globals.icons.clockOutline"
+      class="mt-4"
+    >
+      <BakeTimeline
+        v-model:ready-by="c.timing.readyBy.value"
+        v-model:mode="c.timing.mode.value"
+        v-model:fit="c.timing.fit.value"
+        :fit-result="c.fit.value"
+        :ingredients="ingredientsByStep"
+        :steps="c.timeline.value"
+        :plan="c.plan.value"
+        :effective-plan="c.effectivePlan.value"
+        :preferment="c.effectivePreferment.value"
+        :base-preferment="c.prefermentBuild.value"
+        :preferment-state="prefermentState"
+        :preferment-summary="prefermentLine"
+        :preferment-makes-g="targetG"
+        :preferment-ready="c.onHandG.value !== null"
+        :timed="true"
+        :result="c.yeastResult.value"
+        :yeast-name="yeastName"
+        :preferment-name="prefermentName"
+        :flour-g="c.result.value?.flourG ?? 0"
+        :preferment-flour-g="c.onHandG.value !== null ? 0 : c.prefermentFlourG.value"
+        @update:plan="c.setPlan"
+        @update:preferment="c.setPrefermentBuild"
+      >
+        <template #preferment>
+          <BakePrefermentStep
+            :active="s.prefermentKind !== 'none'"
+            :ready="c.onHandG.value !== null"
+            :target-g="targetG"
+            :on-hand-g="c.onHandG.value"
+            :split="c.onHandSplit.value"
+            :change="bowlChange"
+            :empty-text="$t('baking.timeline.no-preferment')"
+            @update:on-hand-g="c.setOnHand"
+            @use-target="useTargetOrStart"
+            @clear="c.setOnHand(null)"
+          >
+            <template #kind>
+              <div class="dough__pre-fields">
+                <v-select
+                  :model-value="s.prefermentKind"
+                  :items="prefermentItems"
+                  :label="$t('pizza.dough-calc.preferment-kind')"
+                  density="compact"
+                  variant="underlined"
+                  color="primary"
+                  hide-details
+                  @update:model-value="c.setPrefermentKind"
+                />
+                <BaseNumberInput
+                  v-if="s.prefermentKind !== 'none'"
+                  v-model="s.prefermentFlourPct"
+                  :min="0"
+                  :max="100"
+                  hide-controls
+                  suffix="%"
+                  :label="$t('baking.timeline.flour-share')"
+                  density="compact"
+                  variant="underlined"
+                  color="primary"
+                  hide-details
+                />
+                <BaseNumberInput
+                  v-if="s.prefermentKind !== 'none'"
+                  v-model="s.prefermentHydrationPct"
+                  :min="0"
+                  :max="300"
+                  hide-controls
+                  suffix="%"
+                  :label="$t('baking.preferment-hydration')"
+                  density="compact"
+                  variant="underlined"
+                  color="primary"
+                  hide-details
+                />
+              </div>
+            </template>
+          </BakePrefermentStep>
+        </template>
+      </BakeTimeline>
+    </InsightPanel>
   </v-container>
 </template>
 
 <script setup lang="ts">
 import InsightPanel from "~/components/Domain/Recipe/RecipeBlend/InsightPanel.vue";
-import BakingYeastClock from "~/components/Domain/Baking/BakingYeastClock.vue";
+import BakePrefermentStep from "~/components/Domain/Baking/BakePrefermentStep.vue";
+import BakeTimeline, { type PrefermentState } from "~/components/Domain/Baking/BakeTimeline.vue";
+import BakingFormulaTable from "~/components/Domain/Baking/BakingFormulaTable.vue";
 import { useCopy } from "~/composables/use-copy";
 import { useDoughCalculator } from "~/composables/use-dough-calculator";
 import { useNumberText } from "~/composables/use-number-text";
+import { stepIngredients, timelineFrom, timelineStarts, type MixItem } from "~/lib/baking/timeline";
+import type { WorkRow } from "~/lib/baking/workbench";
 import {
   ozPerSqIn,
   PREFERMENT_KINDS,
   roundRowGrams,
   YEAST_TYPES,
   type IngredientRow,
-  type ScheduleStep,
 } from "~/lib/pizza/dough-calculator";
 
 definePageMeta({
@@ -683,19 +641,86 @@ function grams(row: IngredientRow, value = row.grams) {
   return g.toLocaleString(undefined, { minimumFractionDigits: digits, maximumFractionDigits: digits });
 }
 
-function hoursText(h: number) {
-  const total = Math.round(h * 60);
-  const hours = Math.floor(total / 60);
-  const minutes = total % 60;
-  if (!hours) {
-    return i18n.t("pizza.dough-calc.minutes", { m: minutes });
+/** The dough rows in the Baker's table shape: grams as the formula, the final mix as the bowl. */
+const tableRows = computed<WorkRow[]>(() =>
+  (result.value?.rows ?? []).map(row => ({
+    key: row.key,
+    name: row.name,
+    role: row.kind,
+    flourClass: null,
+    pct: row.pct,
+    grams: row.formulaG,
+    buildG: 0,
+    finalG: row.grams,
+    isEstimated: false,
+    edited: false,
+    lines: [],
+  })),
+);
+
+/** Where the preferment stands, for the timeline. A starter is part of the formula, not a preferment to choose. */
+const prefermentState = computed<PrefermentState>(() => {
+  if (s.value.yeastType === "starter") return "unavailable";
+  if (s.value.prefermentKind === "none") return "none";
+  const onHand = c.onHandG.value;
+  if (onHand !== null) return onHand > 0 ? "on-hand" : "needs-amount";
+  return "built";
+});
+
+const prefermentLine = computed(() => {
+  switch (prefermentState.value) {
+    case "built": return i18n.t("baking.timeline.pre-built", { grams: fmt(targetG.value, 0), pct: fmt(Number(s.value.prefermentFlourPct) || 0, 0) });
+    case "on-hand": return i18n.t("baking.timeline.pre-on-hand", { grams: fmt(c.onHandG.value ?? 0, 0) });
+    case "needs-amount": return i18n.t("baking.timeline.pre-needs");
+    default: return i18n.t("baking.timeline.pre-none");
   }
-  return minutes ? i18n.t("pizza.dough-calc.hours-minutes", { h: hours, m: minutes }) : i18n.t("pizza.dough-calc.hours", { h: hours });
+});
+
+/** What goes in at each step: the preferment's flour, water, and yeast, then everything in the bowl. */
+const ingredientsByStep = computed(() => {
+  const r = result.value;
+  if (!r) return {};
+  const items: MixItem[] = [];
+  const build = c.prefermentBuild.value;
+  const flourG = c.prefermentFlourG.value;
+  if (build && c.onHandG.value === null && flourG > 0) {
+    const nameOf = (kind: string, fallback: string) => r.rows.find(row => row.kind === kind)?.name ?? fallback;
+    items.push(
+      { key: "build:flour", name: nameOf("flour", i18n.t("pizza.dough-calc.flour")), grams: flourG, role: "flour", part: "build" },
+      { key: "build:water", name: nameOf("water", i18n.t("pizza.dough-calc.water")), grams: (flourG * (s.value.prefermentHydrationPct ?? 100)) / 100, role: "liquid", part: "build" },
+    );
+    const yeastG = ((c.yeastResult.value?.prefermentPct ?? 0) * flourG) / 100;
+    if (yeastG > 0) {
+      items.push({ key: "build:yeast", name: yeastName.value, grams: yeastG, role: "yeast", part: "build" });
+    }
+  }
+  for (const row of r.rows) {
+    if (row.grams > 0.005) {
+      items.push({ key: row.key, name: row.name, grams: row.grams, role: row.kind, part: row.kind === "preferment" ? "preferment" : "final" });
+    }
+  }
+  return stepIngredients(items, c.timeline.value);
+});
+
+function formatTime(date: Date) {
+  return date.toLocaleString(i18n.locale.value, { weekday: "short", hour: "numeric", minute: "2-digit" });
 }
 
-function stepTime(step: ScheduleStep) {
-  const start = step.startH > 0 ? hoursText(step.startH) : i18n.t("pizza.dough-calc.start");
-  return step.endH > step.startH ? `${start} – ${hoursText(step.endH)}` : start;
+/** Each step's start: forward from now, or back from the ready-by time. */
+const starts = computed(() => {
+  if (c.timing.mode.value === "now") return timelineFrom(c.timeline.value, c.timing.now.value);
+  const target = new Date(c.timing.readyBy.value);
+  return Number.isNaN(target.getTime()) ? [] : timelineStarts(c.timeline.value, target);
+});
+
+/** "I have some ready" starts at the formula's amount. */
+function useTargetOrStart() {
+  if (targetG.value > 0) {
+    c.useTargetPreferment();
+  }
+  else {
+    c.setOnHand(0);
+  }
 }
 
 function copy() {
@@ -716,8 +741,12 @@ function copy() {
   if (r.starterFlourG > 0) {
     lines.push(i18n.t("pizza.dough-calc.starter-note", { flour: fmt(r.starterFlourG, 0), water: fmt(r.starterWaterG, 0) }));
   }
-  lines.push("", `${i18n.t("pizza.dough-calc.schedule")}:`);
-  lines.push(...c.schedule.value.map(step => `${stepTime(step)}: ${i18n.t(`pizza.dough-calc.step.${step.key}`)}`));
+  lines.push("", `${i18n.t("baking.timeline.title")}:`);
+  lines.push(
+    ...c.timeline.value
+      .filter(step => !step.skipped)
+      .map(step => `${formatTime(starts.value[c.timeline.value.indexOf(step)]!)}: ${step.title || i18n.t(step.titleKey ?? "")}`),
+  );
   copyText(lines.join("\n"));
 }
 
@@ -769,6 +798,27 @@ function print() {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+}
+
+.dough__pre-fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 4px 20px;
+}
+
+.dough__pre-fields > * {
+  flex: 0 0 132px;
+}
+
+@media (max-width: 600px) {
+  .dough__pre-fields {
+    gap: 4px 12px;
+  }
+
+  .dough__pre-fields > * {
+    flex-basis: 96px;
+  }
 }
 
 .dough__columns {

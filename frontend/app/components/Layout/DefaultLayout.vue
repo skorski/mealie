@@ -240,9 +240,23 @@ const topLinks = computed<SideBarLink[]>(() => [
   },
   {
     icon: $globals.icons.breadSlice,
-    to: `/g/${groupSlug.value}/bread`,
     title: i18n.t("baking.bread"),
     restricted: true,
+    childrenStartExpanded: route.path.startsWith(`/g/${groupSlug.value}/bread`),
+    children: [
+      {
+        icon: $globals.icons.breadSlice,
+        to: `/g/${groupSlug.value}/bread`,
+        title: i18n.t("baking.timeline.bread-library"),
+        restricted: true,
+      },
+      {
+        icon: $globals.icons.scaleBalance,
+        to: `/g/${groupSlug.value}/pizza/dough?mode=products`,
+        title: i18n.t("pizza.dough-calc.title"),
+        restricted: true,
+      },
+    ],
   },
   {
     icon: $globals.icons.pizza,

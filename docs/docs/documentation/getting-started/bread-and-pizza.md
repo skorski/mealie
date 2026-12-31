@@ -70,49 +70,134 @@ recipes. The **Classic** and **Modernist** layouts, favorites, ratings, edit,
 cook mode and the timeline work the same. Old links to `/bread/{recipe}` go to
 the recipe page and keep the scale.
 
-When Mealie finds a dough in the recipe, the page also shows a **Baker** panel
-above the ingredients. Tap the title to open or close it. The panel contains
-the parts that are different for dough:
+When Mealie finds a dough in the recipe, the page also shows a **Baker** section
+above the ingredients. Its top line sums up the bake: the pieces, the
+hydration, the yeast and the ready time. The section contains the parts that
+are different for dough:
 
 - **What Are You Making?** Set how many of each item you want, for example
   2 challah loaves and 12 rolls. Each item has a weight that you can change.
   You can also scale by total dough, by the flour you have, or add extra for
-  waste.
-- The panel and the page use one scale. When you change the pieces or the dough
-  weight, the ingredient amounts on the page change in both layouts. When you
-  change the page scale, the panel changes to match.
-- **Divide and Shape** gives the weight of each piece. A braid also gives the
-  weight of each strand.
-- **Formula** shows bakers' percentages and grams, and the hydration, fat,
-  sugar and whole-grain values. Change a percentage and the grams rebalance;
-  the number and weight of the pieces stay the same. Flour is always 100%.
-- When the dough has a preferment, the formula has **Build** and **Final Mix**
-  columns.
-- **Preferment** shows how much levain, starter, poolish, biga or sponge the
-  recipe needs at this scale. Type the grams you have and its hydration, or
-  select **Use Target**. The **Final Mix** column then shows what to add to
-  the bowl; see [Preferment on hand](#preferment-on-hand). When the recipe has
-  no preferment, type one you have and its flour and water come out of the
-  bowl. The values are saved per recipe on this device only. Select **Clear**
-  to go back to the recipe.
-- **Yeast and Timing** shows for doughs with commercial yeast. Select **As
-  Written** to keep the recipe yeast, or **Calculate Yeast** to get the yeast
-  from your schedule; see [Yeast and timing](#yeast-and-timing). The
-  calculated yeast lines are marked **Calculated** in the formula. The yeast
-  is split between the preferment and the final mix. When the recipe has no
-  yeast line in the final mix and the preferment does not bring enough
-  yeast, a note shows the grams to add. The schedule is saved per recipe on
-  this device. **Save Changes** writes the calculated yeast into the recipe.
-- **Flour Mix** changes the flours. The sliders always add up to 100%.
+  waste. Below, **Divide and Shape** gives the weight of each piece. A braid
+  also gives the weight of each strand.
+- This is the scale for the whole page. The page's own serving scale is hidden
+  for doughs, so there is one scale control. In **Cook Mode** the normal
+  ingredient list and scale come back.
+- **Ingredients** is the formula in grams for what you are making, with
+  bakers' percentages. It shows the total dough, the hydration and the yeast;
+  select **More** for the total flour, listed hydration, fat, sugar and whole
+  grain. Change a percentage and the grams rebalance; the number and weight
+  of the pieces stay the same. Flour is always 100%. When the dough has a
+  preferment, the table has **Build** and **Final Mix** columns.
+- The recipe's own ingredient list moves behind **Show the Recipe's List** in
+  the ingredients column, so the ingredients do not show twice.
+- **Flour Mix**, under the formula, changes the flours. The sliders always add
+  up to 100%.
 - **Extras** lists the lines that are not part of the dough, by type: topping,
   filling, glaze or icing, wash, boil, for the pan, for frying, sauce and for
   serving.
-- **Ready By** shows when each step starts. It shows only when the recipe steps
-  have times. Bread plans backward from the time that you set. The steps stay
-  in the recipe.
-- Changes to the percentages or the flour mix apply only to the
-  panel. **Save Changes** writes them into the recipe at this scale. **Save as
-  New Recipe** keeps the original.
+- **Timeline** is the recipe's steps with a start time for each, starting
+  now, and what to add at each step. See [Timeline](#timeline).
+- When you change the formula, the flour mix or the timeline, a bar shows at
+  the top of the section. **Save Changes** writes the changes into the recipe
+  at this scale, **Save as New Recipe** keeps the original, and **Discard**
+  goes back to the recipe.
+
+#### Timeline
+
+The timeline puts the preferment, the yeast and the schedule in one place.
+It reads the recipe's steps:
+
+- Steps named for a sponge, poolish, biga, levain or preferment that take
+  30 minutes or more are the **preferment build**. A step such as "ferment at
+  27 °C for 3 hours, then refrigerate overnight" becomes 3 warm hours at 81 °F
+  and the rest in the fridge.
+- Steps named **Bulk**, **Rise** or **Ferment** are the bulk rise, steps named
+  **Proof** are the final proof, and a proof or rise in the fridge is fridge
+  time. The first temperature in a step's text is its temperature.
+- The first mixing step is where the yeast goes in.
+- The first step with an oven temperature, such as "bake at 190 °C (375 °F)
+  for 25–30 minutes", is the bake.
+
+The timeline is a recipe card, in the style of Modernist Cuisine and Cooking
+for Engineers: what goes in, with grams, on the left, and the numbered steps
+on the right. The steps are grouped by what they make: the preferment (named
+for it, such as **Sponge** or **Poolish**), the **Dough**, and the **Bake**.
+The preferment's flour, water and yeast are at the step that builds it, and
+the group ends with what it makes, such as "Makes Sponge 507 g", and when it's
+ready. The step that mixes the final dough lists the preferment first, with
+"from step 2" (or "on hand"), then the rest of the dough. Extras such as an
+egg wash are at the step that names them. A step's linked ingredients come
+first; otherwise, an ingredient goes to the step whose text names it. The
+calculated yeast is highlighted with its percentage. On a phone, each step
+shows what goes in, then the recipe's text.
+
+Each step leads with what to do; its start time is small, on the right. At
+the top, the ready time and the oven temperature sit side by side. For a pizza
+the bake has no time of its own, so the top says **Into the oven**. The oven
+shows again at the bake step, in both °F and °C, with the bake time and when
+to preheat: 45 minutes before, or an hour for an oven at 500 °F (260 °C) or
+hotter. A thin line under them shows the shape of the whole bake: amber while
+the dough rises warm, slate blue in the fridge, and ember at the oven. Notes
+such as "the rise is fitted to your time" show as one line under the header.
+
+For doughs with commercial yeast, the timeline calculates the yeast by
+default. The settings come from the recipe and read as a phrase under each
+step, such as "3 h at 81°F, then 21 h in the fridge", "Mix to a dough
+temperature of 77°F" or "24 h in the fridge at 38°F". A setting you can change
+has a dotted underline. Select it to open its settings, change them, and
+select **Apply** (or press Enter); **Cancel**, Escape or clicking away leaves
+it as it was. When you change one, the step times, the start time and the yeast
+all change together. The mixing step also shows the water temperature for
+that dough temperature, by hand and in a stand mixer. The yeast for the final
+mix shows at the mixing step, and the yeast for the preferment at the
+preferment step. The calculated yeast lines are marked **Calculated** in the
+formula. See [Yeast and timing](#yeast-and-timing).
+
+- **Then Fridge**, in the bulk rise's settings, adds a cold rise after the
+  bulk rise when the recipe has none. Set it to 0 for none.
+- **Keep Yeast as Written** keeps the recipe's yeast and its step times; the
+  settings show as plain text.
+  **Calculate Yeast** turns the calculator back on.
+- **Reset to Recipe** goes back to the times in the recipe's steps.
+- Your times are saved per recipe on this device. The calculated yeast counts
+  as a change to save only after you change the timeline.
+
+The preferment group's header sums it up, such as "Build 507 g, 35% of the
+flour". Select **Change** there, then **I'll Build It** to build it with the
+recipe, or **I Have Some Ready** to use a preferment that you already have.
+With a preferment ready, type its grams and hydration, or select **Use
+Target**. Its build steps are skipped, and the mixing step shows what to add
+to the bowl; see [Preferment on hand](#preferment-on-hand). It opens by itself
+when it needs the grams or there's a warning. When the recipe has no
+preferment, select **Add One** and its flour and water come out of the bowl.
+For a pizza, **Change** or **Add One** sets the preferment's kind, share and
+hydration.
+
+A sourdough levain stays as written: the timeline shows the recipe's step
+times, and you can still use a levain that you have.
+
+The timeline starts now and shows in large type when the bread will be
+ready. To finish at a set time, open the timing button (**Start Now**),
+select **Be Ready By**, and choose a date and time. It shows how many hours
+you have. Then choose one:
+
+- **Fit the rise to my time** changes the rise to fit the hours you have, and
+  the yeast changes to match, so you start now. With less time, the dough's
+  fridge time goes first, then the preferment's fridge time, then the bulk
+  rise and the proof shrink together, to 1 hour and 30 minutes at least. With
+  more time, the fridge time grows; without fridge time, the room rise grows
+  up to 8 hours and the rest goes in the fridge. A setting whose hours were
+  fitted is tagged **fitted**; its hours can't be changed while it is on, but
+  the temperatures can. Turn it off and the recipe's hours come back. If even the shortest
+  rise doesn't fit, the timeline says how long the bake needs and keeps the
+  recipe's times. The rise is fitted only when the yeast is calculated.
+- **Keep the recipe's times** keeps the times and the yeast, and works back
+  from the ready-by time to tell you when to start. If that start has passed,
+  the timeline says so.
+
+**°F** and **°C** switch the unit everywhere; it starts in °F for a US English
+language and in °C otherwise.
 
 ### Extras
 
@@ -270,7 +355,8 @@ that you delete afterwards is not added again.
 The **Dough Calculator** tells you how much dough to make and what goes in
 it. To open it, use one of these:
 
-- In the sidebar, select **Pizza → Dough Calculator**.
+- In the sidebar, select **Pizza → Dough Calculator**, or **Bread → Dough
+  Calculator** to open it set to **By Product**.
 - On the Pizza Builder or Saved Builds page, select **Dough Calculator**.
 - In **Weights and Steps**, select **Open in Dough Calculator**. The
   calculator opens with the style, size, number of pizzas and dough recipe
@@ -327,12 +413,15 @@ but ingredients less than 10 g to 0.1 g.
 
 #### Yeast and timing
 
-The Dough Calculator and the Baker panel use the same yeast calculator. Type
-the hours at room temperature and the room temperature, the hours in the
-fridge and the fridge temperature, and the temperature of the **Dough After Mixing**.
-Select **°F** or **°C**. The calculator then gives the commercial yeast for
-the final mix and, with a poolish, biga or sponge, the yeast for the
-preferment.
+The Dough Calculator and the Baker panel use the same yeast calculator and
+the same **Timeline**: the preferment build, mixing, bulk rise, the fridge,
+the warm-up or final proof, and the bake, starting now or ready at a set
+time, with what to add at each step and the oven temperature. Type the
+hours and temperature in each step, and the temperature of the **Dough After
+Mixing**. Select **°F** or **°C**. The calculator then gives the commercial
+yeast for the final mix and, with a poolish, biga or sponge, the yeast for the
+preferment. In the Dough Calculator, choose the yeast type, a different yeast
+%, and the bowl allowance in the **Yeast** card.
 
 The calculator uses the yeast prediction model by Craig ("TXCraig1") from the
 [Pizza Making Forum](https://www.pizzamaking.com/forum/index.php?topic=26831.0):
@@ -341,8 +430,9 @@ The calculator uses the yeast prediction model by Craig ("TXCraig1") from the
    x = 45 − T, a = 0.02645608, b = 2.037020784 and c = −0.198964236. The speed
    is highest near 35 °C (95 °F).
 2. Each hour counts as (speed at its temperature ÷ speed at 70 °F) hours at
-   70 °F. With a fridge, the room hours are split: the dough rises before the
-   fridge, and the last room hours (up to 3, at most half) are the final proof.
+   70 °F. With a fridge, the bulk rise is before the fridge and the final
+   proof after it. The proof is the hours in the proof step; without one, it
+   is the last room hours (up to 3, at most half).
 3. The dough does not change temperature at once. It starts at the dough
    temperature after mixing and moves toward the room or fridge temperature.
    The chart assumes a dough mixed at 77 °F (25 °C), so the calculator adds
@@ -370,8 +460,9 @@ you want: water = 3 × dough − 2 × room − friction. The friction is 7 °F b
 hand and 22 °F with a mixer.
 
 **Preferments.** A poolish, biga, sponge or pâte fermentée has its own clock:
-type its build hours and temperature (each type has a default, for example
-14 hours at 70 °F for a poolish). The calculator gives its yeast as a % of
+type its warm hours and temperature, and any fridge hours after (each type has
+a default, for example 14 hours at 70 °F for a poolish). Fridge hours count
+at the fridge temperature, as for the dough. The calculator gives its yeast as a % of
 the preferment flour, from the same model. A ripe preferment brings its yeast
 into the final mix: at least 0.33% instant dry yeast on the preferment flour.
 The calculator subtracts this from the yeast the final mix needs. When the
@@ -390,13 +481,14 @@ from the main flour and water, so the total hydration does not change.
 #### Preferment
 
 - With a starter, the starter is the preferment.
-- With commercial yeast, select a **Preferment** (poolish, biga, sponge…),
-  the **Flour Prefermented** % and the **Preferment Hydration**. A recipe with
-  a preferment fills these in. Preferment = total flour × flour prefermented
-  % ÷ 100 × (1 + hydration ÷ 100).
-- Type the **Preferment on hand** in grams, or select **Use Target**. The
-  results table then has a **Formula** column (what the formula calls for)
-  and a **Bowl** column (what to add with the preferment you have).
+- With commercial yeast, select a **Preferment** (poolish, biga, sponge…) at
+  the first step of the timeline, its **Share of Flour** % and its
+  **Hydration**. A recipe with a preferment fills these in. Preferment = total
+  flour × share of flour % ÷ 100 × (1 + hydration ÷ 100).
+- Select **I Have Some Ready** and type the **Preferment on hand** in grams,
+  or select **Use Target**. The ingredients table then has a **Grams** column
+  (what the formula calls for) and a **Final Mix** column (what to add with
+  the preferment you have).
 
 #### Preferment on hand
 

@@ -37,7 +37,7 @@ export function keywordsOf(...names: (string | null | undefined)[]): string[] {
   return [...words];
 }
 
-function mentions(text: string, keyword: string) {
+export function mentions(text: string, keyword: string) {
   const stem = keyword.replace(/(es|s)$/, "");
   return new RegExp(`(^|[^\\p{L}])${stem.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(s|es)?([^\\p{L}]|$)`, "u").test(text);
 }
