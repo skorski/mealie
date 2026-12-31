@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 import {
+  bakeSections,
   breadTimeline,
   fitBake,
   fitPlan,
@@ -168,4 +169,36 @@ test("stepIngredients puts the sponge build, the final dough and the extras at t
   expect(placed["step-0"]!.map(i => i.key)).toEqual(["flour-build"]);
   expect(placed["step-2"]!.map(i => i.key)).toEqual(["flour", "milk", "sponge"]);
   expect(placed["step-4"]!.map(i => i.key)).toEqual(["seeds"]);
+});
+
+describe("bakeSections", () => {
+  const kinds = (steps: Parameters<typeof bakeSections>[0]) => bakeSections(steps).map(s => [s.kind, s.steps.map(x => x.index)]);
+
+  test("splits the buns into the sponge, the dough and the bake, in order", () => {
+    const steps = breadTimeline({ steps: buns, plan: fallback, preferment: null, timed: false, prefermentReady: false, hasPreferment: true });
+    expect(kinds(steps)).toEqual([["preferment", [0, 1]], ["dough", [2, 3, 4, 5]], ["bake", [6]]]);
+  });
+
+  test("keeps a straight dough with two mixes and steps after the bake in order", () => {
+    const steps = breadTimeline({
+      steps: [
+        { summary: "Autolyse", text: "Mix flour and water.", durationSeconds: 1800 },
+        { summary: "Mix", text: "Add salt and yeast.", durationSeconds: 600 },
+        { summary: "Bulk Rise", text: "Ferment.", durationSeconds: 2 * H },
+        { summary: "Bake", text: "Bake at 230°C.", durationSeconds: 1800 },
+        { summary: "Cool", text: "Cool on a rack.", durationSeconds: H },
+      ],
+      plan: fallback,
+      preferment: null,
+      timed: false,
+      prefermentReady: false,
+      hasPreferment: false,
+    });
+    expect(kinds(steps)).toEqual([["dough", [0, 1, 2]], ["bake", [3, 4]]]);
+  });
+
+  test("puts the pizza preferment first and the bake last", () => {
+    const steps = pizzaTimeline({ plan: { ...fallback, coldHours: 24, proofHours: 1, roomHours: 2 }, preferment: null, prefermentReady: false, showPreferment: true });
+    expect(kinds(steps)).toEqual([["preferment", [0]], ["dough", [1, 2, 3, 4, 5]], ["bake", [6]]]);
+  });
 });

@@ -119,45 +119,60 @@ It reads the recipe's steps:
 - The first step with an oven temperature, such as "bake at 190 °C (375 °F)
   for 25–30 minutes", is the bake.
 
-Each step lists what to add at that step, in grams for what you're making.
-The preferment's flour, water and yeast are at the step that builds it. The
-rest of the dough, with all of the preferment, is at the step that mixes the
-final dough. Extras such as an egg wash are at the step that names them. A
-step's linked ingredients come first; otherwise, an ingredient goes to the
-step whose text names it. The calculated yeast is highlighted with its
-percentage.
+The timeline is a recipe card, in the style of Modernist Cuisine and Cooking
+for Engineers: what goes in, with grams, on the left, and the numbered steps
+on the right. The steps are grouped by what they make: the preferment (named
+for it, such as **Sponge** or **Poolish**), the **Dough**, and the **Bake**.
+The preferment's flour, water and yeast are at the step that builds it, and
+the group ends with what it makes, such as "Makes Sponge 507 g", and when it's
+ready. The step that mixes the final dough lists the preferment first, with
+"from step 2" (or "on hand"), then the rest of the dough. Extras such as an
+egg wash are at the step that names them. A step's linked ingredients come
+first; otherwise, an ingredient goes to the step whose text names it. The
+calculated yeast is highlighted with its percentage. On a phone, each step
+shows what goes in, then the recipe's text.
 
-At the top, the ready time and the oven temperature sit side by side. The
-oven shows again at the bake step, in both °F and °C, with the bake time and
-when to preheat: 45 minutes before, or an hour for an oven at 500 °F (260 °C)
-or hotter. A thin line under them shows the shape of the whole bake. Along
-the steps, the line is amber while the dough rises warm, slate blue while it's
-in the fridge, and ember at the oven. A filled dot means the dough is resting;
-a hollow dot means it's hands-on. Notes such as "the rise is fitted to your
-time" show as one line under the header.
+Each step leads with what to do; its start time is small, on the right. At
+the top, the ready time and the oven temperature sit side by side. For a pizza
+the bake has no time of its own, so the top says **Into the oven**. The oven
+shows again at the bake step, in both °F and °C, with the bake time and when
+to preheat: 45 minutes before, or an hour for an oven at 500 °F (260 °C) or
+hotter. A thin line under them shows the shape of the whole bake: amber while
+the dough rises warm, slate blue in the fridge, and ember at the oven. Notes
+such as "the rise is fitted to your time" show as one line under the header.
 
 For doughs with commercial yeast, the timeline calculates the yeast by
-default. The bulk, fridge and proof steps and the preferment build have their
-hours and temperatures in the step. Change one and the step times, the start
-time and the yeast all change together. The yeast for the final mix shows at
-the mixing step, and the yeast for the preferment at the preferment step. The
-calculated yeast lines are marked **Calculated** in the formula. See
-[Yeast and timing](#yeast-and-timing).
+default. The settings come from the recipe and read as a phrase under each
+step, such as "3 h at 81°F, then 21 h in the fridge", "Mix to a dough
+temperature of 77°F" or "24 h in the fridge at 38°F". A setting you can change
+has a dotted underline. Select it to open its settings, change them, and
+select **Apply** (or press Enter); **Cancel**, Escape or clicking away leaves
+it as it was. When you change one, the step times, the start time and the yeast
+all change together. The mixing step also shows the water temperature for
+that dough temperature, by hand and in a stand mixer. The yeast for the final
+mix shows at the mixing step, and the yeast for the preferment at the
+preferment step. The calculated yeast lines are marked **Calculated** in the
+formula. See [Yeast and timing](#yeast-and-timing).
 
-- **Add Fridge Time** adds a cold rise after the bulk rise.
-- **Keep Yeast as Written** keeps the recipe's yeast and its step times.
+- **Then Fridge**, in the bulk rise's settings, adds a cold rise after the
+  bulk rise when the recipe has none. Set it to 0 for none.
+- **Keep Yeast as Written** keeps the recipe's yeast and its step times; the
+  settings show as plain text.
   **Calculate Yeast** turns the calculator back on.
 - **Reset to Recipe** goes back to the times in the recipe's steps.
 - Your times are saved per recipe on this device. The calculated yeast counts
   as a change to save only after you change the timeline.
 
-At the preferment step, select **I'll Build It** to build it with the recipe,
-or **I Have Some Ready** to use a preferment that you already have. With a
-preferment ready, type its grams and hydration, or select **Use Target**. Its
-build steps are skipped, and the **Final Mix** column shows what to add to the
-bowl; see [Preferment on hand](#preferment-on-hand). When the recipe has no
-preferment, select **Add a Preferment You Have** and its flour and water come
-out of the bowl.
+The preferment group's header sums it up, such as "Build 507 g, 35% of the
+flour". Select **Change** there, then **I'll Build It** to build it with the
+recipe, or **I Have Some Ready** to use a preferment that you already have.
+With a preferment ready, type its grams and hydration, or select **Use
+Target**. Its build steps are skipped, and the mixing step shows what to add
+to the bowl; see [Preferment on hand](#preferment-on-hand). It opens by itself
+when it needs the grams or there's a warning. When the recipe has no
+preferment, select **Add One** and its flour and water come out of the bowl.
+For a pizza, **Change** or **Add One** sets the preferment's kind, share and
+hydration.
 
 A sourdough levain stays as written: the timeline shows the recipe's step
 times, and you can still use a levain that you have.
@@ -172,18 +187,14 @@ you have. Then choose one:
   fridge time goes first, then the preferment's fridge time, then the bulk
   rise and the proof shrink together, to 1 hour and 30 minutes at least. With
   more time, the fridge time grows; without fridge time, the room rise grows
-  up to 8 hours and the rest goes in the fridge. The hours that were fitted
-  can't be changed while it is on; the temperatures can. If even the shortest
+  up to 8 hours and the rest goes in the fridge. A setting whose hours were
+  fitted is tagged **fitted**; its hours can't be changed while it is on, but
+  the temperatures can. Turn it off and the recipe's hours come back. If even the shortest
   rise doesn't fit, the timeline says how long the bake needs and keeps the
   recipe's times. The rise is fitted only when the yeast is calculated.
 - **Keep the recipe's times** keeps the times and the yeast, and works back
   from the ready-by time to tell you when to start. If that start has passed,
   the timeline says so.
-
-**Classic** and **Modernist** switch the layout. Modernist is a table like the
-recipe page's Modernist layout: what to add at each step, with grams, on the
-left, and the step, its start time, its settings and the recipe's text on the
-right. The choice is shared with the recipe page.
 
 **°F** and **°C** switch the unit everywhere; it starts in °F for a US English
 language and in °C otherwise.

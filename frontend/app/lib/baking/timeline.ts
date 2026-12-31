@@ -504,6 +504,48 @@ export function fitBake(plan: FermentationPlan, preferment: PrefermentBuild | nu
   };
 }
 
+// ------------------------------------------------------------------ sections of the bake card
+
+/** A step that builds the preferment, such as "Prepare Sponge" or "Ferment Sponge". */
+export function isBuildStep(step: TimelineStep): boolean {
+  const title = step.title ?? "";
+  return step.phase === "preferment" || (step.phase === "other" && PREFERMENT_WORDS.test(title) && !/\b(add|incorporate)\b/i.test(title));
+}
+
+/** A step to show: not skipped, and not a preferment with nothing to build. */
+export function isShownStep(step: TimelineStep): boolean {
+  return !step.skipped && !(step.phase === "preferment" && step.hours <= 0);
+}
+
+export type SectionKind = "preferment" | "dough" | "bake";
+
+export interface BakeSection {
+  key: string;
+  kind: SectionKind;
+  /** The steps in the recipe's order, with their place in the whole timeline. */
+  steps: { step: TimelineStep; index: number }[];
+}
+
+/**
+ * The steps in runs, in the recipe's order: building the preferment, the dough, and the bake from the
+ * first bake step on. A run never reorders steps; a build step between dough steps starts a new run.
+ */
+export function bakeSections(steps: TimelineStep[]): BakeSection[] {
+  const bakeAt = steps.findIndex(s => s.phase === "bake");
+  const out: BakeSection[] = [];
+  steps.forEach((step, index) => {
+    const kind: SectionKind = bakeAt >= 0 && index >= bakeAt ? "bake" : isBuildStep(step) ? "preferment" : "dough";
+    const last = out[out.length - 1];
+    if (last?.kind === kind) {
+      last.steps.push({ step, index });
+    }
+    else {
+      out.push({ key: `${kind}-${index}`, kind, steps: [{ step, index }] });
+    }
+  });
+  return out;
+}
+
 // ------------------------------------------------------------------ what goes in at each step
 
 export type MixPart = "build" | "final" | "preferment" | "extra";
@@ -534,8 +576,7 @@ export function stepIngredients(items: MixItem[], steps: TimelineStep[]): Record
   if (!steps.length) return out;
   const firstRise = steps.findIndex(s => ["bulk", "cold", "proof"].includes(s.phase));
   const beforeRise = (i: number) => firstRise < 0 || i < firstRise;
-  const isPrefermentStep = (s: TimelineStep) =>
-    s.phase === "preferment" || (s.phase === "other" && PREFERMENT_WORDS.test(s.title ?? "") && !/\b(add|incorporate)\b/i.test(s.title ?? ""));
+  const isPrefermentStep = isBuildStep;
   const mixLead = steps.find(s => s.phase === "mix") ?? steps.find(s => !isPrefermentStep(s)) ?? steps[0]!;
   const prefermentLead = steps.find(isPrefermentStep) ?? steps[0]!;
 

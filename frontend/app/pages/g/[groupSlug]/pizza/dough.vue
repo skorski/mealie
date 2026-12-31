@@ -454,7 +454,12 @@
         :ingredients="ingredientsByStep"
         :steps="c.timeline.value"
         :plan="c.plan.value"
+        :effective-plan="c.effectivePlan.value"
         :preferment="c.effectivePreferment.value"
+        :base-preferment="c.prefermentBuild.value"
+        :preferment-state="prefermentState"
+        :preferment-summary="prefermentLine"
+        :preferment-makes-g="targetG"
         :preferment-ready="c.onHandG.value !== null"
         :timed="true"
         :result="c.yeastResult.value"
@@ -528,7 +533,7 @@
 <script setup lang="ts">
 import InsightPanel from "~/components/Domain/Recipe/RecipeBlend/InsightPanel.vue";
 import BakePrefermentStep from "~/components/Domain/Baking/BakePrefermentStep.vue";
-import BakeTimeline from "~/components/Domain/Baking/BakeTimeline.vue";
+import BakeTimeline, { type PrefermentState } from "~/components/Domain/Baking/BakeTimeline.vue";
 import BakingFormulaTable from "~/components/Domain/Baking/BakingFormulaTable.vue";
 import { useCopy } from "~/composables/use-copy";
 import { useDoughCalculator } from "~/composables/use-dough-calculator";
@@ -652,6 +657,24 @@ const tableRows = computed<WorkRow[]>(() =>
     lines: [],
   })),
 );
+
+/** Where the preferment stands, for the timeline. A starter is part of the formula, not a preferment to choose. */
+const prefermentState = computed<PrefermentState>(() => {
+  if (s.value.yeastType === "starter") return "unavailable";
+  if (s.value.prefermentKind === "none") return "none";
+  const onHand = c.onHandG.value;
+  if (onHand !== null) return onHand > 0 ? "on-hand" : "needs-amount";
+  return "built";
+});
+
+const prefermentLine = computed(() => {
+  switch (prefermentState.value) {
+    case "built": return i18n.t("baking.timeline.pre-built", { grams: fmt(targetG.value, 0), pct: fmt(Number(s.value.prefermentFlourPct) || 0, 0) });
+    case "on-hand": return i18n.t("baking.timeline.pre-on-hand", { grams: fmt(c.onHandG.value ?? 0, 0) });
+    case "needs-amount": return i18n.t("baking.timeline.pre-needs");
+    default: return i18n.t("baking.timeline.pre-none");
+  }
+});
 
 /** What goes in at each step: the preferment's flour, water, and yeast, then everything in the bowl. */
 const ingredientsByStep = computed(() => {

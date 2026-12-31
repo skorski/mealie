@@ -229,7 +229,14 @@
         :ingredients="ingredientsByStep"
         :steps="yeast.timeline.value"
         :plan="yeast.plan.value"
+        :effective-plan="yeast.effectivePlan.value"
         :preferment="yeast.effectivePreferment.value"
+        :base-preferment="yeast.prefermentBuild.value"
+        :preferment-state="prefermentState"
+        :preferment-summary="prefermentLine"
+        :preferment-makes-g="prefermentState === 'built' ? bench.result.value.prefermentTarget.grams : 0"
+        :preferment-attention="!!prefermentWarning"
+        :note="timelineNote"
         :preferment-ready="!!bench.result.value.onHand"
         :timed="yeast.active.value"
         :result="yeast.active.value ? yeast.result.value : null"
@@ -239,6 +246,7 @@
         :preferment-flour-g="bench.result.value.onHand ? 0 : yeast.prefermentFlourG.value"
         @update:plan="yeast.setPlan"
         @update:preferment="yeast.setPrefermentBuild"
+        @add-preferment="bench.onHandG.value = 0"
       >
         <template #preferment>
           <BakePrefermentStep
@@ -256,19 +264,6 @@
             @use-target="useTargetOrStart"
             @clear="bench.clearOnHand"
           />
-        </template>
-        <template #footer>
-          <p v-if="yeast.info.value.block" class="baker__hint mb-0">
-            {{ $t(yeast.info.value.block === "sourdough" ? "baking.timeline.sourdough" : "baking.yeast-no-yeast") }}
-          </p>
-          <p v-else-if="!yeast.active.value" class="baker__hint mb-0">
-            {{ $t("baking.timeline.written-note") }}
-          </p>
-          <div v-if="!hasPrefermentStep" class="baker__add-pre">
-            <v-btn variant="text" size="small" rounded="lg" :prepend-icon="$globals.icons.timer" @click="bench.onHandG.value = 0">
-              {{ $t("baking.timeline.add-preferment") }}
-            </v-btn>
-          </div>
         </template>
       </BakeTimeline>
     </InsightPanel>
@@ -290,7 +285,7 @@ import { RECIPE_ITEM_KEY, useDoughWorkbench } from "~/composables/use-dough-work
 import InsightPanel from "~/components/Domain/Recipe/RecipeBlend/InsightPanel.vue";
 import InsightSegmented, { type SegmentedOption } from "~/components/Domain/Recipe/RecipeBlend/InsightSegmented.vue";
 import BakePrefermentStep from "~/components/Domain/Baking/BakePrefermentStep.vue";
-import BakeTimeline from "~/components/Domain/Baking/BakeTimeline.vue";
+import BakeTimeline, { type PrefermentState } from "~/components/Domain/Baking/BakeTimeline.vue";
 import BakingFlourMix from "~/components/Domain/Baking/BakingFlourMix.vue";
 import BakingFormulaTable from "~/components/Domain/Baking/BakingFormulaTable.vue";
 import BakingItemPicker from "~/components/Domain/Baking/BakingItemPicker.vue";
@@ -472,7 +467,31 @@ function pieceStrandOptions(key: string): SegmentedOption<string>[] {
   return (item?.strandOptions ?? []).map(n => ({ value: String(n), label: String(n) }));
 }
 
-const hasPrefermentStep = computed(() => yeast.timeline.value.some(s => s.phase === "preferment"));
+/** Where the preferment stands, for the timeline. A preferment on hand needs grams to count. */
+const prefermentState = computed<PrefermentState>(() => {
+  if (bench.onHandG.value !== null) return bench.onHandG.value > 0 && bench.result.value.onHand ? "on-hand" : "needs-amount";
+  return detail.value?.profile.prefermentKind ? "built" : "none";
+});
+
+const prefermentLine = computed(() => {
+  switch (prefermentState.value) {
+    case "built":
+      return i18n.t("baking.timeline.pre-built", {
+        grams: displayGrams(bench.result.value.prefermentTarget.grams),
+        pct: (detail.value?.profile.prefermentedFlourPct ?? 0).toFixed(0),
+      });
+    case "on-hand": return i18n.t("baking.timeline.pre-on-hand", { grams: displayGrams(bench.onHandG.value ?? 0) });
+    case "needs-amount": return i18n.t("baking.timeline.pre-needs");
+    default: return i18n.t("baking.timeline.pre-none");
+  }
+});
+
+/** How the timeline's times are set, when the yeast is not calculated. */
+const timelineNote = computed(() => {
+  const block = yeast.info.value.block;
+  if (block) return i18n.t(block === "sourdough" ? "baking.timeline.sourdough" : "baking.yeast-no-yeast");
+  return yeast.active.value ? "" : i18n.t("baking.timeline.written-status");
+});
 
 const prefermentSummary = computed(() => {
   const kind = detail.value?.profile.prefermentKind;
@@ -540,7 +559,7 @@ const ingredientsByStep = computed(() => {
     }
   }
   if (buildTotal > 0 && !r.onHand) {
-    items.push({ key: "preferment:built", name: i18n.t("baking.timeline.all-of", { name: prefermentName.value.toLowerCase() }), grams: buildTotal, role: "preferment", part: "preferment" });
+    items.push({ key: "preferment:built", name: prefermentName.value, grams: buildTotal, role: "preferment", part: "preferment" });
   }
   if (yeast.missingFinalG.value > 0 && finalYeastG.value) {
     items.push({ key: "yeast:final", name: yeastName.value, grams: finalYeastG.value, role: "yeast", part: "final" });
@@ -831,10 +850,6 @@ async function save(mode: BakingScaleMode) {
   margin: 4px 0 8px;
   font-size: 12.5px;
   color: rgba(var(--v-theme-on-surface), 0.6);
-}
-
-.baker__add-pre {
-  margin-left: -8px;
 }
 
 .baker__similar {

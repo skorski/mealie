@@ -1,161 +1,32 @@
 <template>
-  <section class="tl" :class="`tl--${layout}`" :aria-label="$t('baking.timeline.title')">
-    <!-- The controls a step carries, shared by both layouts. -->
-    <DefineStepBody v-slot="{ step }">
-      <!-- Preferment: how much, on hand or built, and its build time. -->
-      <template v-if="step.phase === 'preferment' && step.lead">
-        <slot name="preferment" />
-        <div v-if="timed && preferment && !prefermentReady" class="tl__fields">
-          <BaseNumberInput
-            :model-value="round(preferment.hours)"
-            :min="0"
-            hide-controls
-            suffix="h"
-            :label="$t('baking.timeline.warm')"
-            :disabled="locked"
-            v-bind="fieldProps"
-            @update:model-value="setPreferment('hours', $event)"
-          />
-          <BaseNumberInput
-            :model-value="showTemp(preferment.tempF)"
-            hide-controls
-            :suffix="unitSuffix"
-            :label="$t('baking.timeline.temp')"
-            v-bind="fieldProps"
-            @update:model-value="setPreferment('tempF', $event)"
-          />
-          <BaseNumberInput
-            :model-value="round(preferment.coldHours)"
-            :min="0"
-            hide-controls
-            suffix="h"
-            :label="$t('baking.timeline.then-fridge')"
-            :disabled="locked"
-            v-bind="fieldProps"
-            class="tl__field--cold"
-            @update:model-value="setPreferment('coldHours', $event)"
-          />
-        </div>
-        <div v-if="result && preferment && !prefermentReady && prefermentFlourG > 0 && !listsYeast('build')" class="tl__yeast tl__yeast--small">
-          <span>{{ $t("baking.yeast-clock.in-preferment", { name: prefermentName }) }}</span>
-          <strong>{{ grams(prefermentYeastG) }} g</strong>
-          <span class="tl__muted">{{ $t("baking.yeast-clock.of-its-flour", { pct: pctText(result.prefermentPct) }) }}</span>
-        </div>
-      </template>
-
-      <!-- Mix: dough temperature, water, and the yeast for the final mix. -->
-      <template v-else-if="step.phase === 'mix' && step.lead">
-        <div v-if="result && !listsYeast('final')" class="tl__yeast" aria-live="polite">
-          <span>{{ $t("baking.yeast-clock.final-mix", { name: yeastName }) }}</span>
-          <strong>{{ grams(finalG) }} g</strong>
-          <span class="tl__muted">{{ pctText(result.finalPct) }}</span>
-        </div>
-        <div v-if="timed" class="tl__fields">
-          <BaseNumberInput
-            :model-value="plan.mixTempF === null ? null : showTemp(plan.mixTempF)"
-            hide-controls
-            :suffix="unitSuffix"
-            :label="$t('baking.yeast-clock.mix-temp')"
-            v-bind="fieldProps"
-            class="tl__field--wide"
-            @update:model-value="setTemp('mixTempF', $event)"
-          />
-          <span v-if="plan.mixTempF !== null" class="tl__muted tl__note">{{ waterText }}</span>
-        </div>
-        <slot name="mix" />
-      </template>
-
-      <div v-else-if="step.phase === 'bulk' && showsFields(step)" class="tl__fields">
-        <BaseNumberInput
-          :model-value="round(phases.bulk)"
-          :min="0"
-          hide-controls
-          suffix="h"
-          :label="$t('baking.timeline.hours')"
-          :disabled="locked"
-          v-bind="fieldProps"
-          @update:model-value="setPhase('bulk', $event)"
-        />
-        <BaseNumberInput
-          :model-value="showTemp(plan.roomTempF)"
-          hide-controls
-          :suffix="unitSuffix"
-          :label="$t('baking.yeast-clock.room-temp')"
-          v-bind="fieldProps"
-          @update:model-value="setTemp('roomTempF', $event)"
-        />
-      </div>
-
-      <div v-else-if="step.phase === 'cold' && showsFields(step)" class="tl__fields">
-        <BaseNumberInput
-          :model-value="round(phases.cold)"
-          :min="0"
-          hide-controls
-          suffix="h"
-          :label="$t('baking.timeline.hours')"
-          :disabled="locked"
-          v-bind="fieldProps"
-          @update:model-value="setPhase('cold', $event)"
-        />
-        <BaseNumberInput
-          :model-value="showTemp(plan.coldTempF)"
-          hide-controls
-          :suffix="unitSuffix"
-          :label="$t('baking.yeast-clock.cold-temp')"
-          v-bind="fieldProps"
-          @update:model-value="setTemp('coldTempF', $event)"
-        />
-      </div>
-
-      <div v-else-if="step.phase === 'proof' && showsFields(step)" class="tl__fields">
-        <BaseNumberInput
-          :model-value="round(phases.proof)"
-          :min="0"
-          hide-controls
-          suffix="h"
-          :label="$t('baking.timeline.hours')"
-          :disabled="locked"
-          v-bind="fieldProps"
-          @update:model-value="setPhase('proof', $event)"
-        />
-        <span class="tl__muted tl__note">{{ $t("baking.timeline.at-room", { temp: tempText(plan.roomTempF) }) }}</span>
-      </div>
-
-      <div v-if="timed && !locked && step.phase === 'bulk' && step.lead && !hasColdStep" class="tl__add">
-        <v-btn variant="text" size="small" rounded="lg" :prepend-icon="$globals.icons.snowflake" @click="setPhase('cold', 12)">
-          {{ $t("baking.timeline.add-fridge") }}
-        </v-btn>
-      </div>
-    </DefineStepBody>
-
-    <!-- How long a step takes and its temperature, as quiet text after the title. -->
-    <DefineStepMeta v-slot="{ step }">
-      <span v-if="metaOf(step).length" class="tl__meta">
-        <span v-for="part in metaOf(step)" :key="part.text" :class="part.cls">
-          <v-icon v-if="part.cls === 'tl__meta--cold'" :icon="$globals.icons.snowflake" size="12" class="tl__meta-icon" />{{ part.text }}
-        </span>
-      </span>
-    </DefineStepMeta>
-
-    <!-- The oven at the bake step: one ember line. -->
-    <DefineStepOven v-slot="{ step, index }">
-      <div v-if="step.oven" class="tl__oven" role="note">
-        <span class="tl__oven-temp">{{ ovenText(step.oven) }}</span>
-        <span class="tl__oven-alt">{{ ovenAltText(step.oven) }}</span>
-        <span v-if="step.oven.note || starts[index]" class="tl__oven-note">
-          <template v-if="step.oven.note">{{ step.oven.note }}</template>
-          <template v-if="step.oven.note && starts[index]"> · </template>
-          <template v-if="starts[index]">{{ $t("baking.timeline.preheat-at", { time: formatTime(preheatAt(starts[index]!, step.oven)) }) }}</template>
-        </span>
-      </div>
-    </DefineStepOven>
-
+  <section class="tl" :aria-label="$t('baking.timeline.title')">
     <!-- A time with a small AM/PM, and the weekday only when asked. -->
     <DefineTime v-slot="{ date, day }">
       <time :datetime="date.toISOString()" :title="formatTime(date)">
         <span v-if="day" class="tl__day">{{ timeParts(date).day }}</span>{{ timeParts(date).time }}<small v-if="timeParts(date).period">{{ timeParts(date).period }}</small>
       </time>
     </DefineTime>
+
+    <!-- The preferment: what it is, how it's set, and the controls to change it, open only on request. -->
+    <DefinePreferment v-slot="{ title }">
+      <div class="pre-head">
+        <span class="pre-head__title">{{ title }}</span>
+        <span v-if="prefermentSummary" class="pre-head__summary">{{ prefermentSummary }}</span>
+        <button
+          v-if="$slots.preferment"
+          type="button"
+          class="pre-head__toggle"
+          :aria-expanded="preOpen"
+          :aria-controls="preRegionId"
+          @click="togglePreferment"
+        >
+          {{ preOpen ? $t("general.done") : prefermentState === "none" ? $t("baking.timeline.add-one") : $t("baking.timeline.change") }}
+        </button>
+      </div>
+      <div v-if="preOpen && $slots.preferment" :id="preRegionId" class="pre-head__region">
+        <slot name="preferment" />
+      </div>
+    </DefinePreferment>
 
     <header class="tl__head">
       <div class="tl__toolbar">
@@ -168,12 +39,6 @@
         />
         <div class="tl__toolbar-end">
           <InsightSegmented
-            v-model="layout"
-            :options="layoutOptions"
-            :label="$t('recipe-layout.title')"
-            small
-          />
-          <InsightSegmented
             v-model="tempUnit"
             :options="unitOptions"
             :label="$t('baking.yeast-clock.unit')"
@@ -185,7 +50,7 @@
 
       <div v-if="starts.length" class="tl__facts">
         <div class="tl__fact">
-          <span class="tl__eyebrow">{{ $t("baking.timeline.ready") }}</span>
+          <span class="tl__eyebrow">{{ endsInOven ? $t("baking.timeline.into-oven") : $t("baking.timeline.ready") }}</span>
           <span class="tl__display">
             <span class="tl__display-day">{{ timeParts(readyAt).day }}</span>
             {{ timeParts(readyAt).time }}<small v-if="timeParts(readyAt).period">{{ timeParts(readyAt).period }}</small>
@@ -221,46 +86,12 @@
       </p>
     </header>
 
-    <ol v-if="layout === 'classic'" class="tl__list">
-      <li
-        v-for="(step, i) in steps"
-        :key="step.key"
-        class="tl__step"
-        :class="[`tl__step--${step.phase}`, {
-          'tl__step--skipped': step.skipped,
-          'tl__step--rest': rests(step),
-          'tl__step--chills': step.phase === 'preferment' && (preferment?.coldHours ?? 0) > 0 && !step.skipped,
-          'tl__step--untimed': !showsTime(step),
-        }]"
-        :style="step.phase === 'preferment' && preferment ? { '--split': `${(100 * preferment.hours) / Math.max(preferment.hours + preferment.coldHours, 0.01)}%` } : undefined"
-      >
-        <span class="tl__when">
-          <ReuseTime v-if="showsTime(step)" :date="starts[i]!" :day="dayChanged(i)" />
-        </span>
-        <span class="tl__dot" aria-hidden="true" />
-        <div class="tl__body">
-          <div class="tl__title-row">
-            <span class="tl__title">{{ stepTitle(step) }}</span>
-            <ReuseStepMeta :step="step" />
-          </div>
-          <ReuseStepOven :step="step" :index="i" />
-          <ul v-if="itemsOf(step).length" class="tl__mix" :aria-label="$t('baking.timeline.add')">
-            <li v-for="item in itemsOf(step)" :key="item.key" :class="{ 'tl__mix--yeast': isCalculatedYeast(item), 'tl__mix--plain': item.grams === null }">
-              <span class="tl__mix-g">
-                <template v-if="item.grams !== null">{{ gramsNumber(item.grams) }}<span class="tl__mix-unit">g</span></template>
-              </span>
-              <span class="tl__mix-name">
-                {{ itemName(item) }}<span v-if="isCalculatedYeast(item)" class="tl__mix-pct">{{ yeastPctText(item) }}</span>
-              </span>
-            </li>
-          </ul>
-          <ReuseStepBody :step="step" />
-        </div>
-      </li>
-    </ol>
+    <div v-if="!hasPrefermentSection && prefermentState !== 'unavailable'" class="tlm__pre-alone">
+      <ReusePreferment :title="$t('baking.preferment')" />
+    </div>
 
     <!-- A block around the table: a grid track under-measures a table with row spans. -->
-    <div v-else class="tlm-wrap">
+    <div class="tlm-wrap">
       <table class="tlm">
         <colgroup>
           <col class="tlm__col-ingredient">
@@ -276,44 +107,107 @@
             <th>{{ $t("recipe-layout.procedure") }}</th>
           </tr>
         </thead>
-        <tbody
-          v-for="(step, i) in steps"
-          :key="step.key"
-          class="tlm__block"
-          :class="[`tlm__block--${step.phase}`, { 'tlm__block--skipped': step.skipped, 'tlm__block--rest': rests(step) }]"
-        >
-          <tr v-for="(item, r) in rowsOf(step)" :key="item?.key ?? `empty-${step.key}`">
-            <template v-if="item">
-              <td class="tlm__ingredient" :class="{ 'tlm__ingredient--yeast': isCalculatedYeast(item) }">
-                {{ itemName(item) }}
-                <span v-if="isCalculatedYeast(item)" class="tlm__note">{{ yeastPctText(item) }}</span>
+        <template v-for="section in sections" :key="section.key">
+          <tbody class="tlm__section" :class="`tlm__section--${section.kind}`">
+            <tr>
+              <td colspan="3">
+                <ReusePreferment v-if="section === firstBuildSection" :title="prefermentName || $t('baking.preferment')" />
+                <div v-else class="tlm__section-title">
+                  {{ sectionTitle(section) }}
+                </div>
               </td>
-              <td class="tlm__num tlm__grams" :class="{ 'tlm__grams--yeast': isCalculatedYeast(item) }">
-                <template v-if="item.grams !== null">
-                  {{ gramsNumber(item.grams) }}<span class="tl__mix-unit">g</span>
+            </tr>
+          </tbody>
+          <tbody
+            v-for="{ step, index } in shownSteps(section)"
+            :key="step.key"
+            class="tlm__block"
+            :class="[`tlm__block--${step.phase}`, { 'tlm__block--rest': rests(step) }]"
+          >
+            <tr v-for="(item, r) in rowsOf(step)" :key="item?.key ?? `empty-${step.key}`">
+              <template v-if="item">
+                <td
+                  class="tlm__ingredient"
+                  :class="{ 'tlm__ingredient--yeast': isCalculatedYeast(item), 'tlm__ingredient--carry': item.part === 'preferment' }"
+                >
+                  {{ itemName(item) }}
+                  <span v-if="isCalculatedYeast(item)" class="tlm__note">{{ yeastPctText(item) }}</span>
+                  <span v-else-if="item.part === 'preferment'" class="tlm__note">{{ carryNote }}</span>
+                </td>
+                <td class="tlm__num tlm__grams" :class="{ 'tlm__grams--yeast': isCalculatedYeast(item) }">
+                  <template v-if="item.grams !== null">
+                    {{ gramsNumber(item.grams) }}<span class="tlm__unit">g</span>
+                  </template>
+                </td>
+              </template>
+              <template v-else>
+                <td />
+                <td />
+              </template>
+              <td v-if="r === 0" :rowspan="rowsOf(step).length" class="tlm__procedure">
+                <div class="tlm__step">
+                  <span class="tlm__number">{{ numbers[index] }}</span>
+                  <div class="tlm__step-body">
+                    <div class="tlm__step-head">
+                      <span class="tlm__title">{{ stepTitle(step) }}</span>
+                      <span class="tlm__time"><ReuseTime :date="starts[index]!" :day="dayMarks[index] ?? false" /></span>
+                    </div>
+                    <div v-if="settings[step.key]" class="tlm__settings">
+                      <BakeStepEditor
+                        :editable="settings[step.key]!.editable"
+                        :label="$t('baking.timeline.adjust', { step: stepTitle(step) })"
+                        :title="stepTitle(step)"
+                        :fields="settings[step.key]!.fields"
+                        :notes="settings[step.key]!.notes"
+                        @apply="settings[step.key]!.apply($event)"
+                      >
+                        {{ settings[step.key]!.text }}
+                      </BakeStepEditor>
+                      <span v-if="settings[step.key]!.fitted" class="tlm__tag">{{ $t("baking.timeline.fitted-tag") }}</span>
+                      <span v-if="settings[step.key]!.aside" class="tlm__aside">{{ settings[step.key]!.aside }}</span>
+                    </div>
+                    <div v-if="step.oven" class="tl__oven" role="note">
+                      <span class="tl__oven-temp">{{ ovenText(step.oven) }}</span>
+                      <span class="tl__oven-alt">{{ ovenAltText(step.oven) }}</span>
+                      <span v-if="step.oven.note || starts[index]" class="tl__oven-note">
+                        <template v-if="step.oven.note">{{ step.oven.note }}</template>
+                        <template v-if="step.oven.note && starts[index]"> · </template>
+                        <template v-if="starts[index]">{{ $t("baking.timeline.preheat-at", { time: formatTime(preheatAt(starts[index]!, step.oven)) }) }}</template>
+                      </span>
+                    </div>
+                    <div v-if="yeastLine(step)" class="tlm__yeast" aria-live="polite">
+                      {{ yeastLine(step)!.label }} <strong>{{ yeastLine(step)!.grams }} g</strong>
+                      <span class="tlm__note-inline">{{ yeastLine(step)!.pct }}</span>
+                    </div>
+                    <SafeMarkdown v-if="step.text" class="tlm__text tlm__text--wide" :source="step.text" />
+                    <slot v-if="step.phase === 'mix' && step.lead" name="mix" />
+                  </div>
+                </div>
+              </td>
+            </tr>
+            <!-- On a phone, the step's text follows what goes in, so the bowl comes first. -->
+            <tr v-if="step.text" class="tlm__text-row">
+              <td colspan="3">
+                <SafeMarkdown class="tlm__text" :source="step.text" />
+              </td>
+            </tr>
+          </tbody>
+          <tbody v-if="section.kind === 'preferment' && makesG && section === lastBuildSection" class="tlm__makes">
+            <tr>
+              <td class="tlm__ingredient tlm__ingredient--made">
+                {{ $t("baking.timeline.makes", { name: prefermentName || $t("baking.preferment") }) }}
+              </td>
+              <td class="tlm__num tlm__grams">
+                {{ gramsNumber(makesG) }}<span class="tlm__unit">g</span>
+              </td>
+              <td class="tlm__procedure tlm__made-when">
+                <template v-if="buildDoneAt">
+                  {{ $t("baking.timeline.ready-at", { time: formatTime(buildDoneAt) }) }}
                 </template>
               </td>
-            </template>
-            <template v-else>
-              <td />
-              <td />
-            </template>
-            <td v-if="r === 0" :rowspan="rowsOf(step).length" class="tlm__procedure">
-              <div class="tlm__step">
-                <span class="tlm__number">{{ i + 1 }}</span>
-                <div class="tlm__step-body">
-                  <div class="tlm__step-head">
-                    <span class="tlm__title">{{ stepTitle(step) }}<ReuseStepMeta :step="step" /></span>
-                    <span v-if="showsTime(step)" class="tlm__time"><ReuseTime :date="starts[i]!" :day="dayChanged(i)" /></span>
-                  </div>
-                  <ReuseStepOven :step="step" :index="i" />
-                  <SafeMarkdown v-if="step.text" class="tlm__text" :source="step.text" />
-                  <ReuseStepBody :step="step" />
-                </div>
-              </div>
-            </td>
-          </tr>
-        </tbody>
+            </tr>
+          </tbody>
+        </template>
       </table>
     </div>
 
@@ -355,17 +249,20 @@
 </template>
 
 <script setup lang="ts">
-import { createReusableTemplate, useNow } from "@vueuse/core";
+import { createReusableTemplate, useLocalStorage, useNow } from "@vueuse/core";
 import InsightSegmented, { type SegmentedOption } from "~/components/Domain/Recipe/RecipeBlend/InsightSegmented.vue";
 import BakeReadyBy from "~/components/Domain/Baking/BakeReadyBy.vue";
+import BakeStepEditor, { type EditorField } from "~/components/Domain/Baking/BakeStepEditor.vue";
 import type { TimingMode } from "~/composables/use-bake-timing";
-import { useRecipeLayoutPreferences, type RecipeLayout } from "~/composables/use-users/preferences";
 import { useYeastSettings, type TempUnit } from "~/composables/use-yeast-settings";
 import {
+  bakeSections,
+  isShownStep,
   phaseHours,
   setPhaseHours,
   timelineFrom,
   timelineStarts,
+  type BakeSection,
   type FitResult,
   type MixItem,
   type OvenTemp,
@@ -374,14 +271,29 @@ import {
 } from "~/lib/baking/timeline";
 import { cToF, fToC, roundYeastGrams, type FermentationPlan, type YeastResult } from "~/lib/baking/yeast";
 
+/** Where the preferment stands: built with the recipe, on hand, on hand with no amount yet, none, or not offered. */
+export type PrefermentState = "built" | "on-hand" | "needs-amount" | "none" | "unavailable";
+
 const props = defineProps<{
   steps: TimelineStep[];
+  /** The baker's plan. Changes are made to this one. */
   plan: FermentationPlan;
-  /** The preferment build, or null without a commercial-yeast preferment to build. */
+  /** The plan the steps follow, fitted to the time when asked. Defaults to `plan`. */
+  effectivePlan?: FermentationPlan;
+  /** The preferment build the steps follow, or null without one to build. */
   preferment?: PrefermentBuild | null;
+  /** The baker's preferment build. Changes are made to this one. Defaults to `preferment`. */
+  basePreferment?: PrefermentBuild | null;
   /** The preferment is on hand, so its build is skipped. */
   prefermentReady?: boolean;
-  /** The plan times the fermentation, so its fields can change. */
+  prefermentState?: PrefermentState;
+  /** One line about the preferment, such as "Build 507 g, 35% of the flour". */
+  prefermentSummary?: string;
+  /** Grams of preferment the build makes, to hand on to the mix. */
+  prefermentMakesG?: number;
+  /** Opens the preferment's controls, such as for an amount to enter or a warning. */
+  prefermentAttention?: boolean;
+  /** The plan times the fermentation, so its settings can change. */
   timed: boolean;
   /** Null when the yeast is as written or the clock does not apply. */
   result: YeastResult | null;
@@ -395,45 +307,42 @@ const props = defineProps<{
   fitResult?: FitResult | null;
   /** What to add at each step, by step key. */
   ingredients?: Record<string, MixItem[]>;
+  /** A line about how the times are set, such as for yeast kept as written. */
+  note?: string;
 }>();
 
 const emit = defineEmits<{
   "update:plan": [value: FermentationPlan];
   "update:preferment": [value: PrefermentBuild];
+  "add-preferment": [];
 }>();
 
 const readyBy = defineModel<string>("readyBy", { required: true });
 const mode = defineModel<TimingMode>("mode", { required: true });
 const fit = defineModel<boolean>("fit", { required: true });
 
-const [DefineStepBody, ReuseStepBody] = createReusableTemplate<{ step: TimelineStep }>();
-const [DefineStepMeta, ReuseStepMeta] = createReusableTemplate<{ step: TimelineStep }>();
-const [DefineStepOven, ReuseStepOven] = createReusableTemplate<{ step: TimelineStep; index: number }>();
 const [DefineTime, ReuseTime] = createReusableTemplate<{ date: Date; day: boolean }>();
+const [DefinePreferment, ReusePreferment] = createReusableTemplate<{ title: string }>();
 
 const i18n = useI18n();
 const { tempUnit, adjustmentPct } = useYeastSettings();
-const layoutPrefs = useRecipeLayoutPreferences();
-const layout = computed<RecipeLayout>({
-  get: () => layoutPrefs.value.layout,
-  set: (v) => { layoutPrefs.value.layout = v; },
-});
-const layoutOptions = computed<SegmentedOption<RecipeLayout>[]>(() => [
-  { value: "classic", label: i18n.t("recipe-layout.classic") },
-  { value: "modernist", label: i18n.t("recipe-layout.modernist") },
-]);
 const now = useNow({ interval: 30_000 });
+/** The hint about adjusting settings shows until the baker has adjusted one. */
+const adjustedOnce = useLocalStorage("bake-timeline-adjusted", false);
 
 const unitOptions: SegmentedOption<TempUnit>[] = [
   { value: "F", label: "°F" },
   { value: "C", label: "°C" },
 ];
 const unitSuffix = computed(() => (tempUnit.value === "C" ? "°C" : "°F"));
-const fieldProps = { density: "compact", variant: "underlined", color: "primary", hideDetails: true, class: "tl__field" } as const;
 
+const effective = computed(() => props.effectivePlan ?? props.plan);
+const basePreferment = computed(() => props.basePreferment ?? props.preferment ?? null);
+const prefermentState = computed<PrefermentState>(() => props.prefermentState ?? "unavailable");
 const prefermentFlourG = computed(() => props.prefermentFlourG ?? 0);
-const phases = computed(() => phaseHours(props.plan));
-const hasColdStep = computed(() => props.steps.some(s => s.phase === "cold"));
+const makesG = computed(() => (prefermentState.value === "built" ? props.prefermentMakesG ?? 0 : 0));
+
+// ------------------------------------------------------------------ times
 
 const totalHours = computed(() => props.steps.reduce((t, s) => t + Math.max(0, s.hours), 0));
 const availableHours = computed(() => (new Date(readyBy.value).getTime() - now.value.getTime()) / 3_600_000);
@@ -456,32 +365,99 @@ const readyAt = computed(() => {
   const first = starts.value[0];
   return first ? new Date(first.getTime() + totalHours.value * 3_600_000) : new Date();
 });
+/** The bake has no time of its own, so the end is when it goes in the oven. */
+const endsInOven = computed(() => {
+  const last = props.steps[props.steps.length - 1];
+  return last?.phase === "bake" && last.hours <= 0;
+});
 /** Keeping the recipe's times would mean starting before now. */
 const startPassed = computed(() => mode.value === "ready-by" && !!starts.value[0] && starts.value[0].getTime() < now.value.getTime() - 5 * 60_000);
 /** The rise is fitted to the time, so its hours follow the clock. */
 const locked = computed(() => !!props.fitResult?.possible);
 
-/** The oven for the bake, for the banner above the steps. */
-const bakeOven = computed(() => {
-  const i = props.steps.findIndex(s => s.oven);
-  return i < 0 ? null : { oven: props.steps[i]!.oven!, start: starts.value[i] ?? null };
+// ------------------------------------------------------------------ sections and numbers
+
+const sections = computed(() => bakeSections(props.steps));
+const hasPrefermentSection = computed(() => sections.value.some(s => s.kind === "preferment"));
+// The preferment's controls live in its first section; a later build section only gets its name.
+const firstBuildSection = computed(() => sections.value.find(s => s.kind === "preferment") ?? null);
+const lastBuildSection = computed(() => [...sections.value].reverse().find(s => s.kind === "preferment") ?? null);
+
+function shownSteps(section: BakeSection) {
+  return section.steps.filter(s => isShownStep(s.step));
+}
+
+/** Step numbers for the shown steps, by their place in the timeline. */
+const numbers = computed(() => {
+  const out: Record<number, number> = {};
+  let n = 0;
+  props.steps.forEach((s, i) => {
+    if (isShownStep(s)) out[i] = ++n;
+  });
+  return out;
 });
 
-function stepTitle(step: TimelineStep) {
-  return step.title || i18n.t(step.titleKey ?? "");
+/** The weekday shows at the first time and wherever the day changes. */
+const dayMarks = computed(() => {
+  const out: Record<number, boolean> = {};
+  let prev: Date | null = null;
+  props.steps.forEach((s, i) => {
+    const at = starts.value[i];
+    if (!isShownStep(s) || !at) return;
+    out[i] = !prev || prev.toDateString() !== at.toDateString();
+    prev = at;
+  });
+  return out;
+});
+
+/** When the preferment is ready: the start of the step after its build. */
+const buildDoneAt = computed(() => {
+  const section = lastBuildSection.value;
+  const last = section?.steps[section.steps.length - 1];
+  if (!last) return null;
+  const at = starts.value[last.index];
+  return at ? new Date(at.getTime() + Math.max(0, last.step.hours) * 3_600_000) : null;
+});
+
+/** Where the preferment in the mix came from: the build step's number, or on hand. */
+const carryNote = computed(() => {
+  if (prefermentState.value === "on-hand") return i18n.t("baking.timeline.on-hand").toLowerCase();
+  const section = lastBuildSection.value;
+  const shown = section ? shownSteps(section) : [];
+  const last = shown[shown.length - 1];
+  return last ? i18n.t("baking.timeline.from-step", { n: numbers.value[last.index] }) : "";
+});
+
+function sectionTitle(section: BakeSection) {
+  if (section.kind === "bake") return i18n.t("baking.timeline.section-bake");
+  if (section.kind === "preferment") return props.prefermentName || i18n.t("baking.preferment");
+  const rises = section.steps.some(s => ["mix", "bulk", "cold", "proof"].includes(s.step.phase));
+  return rises ? i18n.t("baking.timeline.section-dough") : i18n.t("baking.timeline.section-method");
 }
 
-function itemsOf(step: TimelineStep): MixItem[] {
-  return props.ingredients?.[step.key] ?? [];
+// ------------------------------------------------------------------ preferment controls
+
+const preOpen = ref(false);
+const preRegionId = `bake-pre-${Math.random().toString(36).slice(2, 8)}`;
+// Opens when the preferment needs something; it never closes on its own, so focus stays put.
+watch(() => props.prefermentAttention || prefermentState.value === "needs-amount", (needs) => {
+  if (needs) preOpen.value = true;
+}, { immediate: true });
+
+function togglePreferment() {
+  if (!preOpen.value && prefermentState.value === "none") emit("add-preferment");
+  preOpen.value = !preOpen.value;
 }
 
-/** Ingredient rows for a step in the Modernist table, with one empty row when it adds nothing. */
+// ------------------------------------------------------------------ ingredients
+
+/** Ingredient rows for a step, the preferment first, with one empty row when it adds nothing. */
 function rowsOf(step: TimelineStep): (MixItem | null)[] {
-  const items = itemsOf(step);
+  const items = [...(props.ingredients?.[step.key] ?? [])].sort((a, b) => Number(b.part === "preferment") - Number(a.part === "preferment"));
   return items.length ? items : [null];
 }
 
-/** Yeast the timeline calculates, highlighted in the step's list with its percentage. */
+/** Yeast the timeline calculates, marked in the step's list with its percentage. */
 function isCalculatedYeast(item: MixItem) {
   return !!props.result && item.role === "yeast" && (item.part === "build" || item.part === "final");
 }
@@ -498,6 +474,226 @@ function yeastPctText(item: MixItem) {
     ? i18n.t("baking.yeast-clock.of-its-flour", { pct: pctText(r.prefermentPct) })
     : pctText(r.finalPct);
 }
+
+/** The calculated yeast for a step when its list does not name it. */
+function yeastLine(step: TimelineStep) {
+  const r = props.result;
+  if (!r || !step.lead) return null;
+  if (step.phase === "mix" && !listsYeast("final")) {
+    return { label: i18n.t("baking.yeast-clock.final-mix", { name: props.yeastName }), grams: grams((r.finalPct * props.flourG) / 100), pct: pctText(r.finalPct) };
+  }
+  if (step.phase === "preferment" && prefermentState.value === "built" && prefermentFlourG.value > 0 && !listsYeast("build")) {
+    return {
+      label: i18n.t("baking.yeast-clock.in-preferment", { name: props.prefermentName ?? "" }),
+      grams: grams((r.prefermentPct * prefermentFlourG.value) / 100),
+      pct: i18n.t("baking.yeast-clock.of-its-flour", { pct: pctText(r.prefermentPct) }),
+    };
+  }
+  return null;
+}
+
+function gramsNumber(g: number) {
+  const digits = g < 1 ? 2 : g < 10 ? 1 : 0;
+  return g.toLocaleString(i18n.locale.value, { maximumFractionDigits: digits, minimumFractionDigits: digits ? 1 : 0 });
+}
+
+/** An item's name, saying "as needed" when it has no grams and its name does not. */
+function itemName(item: MixItem) {
+  if (item.grams !== null) return item.name;
+  const asNeeded = i18n.t("baking.timeline.as-needed");
+  return item.name.toLowerCase().includes(asNeeded.toLowerCase()) ? item.name : `${item.name}, ${asNeeded}`;
+}
+
+// ------------------------------------------------------------------ settings per step
+
+interface StepSettings {
+  text: string;
+  editable: boolean;
+  fitted: boolean;
+  fields: EditorField[];
+  notes: string[];
+  aside?: string;
+  apply: (values: Record<string, number | null>) => void;
+}
+
+function hoursField(key: string, label: string, value: number): EditorField {
+  return { key, label, value: round(value), suffix: "h", min: 0, disabled: locked.value };
+}
+
+function tempField(key: string, label: string, tempF: number | null): EditorField {
+  return { key, label, value: tempF === null ? null : showTemp(tempF), suffix: unitSuffix.value };
+}
+
+const lockedNote = computed(() => (locked.value ? [i18n.t("baking.timeline.locked-note")] : []));
+
+function plainSettings(step: TimelineStep): StepSettings | null {
+  const parts: string[] = [];
+  if (step.hours > 0) parts.push(hoursText(step.hours));
+  if (step.tempF && !step.oven) parts.push(tempText(step.tempF));
+  if (!parts.length) return null;
+  return { text: parts.join(" · "), editable: false, fitted: false, fields: [], notes: [], apply: () => {} };
+}
+
+function applied(next: FermentationPlan) {
+  adjustedOnce.value = true;
+  emit("update:plan", next);
+}
+
+/** What each step is set to, as one phrase, and how to change it. Only the first step of a phase can change it. */
+const settings = computed<Record<string, StepSettings | null>>(() => {
+  const out: Record<string, StepSettings | null> = {};
+  const p = effective.value;
+  const h = phaseHours(p);
+  const baseH = phaseHours(props.plan);
+  const moved = (a: number, b: number) => locked.value && Math.abs(a - b) > 0.01;
+  const count = (phase: string) => props.steps.filter(s => s.phase === phase).length;
+  const allSteps = (phase: string) => (count(phase) > 1 ? [i18n.t("baking.timeline.all-steps")] : []);
+  for (const step of props.steps) {
+    if (!props.timed || !step.lead) {
+      out[step.key] = plainSettings(step);
+      continue;
+    }
+    switch (step.phase) {
+      case "preferment": {
+        const pre = props.preferment;
+        if (!pre || prefermentState.value !== "built") {
+          out[step.key] = plainSettings(step);
+          break;
+        }
+        out[step.key] = {
+          text: pre.coldHours > 0
+            ? i18n.t("baking.timeline.phrase-preferment-cold", { warm: hoursText(pre.hours), temp: tempText(pre.tempF), cold: hoursText(pre.coldHours) })
+            : i18n.t("baking.timeline.phrase-at", { hours: hoursText(pre.hours), temp: tempText(pre.tempF) }),
+          editable: true,
+          fitted: !!basePreferment.value && (moved(pre.hours, basePreferment.value.hours) || moved(pre.coldHours, basePreferment.value.coldHours)),
+          fields: [
+            hoursField("hours", i18n.t("baking.timeline.warm"), pre.hours),
+            tempField("tempF", i18n.t("baking.timeline.temp"), pre.tempF),
+            hoursField("coldHours", i18n.t("baking.timeline.then-fridge"), pre.coldHours),
+          ],
+          notes: lockedNote.value,
+          apply: (v) => {
+            const base = basePreferment.value;
+            if (!base) return;
+            adjustedOnce.value = true;
+            emit("update:preferment", {
+              ...base,
+              ...("hours" in v ? { hours: Math.max(0, v.hours ?? 0) } : {}),
+              ...(v.tempF !== null && v.tempF !== undefined ? { tempF: toF(v.tempF) } : {}),
+              ...("coldHours" in v ? { coldHours: Math.max(0, v.coldHours ?? 0) } : {}),
+            });
+          },
+        };
+        break;
+      }
+      case "mix":
+        out[step.key] = {
+          text: p.mixTempF === null
+            ? i18n.t("baking.timeline.phrase-mix-unset")
+            : i18n.t("baking.timeline.phrase-mix", { temp: tempText(p.mixTempF) }),
+          editable: true,
+          fitted: false,
+          fields: [tempField("mixTempF", i18n.t("baking.yeast-clock.mix-temp"), p.mixTempF)],
+          notes: [i18n.t("baking.timeline.mix-note")],
+          aside: p.mixTempF === null ? undefined : waterText.value,
+          apply: v => applied({ ...props.plan, mixTempF: v.mixTempF === null || v.mixTempF === undefined ? null : toF(v.mixTempF) }),
+        };
+        break;
+      case "bulk": {
+        const fridgeAfter = !props.steps.some(s => s.phase === "cold");
+        out[step.key] = {
+          text: i18n.t("baking.timeline.phrase-at", { hours: hoursText(step.hours), temp: tempText(p.roomTempF) }),
+          editable: true,
+          fitted: moved(h.bulk, baseH.bulk),
+          fields: [
+            hoursField("bulk", i18n.t("baking.timeline.hours"), h.bulk),
+            tempField("roomTempF", i18n.t("baking.yeast-clock.room-temp"), p.roomTempF),
+            ...(fridgeAfter ? [hoursField("cold", i18n.t("baking.timeline.then-fridge"), 0)] : []),
+          ],
+          notes: [...allSteps("bulk"), ...(fridgeAfter && !locked.value ? [i18n.t("baking.timeline.fridge-note")] : []), ...lockedNote.value],
+          apply: (v) => {
+            let next = props.plan;
+            if ("bulk" in v) next = setPhaseHours(next, "bulk", v.bulk ?? 0);
+            if (v.roomTempF !== null && v.roomTempF !== undefined) next = { ...next, roomTempF: toF(v.roomTempF) };
+            if ("cold" in v && (v.cold ?? 0) > 0) next = setPhaseHours(next, "cold", v.cold ?? 0);
+            applied(next);
+          },
+        };
+        break;
+      }
+      case "cold":
+        out[step.key] = {
+          text: i18n.t("baking.timeline.phrase-cold", { hours: hoursText(step.hours), temp: tempText(p.coldTempF) }),
+          editable: true,
+          fitted: moved(h.cold, baseH.cold),
+          fields: [hoursField("cold", i18n.t("baking.timeline.hours"), h.cold), tempField("coldTempF", i18n.t("baking.yeast-clock.cold-temp"), p.coldTempF)],
+          notes: [...allSteps("cold"), ...lockedNote.value],
+          apply: (v) => {
+            let next = props.plan;
+            if ("cold" in v) next = setPhaseHours(next, "cold", v.cold ?? 0);
+            if (v.coldTempF !== null && v.coldTempF !== undefined) next = { ...next, coldTempF: toF(v.coldTempF) };
+            applied(next);
+          },
+        };
+        break;
+      case "proof":
+        out[step.key] = {
+          text: i18n.t("baking.timeline.phrase-at", { hours: hoursText(step.hours), temp: tempText(p.roomTempF) }),
+          editable: true,
+          fitted: moved(h.proof, baseH.proof),
+          fields: [hoursField("proof", i18n.t("baking.timeline.hours"), h.proof), tempField("roomTempF", i18n.t("baking.yeast-clock.room-temp"), p.roomTempF)],
+          notes: [...allSteps("proof"), i18n.t("baking.timeline.room-shared"), ...lockedNote.value],
+          apply: (v) => {
+            let next = props.plan;
+            if ("proof" in v) next = setPhaseHours(next, "proof", v.proof ?? 0);
+            if (v.roomTempF !== null && v.roomTempF !== undefined) next = { ...next, roomTempF: toF(v.roomTempF) };
+            applied(next);
+          },
+        };
+        break;
+      default:
+        out[step.key] = plainSettings(step);
+    }
+  }
+  return out;
+});
+
+// ------------------------------------------------------------------ header
+
+/** The oven for the bake, for the header. */
+const bakeOven = computed(() => {
+  const i = props.steps.findIndex(s => s.oven);
+  return i < 0 ? null : { oven: props.steps[i]!.oven!, start: starts.value[i] ?? null };
+});
+
+/** The steps that take time, for the ribbon of the whole bake. */
+const ribbonSteps = computed(() => props.steps.filter(s => s.hours >= 0.25 && !s.skipped));
+
+const statusText = computed(() => {
+  switch (props.result?.status) {
+    case "no-time": return i18n.t("baking.yeast-clock.no-time");
+    case "too-short": return i18n.t("baking.yeast-clock.too-short");
+    case "too-long": return i18n.t("baking.yeast-clock.too-long");
+    default: return "";
+  }
+});
+
+/** One quiet line each, in place of banners. */
+const statusLines = computed(() => {
+  const lines: { key: string; kind: "fitted" | "warn" | "note"; text: string }[] = [];
+  const fitted = props.fitResult;
+  if (fitted?.possible) lines.push({ key: "fitted", kind: "fitted", text: i18n.t("baking.timeline.fitted", { hours: hoursText(fitted.availableHours) }) });
+  else if (fitted) lines.push({ key: "impossible", kind: "warn", text: i18n.t("baking.timeline.fit-impossible", { hours: hoursText(fitted.minHours) }) });
+  else if (startPassed.value) lines.push({ key: "passed", kind: "warn", text: i18n.t("baking.timeline.start-passed") });
+  if (statusText.value) lines.push({ key: "status", kind: "warn", text: statusText.value });
+  if (props.result?.outsideChart) lines.push({ key: "chart", kind: "note", text: i18n.t("baking.yeast-clock.outside-chart") });
+  if (props.result?.prefermentIsEnough) lines.push({ key: "enough", kind: "note", text: i18n.t("baking.yeast-clock.preferment-enough", { name: props.prefermentName ?? "" }) });
+  if (props.note) lines.push({ key: "note", kind: "note", text: props.note });
+  else if (props.timed && !adjustedOnce.value && !lines.length) lines.push({ key: "hint", kind: "note", text: i18n.t("baking.timeline.adjust-hint") });
+  return lines;
+});
+
+// ------------------------------------------------------------------ formatting
 
 const round5 = (n: number) => Math.round(n / 5) * 5;
 
@@ -516,19 +712,18 @@ function ovenAltText(oven: OvenTemp) {
   return ovenRange(oven, tempUnit.value === "C" ? "F" : "C");
 }
 
+/** When to turn the oven on: an hour ahead for a very hot oven, else 45 minutes. */
+function preheatAt(start: Date, oven: OvenTemp) {
+  return new Date(start.getTime() - (oven.highF >= 500 ? 60 : 45) * 60_000);
+}
+
 /** Dough resting on its own: a warm or cold rise, or the preferment's build. */
 function rests(step: TimelineStep) {
   return ["preferment", "bulk", "cold", "proof"].includes(step.phase) && step.hours > 0 && !step.skipped;
 }
 
-/** Duration and temperature after a step's title, when the step has no fields for them. */
-function metaOf(step: TimelineStep): { text: string; cls: string }[] {
-  if (showsFields(step) || (step.phase === "preferment" && step.lead && props.timed && props.preferment && !props.prefermentReady)) return [];
-  if (step.skipped) return [{ text: i18n.t("baking.timeline.on-hand"), cls: "" }];
-  const out: { text: string; cls: string }[] = [];
-  if (step.hours > 0) out.push({ text: hoursText(step.hours), cls: "" });
-  if (step.tempF && !step.oven) out.push({ text: tempText(step.tempF), cls: step.phase === "cold" ? "tl__meta--cold" : "" });
-  return out;
+function stepTitle(step: TimelineStep) {
+  return step.title || i18n.t(step.titleKey ?? "");
 }
 
 /** The weekday, the time and the AM/PM of a date, apart. 24-hour locales have no AM/PM. */
@@ -537,63 +732,6 @@ function timeParts(date: Date) {
   const pick = (type: string) => parts.find(p => p.type === type)?.value ?? "";
   const time = parts.filter(p => ["hour", "minute"].includes(p.type) || (p.type === "literal" && p.value.trim() === ":")).map(p => p.value).join("");
   return { day: pick("weekday"), time, period: pick("dayPeriod") };
-}
-
-/** Show the weekday at the first time and wherever the day changes. */
-function dayChanged(i: number) {
-  const shown = props.steps.map((s, k) => (showsTime(s) ? k : -1)).filter(k => k >= 0 && k <= i);
-  if (shown[0] === i) return true;
-  const prev = shown[shown.length - 2];
-  const a = starts.value[i];
-  const b = prev === undefined ? undefined : starts.value[prev];
-  return !!a && !!b && a.toDateString() !== b.toDateString();
-}
-
-/** The steps that take time, for the ribbon of the whole bake. */
-const ribbonSteps = computed(() => props.steps.filter(s => s.hours >= 0.25 && !s.skipped));
-
-/** One quiet line each, in place of banners. */
-const statusLines = computed(() => {
-  const lines: { key: string; kind: "fitted" | "warn" | "note"; text: string }[] = [];
-  const fitted = props.fitResult;
-  if (fitted?.possible) lines.push({ key: "fitted", kind: "fitted", text: i18n.t("baking.timeline.fitted", { hours: hoursText(fitted.availableHours) }) });
-  else if (fitted) lines.push({ key: "impossible", kind: "warn", text: i18n.t("baking.timeline.fit-impossible", { hours: hoursText(fitted.minHours) }) });
-  else if (startPassed.value) lines.push({ key: "passed", kind: "warn", text: i18n.t("baking.timeline.start-passed") });
-  if (statusText.value) lines.push({ key: "status", kind: "warn", text: statusText.value });
-  if (props.result?.outsideChart) lines.push({ key: "chart", kind: "note", text: i18n.t("baking.yeast-clock.outside-chart") });
-  if (props.result?.prefermentIsEnough) lines.push({ key: "enough", kind: "note", text: i18n.t("baking.yeast-clock.preferment-enough", { name: props.prefermentName ?? "" }) });
-  return lines;
-});
-
-function gramsNumber(g: number) {
-  const digits = g < 1 ? 2 : g < 10 ? 1 : 0;
-  return g.toLocaleString(i18n.locale.value, { maximumFractionDigits: digits, minimumFractionDigits: digits ? 1 : 0 });
-}
-
-/** An item's name, saying "as needed" when it has no grams and its name does not. */
-function itemName(item: MixItem) {
-  if (item.grams !== null) return item.name;
-  const asNeeded = i18n.t("baking.timeline.as-needed");
-  return item.name.toLowerCase().includes(asNeeded.toLowerCase()) ? item.name : `${item.name}, ${asNeeded}`;
-}
-
-/** When to turn the oven on: an hour ahead for a very hot oven, else 45 minutes. */
-function preheatAt(start: Date, oven: OvenTemp) {
-  return new Date(start.getTime() - (oven.highF >= 500 ? 60 : 45) * 60_000);
-}
-
-/** A preferment with nothing to build has no start time of its own. */
-function showsTime(step: TimelineStep) {
-  return !step.skipped && !(step.phase === "preferment" && step.hours <= 0);
-}
-
-function showsFields(step: TimelineStep) {
-  return props.timed && step.lead && ["bulk", "cold", "proof"].includes(step.phase);
-}
-
-function parse(value: string | number | null): number | null {
-  const n = typeof value === "string" ? Number.parseFloat(value) : value;
-  return typeof n === "number" && Number.isFinite(n) ? n : null;
 }
 
 function round(n: number) {
@@ -612,29 +750,6 @@ function tempText(tempF: number) {
 function toF(value: number) {
   return tempUnit.value === "C" ? cToF(value) : value;
 }
-
-function setPhase(phase: "bulk" | "cold" | "proof", value: string | number | null) {
-  emit("update:plan", setPhaseHours(props.plan, phase, parse(value) ?? 0));
-}
-
-function setTemp(key: "roomTempF" | "coldTempF" | "mixTempF", value: string | number | null) {
-  const n = parse(value);
-  if (key === "mixTempF") {
-    emit("update:plan", { ...props.plan, mixTempF: n === null ? null : toF(n) });
-  }
-  else if (n !== null) {
-    emit("update:plan", { ...props.plan, [key]: toF(n) });
-  }
-}
-
-function setPreferment(key: "hours" | "tempF" | "coldHours", value: string | number | null) {
-  const n = parse(value);
-  if (n === null || !props.preferment) return;
-  emit("update:preferment", { ...props.preferment, [key]: key === "tempF" ? toF(n) : Math.max(0, n) });
-}
-
-const finalG = computed(() => ((props.result?.finalPct ?? 0) * props.flourG) / 100);
-const prefermentYeastG = computed(() => ((props.result?.prefermentPct ?? 0) * prefermentFlourG.value) / 100);
 
 function grams(g: number) {
   return roundYeastGrams(g).toLocaleString(i18n.locale.value, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -658,19 +773,10 @@ function formatTime(date: Date) {
   return date.toLocaleString(i18n.locale.value, { weekday: "short", hour: "numeric", minute: "2-digit" });
 }
 
-const statusText = computed(() => {
-  switch (props.result?.status) {
-    case "no-time": return i18n.t("baking.yeast-clock.no-time");
-    case "too-short": return i18n.t("baking.yeast-clock.too-short");
-    case "too-long": return i18n.t("baking.yeast-clock.too-long");
-    default: return "";
-  }
-});
-
 /** Water for the target dough temperature: 3 × target − room − flour − friction, with the flour at room temperature. */
 const waterText = computed(() => {
-  const target = props.plan.mixTempF ?? 0;
-  const room = props.plan.roomTempF;
+  const target = effective.value.mixTempF ?? 0;
+  const room = effective.value.roomTempF;
   const water = (friction: number) => `${Math.round(showTemp(3 * target - 2 * room - friction))}${unitSuffix.value}`;
   return i18n.t("baking.timeline.water", { hand: water(7), mixer: water(22) });
 });
@@ -898,439 +1004,67 @@ const waterText = computed(() => {
   color: var(--ink);
 }
 
-/* ---------------------------------------------------------------- classic steps */
-.tl__list {
-  list-style: none;
-  margin: 0;
-  padding: 18px 0 0;
-}
-
-.tl__step {
-  --phase: var(--neutral);
-  position: relative;
-  display: grid;
-  grid-template-columns: 76px 20px minmax(0, 1fr);
-  column-gap: 14px;
-  padding-bottom: 28px;
-}
-
-.tl__step--preferment,
-.tl__step--bulk,
-.tl__step--proof {
-  --phase: var(--warm);
-}
-
-.tl__step--cold {
-  --phase: var(--cool);
-}
-
-.tl__step--bake {
-  --phase: var(--ember);
-}
-
-/* The rail after a dot is the time in that step. */
-.tl__step::before {
-  content: "";
-  position: absolute;
-  top: 20px;
-  bottom: 2px;
-  left: calc(76px + 14px + 9.5px);
-  width: 1px;
-  background: var(--rule);
-}
-
-.tl__step--rest::before {
-  left: calc(76px + 14px + 9px);
-  width: 2px;
-  border-radius: 2px;
-  background: color-mix(in srgb, var(--phase) 55%, transparent);
-  box-shadow: 0 0 12px 1px color-mix(in srgb, var(--phase) 16%, transparent);
-}
-
-/* Warm for the build's warm hours, then cool for its fridge hours. */
-.tl__step--chills::before {
-  box-shadow: none;
-  background: linear-gradient(
-    to bottom,
-    color-mix(in srgb, var(--warm) 55%, transparent) calc(var(--split, 30%) - 8px),
-    color-mix(in srgb, var(--cool) 60%, transparent) calc(var(--split, 30%) + 8px)
-  );
-}
-
-.tl__step:last-child::before {
-  display: none;
-}
-
-.tl__dot {
-  position: relative;
-  z-index: 1;
-  width: 9px;
-  height: 9px;
-  margin: 6px auto 0;
-  border: 1.5px solid var(--neutral);
-  border-radius: 50%;
-  background: rgb(var(--v-theme-surface));
-}
-
-.tl__step--rest .tl__dot {
-  border-color: var(--phase);
-  background: var(--phase);
-}
-
-.tl__step--bake .tl__dot {
-  width: 11px;
-  height: 11px;
-  margin-top: 5px;
-  border-color: var(--ember);
-  background: var(--ember);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ember) 14%, transparent);
-}
-
-.tl__step--untimed .tl__dot,
-.tl__step--skipped .tl__dot {
-  border-style: dashed;
-  background: transparent;
-}
-
-.tl__step--skipped .tl__body {
-  opacity: 0.6;
-}
-
-.tl__when {
-  padding-top: 1px;
-  text-align: right;
-  white-space: nowrap;
-  font-size: 13px;
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  color: var(--ink-2);
-}
-
-.tl__when small,
-.tlm__time small {
-  margin-left: 2px;
-  font-size: 10.5px;
-  letter-spacing: 0.04em;
-  color: var(--ink-3);
-}
-
-/* The weekday sits just above the time, like a chapter mark, only when the day changes. */
-.tl__when .tl__day {
-  display: block;
-  margin-top: -17px;
-  margin-bottom: 1px;
-  line-height: 16px;
-  font-size: 10.5px;
-  font-weight: 600;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--ink-3);
-}
-
-.tl__body {
-  position: relative;
-  display: grid;
-  gap: 10px;
-  min-width: 0;
-}
-
-.tl__title-row {
+/* ---------------------------------------------------------------- preferment header */
+.pre-head {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   gap: 2px 12px;
 }
 
-.tl__title {
-  font-size: 15px;
-  line-height: 1.35;
-  font-weight: 600;
-  letter-spacing: -0.005em;
-  color: var(--ink);
-}
-
-.tl__meta {
-  font-size: 13px;
-  font-weight: 400;
-  color: var(--ink-3);
-  font-variant-numeric: tabular-nums;
-}
-
-.tl__meta > span + span::before {
-  content: "·";
-  margin: 0 6px;
-}
-
-.tl__meta--cold {
-  color: var(--cool);
-}
-
-.tl__meta-icon {
-  margin-right: 3px;
-  opacity: 0.7;
-  vertical-align: -1px;
-}
-
-/* ---------------------------------------------------------------- oven at the bake step */
-.tl__oven {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 2px 8px;
-  padding: 1px 0 1px 12px;
-  border-left: 2px solid var(--ember);
-  color: var(--ink);
-}
-
-.tl__oven-temp {
-  font-size: 17px;
-  font-weight: 500;
-  letter-spacing: -0.01em;
-  color: var(--ember);
-  font-variant-numeric: tabular-nums;
-}
-
-.tl__oven-alt {
-  font-size: 13px;
-  color: var(--ink-3);
-}
-
-.tl__oven-note {
-  flex-basis: 100%;
-  font-size: 13px;
-  color: var(--ink-2);
-  font-variant-numeric: tabular-nums;
-}
-
-/* ---------------------------------------------------------------- what goes in */
-.tl__mix {
-  margin: 2px 0 0;
-  padding: 4px 0;
-  list-style: none;
-  max-width: 380px;
-  border-top: 1px solid var(--hair);
-  border-bottom: 1px solid var(--hair);
-  font-size: 14px;
-  line-height: 1.45;
-}
-
-.tl__mix li {
-  display: grid;
-  grid-template-columns: 4.25rem minmax(0, 1fr);
-  column-gap: 14px;
-  padding: 3px 0;
-}
-
-/* The calculated line sets itself apart. */
-.tl__mix li.tl__mix--yeast {
-  margin-top: 4px;
-  padding-top: 7px;
-  border-top: 1px dashed var(--hair);
-}
-
-.tl__mix-g {
-  text-align: right;
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  color: var(--ink);
-}
-
-.tl__mix-unit {
-  margin-left: 2px;
-  font-size: 12px;
-  font-weight: 400;
-  color: var(--ink-3);
-}
-
-.tl__mix-name {
+.pre-head__title {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
   color: var(--ink-2);
 }
 
-.tl__mix--yeast .tl__mix-g {
-  color: var(--accent-ink);
-  font-weight: 600;
-}
-
-.tl__mix--yeast .tl__mix-g::before {
-  content: "";
-  display: inline-block;
-  width: 5px;
-  height: 5px;
-  margin-right: 7px;
-  border-radius: 50%;
-  background: var(--accent);
-  vertical-align: middle;
-  transform: translateY(-2px);
-}
-
-.tl__mix--yeast .tl__mix-name {
-  color: var(--ink);
-}
-
-.tl__mix-pct {
-  margin-left: 6px;
-  font-size: 12px;
-  color: var(--ink-3);
-  white-space: nowrap;
-}
-
-.tl__yeast {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 2px 8px;
+.pre-head__summary {
   font-size: 13.5px;
   color: var(--ink-2);
   font-variant-numeric: tabular-nums;
 }
 
-.tl__yeast strong {
-  font-size: 15px;
-  font-weight: 600;
+.pre-head__toggle {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  margin-left: auto;
+  padding: 2px 6px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 500;
   color: var(--accent-ink);
 }
 
-/* ---------------------------------------------------------------- fields */
-.tl__fields {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 4px 20px;
+.pre-head__toggle:hover {
+  background: rgba(var(--v-theme-primary), 0.06);
 }
 
-.tl__fields :deep(.tl__field) {
-  flex: 0 0 88px;
-  max-width: 88px;
+.pre-head__toggle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
-.tl__fields :deep(.tl__field--wide) {
-  flex: 0 0 132px;
-  max-width: 132px;
+.pre-head__region {
+  margin-top: 12px;
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: rgba(var(--v-theme-on-surface), 0.03);
 }
 
-.tl__fields :deep(.tl__field--cold) {
-  margin-left: 8px;
-}
-
-.tl__fields :deep(.tl__field--cold .v-field-label) {
-  color: var(--cool);
-}
-
-.tl__fields :deep(.tl__field--cold .v-field__outline) {
-  color: var(--cool);
-  --v-field-border-opacity: 0.45;
-}
-
-.tl :deep(.v-field) {
+.pre-head__region :deep(.v-field) {
   --v-field-padding-start: 0;
   --v-field-padding-end: 0;
-  --v-field-input-padding-top: 14px;
-  --v-field-input-padding-bottom: 3px;
 }
 
-.tl :deep(.v-field__input) {
-  min-height: 36px;
-  font-size: 15px;
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  color: var(--ink);
+.tlm__pre-alone {
+  padding: 0 0 18px;
 }
 
-.tl :deep(.v-field__outline) {
-  --v-field-border-opacity: 0.16;
-  --v-field-border-width: 1px;
-}
-
-.v-theme--dark .tl :deep(.v-field__outline) {
-  --v-field-border-opacity: 0.24;
-}
-
-.tl :deep(.v-field:hover .v-field__outline) {
-  --v-field-border-opacity: 0.4;
-}
-
-.tl :deep(.v-field-label) {
-  font-size: 12.5px;
-  color: var(--ink-3);
-  opacity: 1;
-}
-
-.tl :deep(.v-field-label--floating) {
-  font-size: 11.5px;
-  letter-spacing: 0.01em;
-}
-
-.tl :deep(.v-field__suffix) {
-  align-self: flex-end;
-  padding-left: 3px;
-  padding-bottom: 5px;
-  line-height: 1;
-  font-size: 13px;
-  color: var(--ink-3);
-  opacity: 1;
-}
-
-/* Fitted hours read as calculated text, not as greyed-out boxes. */
-.tl :deep(.v-field--disabled) {
-  opacity: 1;
-}
-
-.tl :deep(.v-field--disabled .v-field__input) {
-  color: var(--ink-2);
-}
-
-.tl :deep(.v-field--disabled .v-field__outline::before) {
-  border-style: dotted;
-  opacity: 0.5;
-}
-
-.tl__note {
-  flex: 1 1 200px;
-  padding-bottom: 5px;
-  font-size: 13px;
-  color: var(--ink-3);
-}
-
-.tl__muted {
-  font-size: 12.5px;
-  color: var(--ink-3);
-}
-
-.tl__body :deep(.pre__text),
-.tl__body :deep(.pre__muted) {
-  max-width: 60ch;
-  font-size: 13.5px;
-  line-height: 1.55;
-  color: var(--ink-2);
-}
-
-.tl__add {
-  margin: -2px 0 0 -8px;
-}
-
-.tl__add :deep(.v-btn) {
-  color: var(--ink-2);
-  font-weight: 500;
-  letter-spacing: 0;
-  text-transform: none;
-}
-
-.tl__add :deep(.v-btn:hover) {
-  color: var(--accent-ink);
-}
-
-/* ---------------------------------------------------------------- Modernist */
-.tl--modernist .tl__head {
-  border-bottom: 0;
-  margin-bottom: 8px;
-}
-
-.tlm .tl__oven {
-  border-left: 0;
-  padding-left: 0;
-}
+/* ---------------------------------------------------------------- the card */
 .tlm {
-  --rule: rgba(var(--v-theme-on-surface), 0.14);
   width: 100%;
   border-collapse: collapse;
   border-top: 1.5px solid var(--ink);
@@ -1339,11 +1073,11 @@ const waterText = computed(() => {
 }
 
 .tlm__col-ingredient {
-  width: 26%;
+  width: 27%;
 }
 
 .tlm__col-quantity {
-  width: 12%;
+  width: 11%;
 }
 
 .tlm th {
@@ -1362,16 +1096,28 @@ const waterText = computed(() => {
   vertical-align: top;
 }
 
+.tlm__section td {
+  padding: 22px 0 8px;
+}
+
+.tlm__section:first-of-type td {
+  padding-top: 14px;
+}
+
+.tlm__section-title {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+
 .tlm__block {
-  border-bottom: 1px solid var(--rule);
+  border-top: 1px solid var(--rule);
 }
 
 .tlm__block tr + tr td:not(.tlm__procedure) {
   border-top: 1px solid var(--hair);
-}
-
-.tlm__block--skipped {
-  opacity: 0.6;
 }
 
 .tlm th.tlm__num,
@@ -1389,6 +1135,14 @@ const waterText = computed(() => {
   color: var(--ink);
 }
 
+/* The preferment carried into the dough, with a warm tick for where it came from. */
+.tlm__ingredient--carry {
+  padding-left: 10px !important;
+  font-weight: 500;
+  color: var(--ink);
+  box-shadow: inset 2px 0 0 color-mix(in srgb, var(--warm) 70%, transparent);
+}
+
 .tlm__grams {
   font-weight: 500;
   color: var(--ink);
@@ -1399,9 +1153,48 @@ const waterText = computed(() => {
   color: var(--accent-ink);
 }
 
+.tlm__grams--yeast::before {
+  content: "";
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  vertical-align: middle;
+  transform: translateY(-2px);
+}
+
+.tlm__unit {
+  margin-left: 2px;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--ink-3);
+}
+
 .tlm__note {
   display: block;
   font-size: 11.5px;
+  font-weight: 400;
+  color: var(--ink-3);
+}
+
+/* What the build makes: the product, handed on to the dough. */
+.tlm__makes td {
+  padding-top: 8px;
+  padding-bottom: 10px;
+  border-top: 1px solid var(--hair);
+}
+
+.tlm__ingredient--made {
+  padding-left: 10px !important;
+  font-weight: 600;
+  color: var(--ink);
+  box-shadow: inset 2px 0 0 color-mix(in srgb, var(--warm) 70%, transparent);
+}
+
+.tlm__made-when {
+  font-size: 13px;
   color: var(--ink-3);
 }
 
@@ -1413,11 +1206,11 @@ const waterText = computed(() => {
 .tlm__block--rest.tlm__block--preferment .tlm__procedure,
 .tlm__block--rest.tlm__block--bulk .tlm__procedure,
 .tlm__block--rest.tlm__block--proof .tlm__procedure {
-  border-left: 1px solid color-mix(in srgb, var(--warm) 60%, transparent);
+  border-left-color: color-mix(in srgb, var(--warm) 65%, transparent);
 }
 
 .tlm__block--rest.tlm__block--cold .tlm__procedure {
-  border-left: 1px solid color-mix(in srgb, var(--cool) 60%, transparent);
+  border-left-color: color-mix(in srgb, var(--cool) 65%, transparent);
 }
 
 .tlm__block--bake .tlm__procedure {
@@ -1440,7 +1233,7 @@ const waterText = computed(() => {
 
 .tlm__step-body {
   display: grid;
-  gap: 10px;
+  gap: 6px;
   min-width: 0;
 }
 
@@ -1455,25 +1248,70 @@ const waterText = computed(() => {
 .tlm__title {
   font-size: 15px;
   font-weight: 600;
-}
-
-.tlm__title .tl__meta {
-  margin-left: 10px;
+  color: var(--ink);
 }
 
 .tlm__time {
-  font-size: 13px;
-  font-weight: 500;
+  font-size: 12.5px;
+  font-weight: 400;
   font-variant-numeric: tabular-nums;
-  color: var(--ink-2);
+  color: var(--ink-3);
+}
+
+.tlm__time small {
+  margin-left: 2px;
+  font-size: 10px;
+  letter-spacing: 0.04em;
 }
 
 .tlm__time .tl__day {
   margin-right: 5px;
-  font-size: 10.5px;
+  font-size: 10px;
   font-weight: 600;
   letter-spacing: 0.1em;
   text-transform: uppercase;
+}
+
+.tlm__settings {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+  font-size: 14.5px;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.tlm__tag {
+  padding: 0 6px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: var(--accent-ink);
+  background: rgba(var(--v-theme-primary), 0.08);
+}
+
+.tlm__aside {
+  font-size: 12.5px;
+  font-weight: 400;
+  color: var(--ink-3);
+}
+
+.tlm__yeast {
+  font-size: 13.5px;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.tlm__yeast strong {
+  font-weight: 600;
+  color: var(--accent-ink);
+}
+
+.tlm__note-inline {
+  margin-left: 4px;
+  font-size: 12px;
   color: var(--ink-3);
 }
 
@@ -1486,6 +1324,37 @@ const waterText = computed(() => {
 
 .tlm__text :deep(p) {
   margin: 0 0 6px;
+}
+
+.tlm__text-row {
+  display: none;
+}
+
+.tl__oven {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+}
+
+.tl__oven-temp {
+  font-size: 17px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: var(--ember);
+  font-variant-numeric: tabular-nums;
+}
+
+.tl__oven-alt {
+  font-size: 13px;
+  color: var(--ink-3);
+}
+
+.tl__oven-note {
+  flex-basis: 100%;
+  font-size: 13px;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
 }
 
 /* ---------------------------------------------------------------- how this works */
@@ -1540,7 +1409,8 @@ const waterText = computed(() => {
     display: none;
   }
 
-  .tlm tr {
+  .tlm__block tr,
+  .tlm__makes tr {
     display: grid;
     grid-template-columns: 1fr auto;
     gap: 0 12px;
@@ -1551,10 +1421,53 @@ const waterText = computed(() => {
     padding-right: 0;
   }
 
-  .tlm .tlm__procedure {
+  .tlm__block .tlm__procedure {
     grid-column: 1 / -1;
     grid-row: 1;
-    padding: 12px 0 6px 12px !important;
+    padding: 14px 0 8px !important;
+    border-left: 0;
+  }
+
+  .tlm__makes .tlm__procedure {
+    grid-column: 1 / -1;
+    padding: 0 0 0 10px !important;
+    border-left: 0;
+  }
+
+  .tlm__block tr + tr td:not(.tlm__procedure) {
+    border-top: 0;
+  }
+
+  .tlm__text--wide,
+  .tlm__block td:empty {
+    display: none;
+  }
+
+  .tlm .tlm__text-row {
+    display: block;
+  }
+
+  .tlm__text-row td {
+    padding: 8px 0 12px 34px;
+  }
+
+  .tlm__makes td {
+    border-top: 0;
+  }
+
+  .tlm__makes tr {
+    border-top: 1px solid var(--hair);
+  }
+
+  .tlm__block .tlm__ingredient,
+  .tlm__block .tlm__num {
+    padding-top: 3px;
+    padding-bottom: 3px;
+  }
+
+  /* Ingredients line up under the step's title. */
+  .tlm__block .tlm__ingredient {
+    margin-left: 34px;
   }
 }
 
@@ -1581,72 +1494,6 @@ const waterText = computed(() => {
 
   .tl__ribbon {
     max-width: none;
-  }
-
-  .tl__step {
-    grid-template-columns: 54px 16px minmax(0, 1fr);
-    column-gap: 10px;
-    padding-bottom: 24px;
-  }
-
-  .tl__step::before {
-    left: calc(54px + 10px + 7.5px);
-  }
-
-  .tl__step--rest::before {
-    left: calc(54px + 10px + 7px);
-  }
-
-  .tl__when {
-    font-size: 12.5px;
-  }
-
-  .tl__when small {
-    display: block;
-    margin: 0;
-    font-size: 10px;
-    line-height: 1.2;
-  }
-
-  .tl__mix {
-    max-width: none;
-  }
-
-  .tl__mix li {
-    grid-template-columns: 4rem minmax(0, 1fr);
-    column-gap: 10px;
-  }
-
-  .tl__mix li.tl__mix--plain {
-    grid-template-columns: 1fr;
-  }
-
-  .tl__mix-pct {
-    display: block;
-    margin: 0;
-  }
-
-  .tl__fields {
-    gap: 4px 12px;
-  }
-
-  .tl__fields :deep(.tl__field) {
-    flex-basis: 64px;
-    max-width: 64px;
-  }
-
-  .tl__fields :deep(.tl__field--cold) {
-    margin-left: 0;
-  }
-
-  .tl__fields :deep(.tl__field--wide) {
-    flex-basis: 96px;
-    max-width: 96px;
-  }
-
-  .tl__note {
-    flex-basis: 100%;
-    padding-bottom: 0;
   }
 }
 </style>
