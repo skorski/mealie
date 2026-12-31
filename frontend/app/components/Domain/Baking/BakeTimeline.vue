@@ -32,11 +32,11 @@
             :label="$t('baking.timeline.then-fridge')"
             :disabled="locked"
             v-bind="fieldProps"
+            class="tl__field--cold"
             @update:model-value="setPreferment('coldHours', $event)"
           />
         </div>
         <div v-if="result && preferment && !prefermentReady && prefermentFlourG > 0 && !listsYeast('build')" class="tl__yeast tl__yeast--small">
-          <v-icon :icon="$globals.icons.breadSlice" size="16" />
           <span>{{ $t("baking.yeast-clock.in-preferment", { name: prefermentName }) }}</span>
           <strong>{{ grams(prefermentYeastG) }} g</strong>
           <span class="tl__muted">{{ $t("baking.yeast-clock.of-its-flour", { pct: pctText(result.prefermentPct) }) }}</span>
@@ -46,7 +46,6 @@
       <!-- Mix: dough temperature, water, and the yeast for the final mix. -->
       <template v-else-if="step.phase === 'mix' && step.lead">
         <div v-if="result && !listsYeast('final')" class="tl__yeast" aria-live="polite">
-          <v-icon :icon="$globals.icons.breadSlice" size="18" />
           <span>{{ $t("baking.yeast-clock.final-mix", { name: yeastName }) }}</span>
           <strong>{{ grams(finalG) }} g</strong>
           <span class="tl__muted">{{ pctText(result.finalPct) }}</span>
@@ -129,49 +128,37 @@
       </div>
     </DefineStepBody>
 
-    <!-- How long a step takes, its temperature, and the oven. -->
-    <DefineStepMeta v-slot="{ step, index }">
-      <div v-if="!showsFields(step) && (step.skipped || step.hours > 0 || step.tempF)" class="tl__chips">
-        <span v-if="step.skipped" class="tl__chip">{{ $t("baking.timeline.on-hand") }}</span>
-        <template v-else>
-          <span v-if="step.hours > 0" class="tl__chip">
-            <v-icon :icon="$globals.icons.timer" size="14" />{{ hoursText(step.hours) }}
-          </span>
-          <span v-if="step.tempF && !step.oven" class="tl__chip">
-            <v-icon :icon="step.phase === 'cold' ? $globals.icons.snowflake : $globals.icons.thermometer" size="14" />{{ tempText(step.tempF) }}
-          </span>
-        </template>
-      </div>
-      <div v-if="step.oven" class="tl__oven" role="note">
-        <v-icon :icon="$globals.icons.stove" size="22" />
-        <div>
-          <div class="tl__oven-temp">
-            {{ ovenText(step.oven) }}
-            <span class="tl__oven-alt">{{ ovenAltText(step.oven) }}</span>
-          </div>
-          <div class="tl__oven-note">
-            <template v-if="step.oven.note">
-              {{ step.oven.note }} ·
-            </template>
-            <template v-if="starts[index]">
-              {{ $t("baking.timeline.preheat-at", { time: formatTime(preheatAt(starts[index]!, step.oven)) }) }}
-            </template>
-          </div>
-        </div>
-      </div>
+    <!-- How long a step takes and its temperature, as quiet text after the title. -->
+    <DefineStepMeta v-slot="{ step }">
+      <span v-if="metaOf(step).length" class="tl__meta">
+        <span v-for="part in metaOf(step)" :key="part.text" :class="part.cls">
+          <v-icon v-if="part.cls === 'tl__meta--cold'" :icon="$globals.icons.snowflake" size="12" class="tl__meta-icon" />{{ part.text }}
+        </span>
+      </span>
     </DefineStepMeta>
 
-    <header class="tl__head">
-      <div v-if="starts.length" class="tl__when-card">
-        <div class="tl__ready">
-          <span class="tl__ready-label">{{ $t("baking.timeline.ready") }}</span>
-          <strong class="tl__ready-time">{{ formatTime(readyAt) }}</strong>
-        </div>
-        <div class="tl__start">
-          {{ $t("baking.timeline.start-at", { time: mode === "now" ? $t("baking.timeline.now") : formatTime(starts[0]!), total: hoursText(totalHours) }) }}
-        </div>
+    <!-- The oven at the bake step: one ember line. -->
+    <DefineStepOven v-slot="{ step, index }">
+      <div v-if="step.oven" class="tl__oven" role="note">
+        <span class="tl__oven-temp">{{ ovenText(step.oven) }}</span>
+        <span class="tl__oven-alt">{{ ovenAltText(step.oven) }}</span>
+        <span v-if="step.oven.note || starts[index]" class="tl__oven-note">
+          <template v-if="step.oven.note">{{ step.oven.note }}</template>
+          <template v-if="step.oven.note && starts[index]"> · </template>
+          <template v-if="starts[index]">{{ $t("baking.timeline.preheat-at", { time: formatTime(preheatAt(starts[index]!, step.oven)) }) }}</template>
+        </span>
       </div>
-      <div class="tl__head-actions">
+    </DefineStepOven>
+
+    <!-- A time with a small AM/PM, and the weekday only when asked. -->
+    <DefineTime v-slot="{ date, day }">
+      <time :datetime="date.toISOString()" :title="formatTime(date)">
+        <span v-if="day" class="tl__day">{{ timeParts(date).day }}</span>{{ timeParts(date).time }}<small v-if="timeParts(date).period">{{ timeParts(date).period }}</small>
+      </time>
+    </DefineTime>
+
+    <header class="tl__head">
+      <div class="tl__toolbar">
         <BakeReadyBy
           v-model:mode="mode"
           v-model:fit="fit"
@@ -179,93 +166,91 @@
           :available-hours="availableHours"
           :fit-applies="timed"
         />
-        <InsightSegmented
-          v-model="layout"
-          :options="layoutOptions"
-          :label="$t('recipe-layout.title')"
-          small
-        />
-        <InsightSegmented
-          v-model="tempUnit"
-          :options="unitOptions"
-          :label="$t('baking.yeast-clock.unit')"
-          small
-        />
-        <slot name="actions" />
+        <div class="tl__toolbar-end">
+          <InsightSegmented
+            v-model="layout"
+            :options="layoutOptions"
+            :label="$t('recipe-layout.title')"
+            small
+          />
+          <InsightSegmented
+            v-model="tempUnit"
+            :options="unitOptions"
+            :label="$t('baking.yeast-clock.unit')"
+            small
+          />
+          <slot name="actions" />
+        </div>
       </div>
+
+      <div v-if="starts.length" class="tl__facts">
+        <div class="tl__fact">
+          <span class="tl__eyebrow">{{ $t("baking.timeline.ready") }}</span>
+          <span class="tl__display">
+            <span class="tl__display-day">{{ timeParts(readyAt).day }}</span>
+            {{ timeParts(readyAt).time }}<small v-if="timeParts(readyAt).period">{{ timeParts(readyAt).period }}</small>
+          </span>
+          <span class="tl__sub">
+            {{ $t("baking.timeline.start-at", { time: mode === "now" ? $t("baking.timeline.now") : formatTime(starts[0]!), total: hoursText(totalHours) }) }}
+          </span>
+        </div>
+        <div v-if="bakeOven" class="tl__fact tl__fact--oven" role="note">
+          <span class="tl__eyebrow">
+            <v-icon :icon="$globals.icons.stove" size="14" />{{ $t("baking.timeline.oven") }}
+          </span>
+          <span class="tl__display">{{ ovenText(bakeOven.oven) }}<small>{{ ovenAltText(bakeOven.oven) }}</small></span>
+          <span v-if="bakeOven.oven.note || bakeOven.start" class="tl__sub">
+            <template v-if="bakeOven.oven.note">{{ bakeOven.oven.note }}</template>
+            <template v-if="bakeOven.oven.note && bakeOven.start"> · </template>
+            <template v-if="bakeOven.start">{{ $t("baking.timeline.preheat-at", { time: formatTime(preheatAt(bakeOven.start, bakeOven.oven)) }) }}</template>
+          </span>
+        </div>
+      </div>
+
+      <div class="tl__ribbon" aria-hidden="true">
+        <span
+          v-for="step in ribbonSteps"
+          :key="step.key"
+          :class="`tl__ribbon--${step.phase}`"
+          :style="{ flexGrow: Math.max(step.hours, 0.08) }"
+        />
+      </div>
+
+      <p v-for="line in statusLines" :key="line.key" class="tl__status" :class="`tl__status--${line.kind}`" role="status">
+        {{ line.text }}
+      </p>
     </header>
-
-    <div v-if="bakeOven" class="tl__oven tl__oven--banner" role="note">
-      <v-icon :icon="$globals.icons.stove" size="28" />
-      <div>
-        <div class="tl__oven-label">
-          {{ $t("baking.timeline.oven") }}
-        </div>
-        <div class="tl__oven-temp">
-          {{ ovenText(bakeOven.oven) }}
-          <span class="tl__oven-alt">{{ ovenAltText(bakeOven.oven) }}</span>
-        </div>
-        <div v-if="bakeOven.oven.note || bakeOven.start" class="tl__oven-note">
-          <template v-if="bakeOven.oven.note">
-            {{ bakeOven.oven.note }} ·
-          </template>
-          <template v-if="bakeOven.start">
-            {{ $t("baking.timeline.preheat-at", { time: formatTime(preheatAt(bakeOven.start, bakeOven.oven)) }) }}
-          </template>
-        </div>
-      </div>
-    </div>
-
-    <v-alert
-      v-if="fitResult?.possible"
-      type="info"
-      variant="tonal"
-      density="compact"
-      class="text-body-2"
-      role="status"
-    >
-      {{ $t("baking.timeline.fitted", { hours: hoursText(fitResult.availableHours) }) }}
-    </v-alert>
-    <v-alert
-      v-else-if="fitResult"
-      type="warning"
-      variant="tonal"
-      density="compact"
-      class="text-body-2"
-      role="status"
-    >
-      {{ $t("baking.timeline.fit-impossible", { hours: hoursText(fitResult.minHours) }) }}
-    </v-alert>
-    <v-alert
-      v-else-if="startPassed"
-      type="warning"
-      variant="tonal"
-      density="compact"
-      class="text-body-2"
-      role="status"
-    >
-      {{ $t("baking.timeline.start-passed") }}
-    </v-alert>
 
     <ol v-if="layout === 'classic'" class="tl__list">
       <li
         v-for="(step, i) in steps"
         :key="step.key"
         class="tl__step"
-        :class="[`tl__step--${step.phase}`, { 'tl__step--skipped': step.skipped, 'tl__step--lead': step.lead }]"
+        :class="[`tl__step--${step.phase}`, {
+          'tl__step--skipped': step.skipped,
+          'tl__step--rest': rests(step),
+          'tl__step--chills': step.phase === 'preferment' && (preferment?.coldHours ?? 0) > 0 && !step.skipped,
+          'tl__step--untimed': !showsTime(step),
+        }]"
+        :style="step.phase === 'preferment' && preferment ? { '--split': `${(100 * preferment.hours) / Math.max(preferment.hours + preferment.coldHours, 0.01)}%` } : undefined"
       >
-        <span class="tl__when">{{ showsTime(step) ? formatTime(starts[i]!) : "" }}</span>
+        <span class="tl__when">
+          <ReuseTime v-if="showsTime(step)" :date="starts[i]!" :day="dayChanged(i)" />
+        </span>
         <span class="tl__dot" aria-hidden="true" />
         <div class="tl__body">
           <div class="tl__title-row">
             <span class="tl__title">{{ stepTitle(step) }}</span>
+            <ReuseStepMeta :step="step" />
           </div>
-          <ReuseStepMeta :step="step" :index="i" />
+          <ReuseStepOven :step="step" :index="i" />
           <ul v-if="itemsOf(step).length" class="tl__mix" :aria-label="$t('baking.timeline.add')">
-            <li v-for="item in itemsOf(step)" :key="item.key" :class="{ 'tl__mix--yeast': isCalculatedYeast(item) }">
-              <span class="tl__mix-g">{{ gramsText(item.grams, item.name) }}</span>
+            <li v-for="item in itemsOf(step)" :key="item.key" :class="{ 'tl__mix--yeast': isCalculatedYeast(item), 'tl__mix--plain': item.grams === null }">
+              <span class="tl__mix-g">
+                <template v-if="item.grams !== null">{{ gramsNumber(item.grams) }}<span class="tl__mix-unit">g</span></template>
+              </span>
               <span class="tl__mix-name">
-                {{ item.name }}<span v-if="isCalculatedYeast(item)" class="tl__muted"> · {{ yeastPctText(item) }}</span>
+                {{ itemName(item) }}<span v-if="isCalculatedYeast(item)" class="tl__mix-pct">{{ yeastPctText(item) }}</span>
               </span>
             </li>
           </ul>
@@ -291,15 +276,22 @@
             <th>{{ $t("recipe-layout.procedure") }}</th>
           </tr>
         </thead>
-        <tbody v-for="(step, i) in steps" :key="step.key" class="tlm__block" :class="{ 'tlm__block--skipped': step.skipped }">
+        <tbody
+          v-for="(step, i) in steps"
+          :key="step.key"
+          class="tlm__block"
+          :class="[`tlm__block--${step.phase}`, { 'tlm__block--skipped': step.skipped, 'tlm__block--rest': rests(step) }]"
+        >
           <tr v-for="(item, r) in rowsOf(step)" :key="item?.key ?? `empty-${step.key}`">
             <template v-if="item">
               <td class="tlm__ingredient" :class="{ 'tlm__ingredient--yeast': isCalculatedYeast(item) }">
-                {{ item.name }}
+                {{ itemName(item) }}
                 <span v-if="isCalculatedYeast(item)" class="tlm__note">{{ yeastPctText(item) }}</span>
               </td>
-              <td class="tlm__num tlm__grams" :class="{ 'tlm__ingredient--yeast': isCalculatedYeast(item) }">
-                {{ gramsText(item.grams, item.name) }}
+              <td class="tlm__num tlm__grams" :class="{ 'tlm__grams--yeast': isCalculatedYeast(item) }">
+                <template v-if="item.grams !== null">
+                  {{ gramsNumber(item.grams) }}<span class="tl__mix-unit">g</span>
+                </template>
               </td>
             </template>
             <template v-else>
@@ -311,10 +303,10 @@
                 <span class="tlm__number">{{ i + 1 }}</span>
                 <div class="tlm__step-body">
                   <div class="tlm__step-head">
-                    <span class="tlm__title">{{ stepTitle(step) }}</span>
-                    <span v-if="showsTime(step)" class="tlm__time">{{ formatTime(starts[i]!) }}</span>
+                    <span class="tlm__title">{{ stepTitle(step) }}<ReuseStepMeta :step="step" /></span>
+                    <span v-if="showsTime(step)" class="tlm__time"><ReuseTime :date="starts[i]!" :day="dayChanged(i)" /></span>
                   </div>
-                  <ReuseStepMeta :step="step" :index="i" />
+                  <ReuseStepOven :step="step" :index="i" />
                   <SafeMarkdown v-if="step.text" class="tlm__text" :source="step.text" />
                   <ReuseStepBody :step="step" />
                 </div>
@@ -324,31 +316,12 @@
         </tbody>
       </table>
     </div>
-    <template v-if="result">
-      <v-alert
-        v-if="statusText"
-        type="warning"
-        variant="tonal"
-        density="compact"
-        class="text-body-2"
-        role="status"
-      >
-        {{ statusText }}
-      </v-alert>
-      <v-alert v-if="result.outsideChart" type="info" variant="tonal" density="compact" class="text-body-2">
-        {{ $t("baking.yeast-clock.outside-chart") }}
-      </v-alert>
-      <p v-if="result.prefermentIsEnough" class="tl__muted mb-0">
-        {{ $t("baking.yeast-clock.preferment-enough", { name: prefermentName }) }}
-      </p>
-    </template>
 
     <slot name="footer" />
 
     <v-expansion-panels v-if="result" variant="accordion" class="tl__help">
       <v-expansion-panel elevation="0">
         <v-expansion-panel-title>
-          <v-icon :icon="$globals.icons.informationOutline" size="18" class="mr-2" />
           {{ $t("baking.yeast-clock.how-title") }}
         </v-expansion-panel-title>
         <v-expansion-panel-text>
@@ -360,7 +333,8 @@
             :hint="$t('baking.timeline.adjustment-hint')"
             persistent-hint
             density="compact"
-            variant="outlined"
+            variant="underlined"
+            color="primary"
             class="tl__adjust mb-3"
             @update:model-value="adjustmentPct = $event ?? 0"
           />
@@ -433,7 +407,9 @@ const mode = defineModel<TimingMode>("mode", { required: true });
 const fit = defineModel<boolean>("fit", { required: true });
 
 const [DefineStepBody, ReuseStepBody] = createReusableTemplate<{ step: TimelineStep }>();
-const [DefineStepMeta, ReuseStepMeta] = createReusableTemplate<{ step: TimelineStep; index: number }>();
+const [DefineStepMeta, ReuseStepMeta] = createReusableTemplate<{ step: TimelineStep }>();
+const [DefineStepOven, ReuseStepOven] = createReusableTemplate<{ step: TimelineStep; index: number }>();
+const [DefineTime, ReuseTime] = createReusableTemplate<{ date: Date; day: boolean }>();
 
 const i18n = useI18n();
 const { tempUnit, adjustmentPct } = useYeastSettings();
@@ -453,7 +429,7 @@ const unitOptions: SegmentedOption<TempUnit>[] = [
   { value: "C", label: "°C" },
 ];
 const unitSuffix = computed(() => (tempUnit.value === "C" ? "°C" : "°F"));
-const fieldProps = { density: "compact", variant: "outlined", hideDetails: true, class: "tl__field" } as const;
+const fieldProps = { density: "compact", variant: "underlined", color: "primary", hideDetails: true, class: "tl__field" } as const;
 
 const prefermentFlourG = computed(() => props.prefermentFlourG ?? 0);
 const phases = computed(() => phaseHours(props.plan));
@@ -523,15 +499,6 @@ function yeastPctText(item: MixItem) {
     : pctText(r.finalPct);
 }
 
-function gramsText(g: number | null, name = "") {
-  if (g === null) {
-    const asNeeded = i18n.t("baking.timeline.as-needed");
-    return name.toLowerCase().includes(asNeeded.toLowerCase()) ? "" : asNeeded;
-  }
-  const digits = g < 1 ? 2 : g < 10 ? 1 : 0;
-  return `${g.toLocaleString(i18n.locale.value, { maximumFractionDigits: digits, minimumFractionDigits: digits ? 1 : 0 })} g`;
-}
-
 const round5 = (n: number) => Math.round(n / 5) * 5;
 
 function ovenRange(oven: OvenTemp, unit: TempUnit) {
@@ -546,7 +513,68 @@ function ovenText(oven: OvenTemp) {
 }
 
 function ovenAltText(oven: OvenTemp) {
-  return `(${ovenRange(oven, tempUnit.value === "C" ? "F" : "C")})`;
+  return ovenRange(oven, tempUnit.value === "C" ? "F" : "C");
+}
+
+/** Dough resting on its own: a warm or cold rise, or the preferment's build. */
+function rests(step: TimelineStep) {
+  return ["preferment", "bulk", "cold", "proof"].includes(step.phase) && step.hours > 0 && !step.skipped;
+}
+
+/** Duration and temperature after a step's title, when the step has no fields for them. */
+function metaOf(step: TimelineStep): { text: string; cls: string }[] {
+  if (showsFields(step) || (step.phase === "preferment" && step.lead && props.timed && props.preferment && !props.prefermentReady)) return [];
+  if (step.skipped) return [{ text: i18n.t("baking.timeline.on-hand"), cls: "" }];
+  const out: { text: string; cls: string }[] = [];
+  if (step.hours > 0) out.push({ text: hoursText(step.hours), cls: "" });
+  if (step.tempF && !step.oven) out.push({ text: tempText(step.tempF), cls: step.phase === "cold" ? "tl__meta--cold" : "" });
+  return out;
+}
+
+/** The weekday, the time and the AM/PM of a date, apart. 24-hour locales have no AM/PM. */
+function timeParts(date: Date) {
+  const parts = new Intl.DateTimeFormat(i18n.locale.value, { weekday: "short", hour: "numeric", minute: "2-digit" }).formatToParts(date);
+  const pick = (type: string) => parts.find(p => p.type === type)?.value ?? "";
+  const time = parts.filter(p => ["hour", "minute"].includes(p.type) || (p.type === "literal" && p.value.trim() === ":")).map(p => p.value).join("");
+  return { day: pick("weekday"), time, period: pick("dayPeriod") };
+}
+
+/** Show the weekday at the first time and wherever the day changes. */
+function dayChanged(i: number) {
+  const shown = props.steps.map((s, k) => (showsTime(s) ? k : -1)).filter(k => k >= 0 && k <= i);
+  if (shown[0] === i) return true;
+  const prev = shown[shown.length - 2];
+  const a = starts.value[i];
+  const b = prev === undefined ? undefined : starts.value[prev];
+  return !!a && !!b && a.toDateString() !== b.toDateString();
+}
+
+/** The steps that take time, for the ribbon of the whole bake. */
+const ribbonSteps = computed(() => props.steps.filter(s => s.hours >= 0.25 && !s.skipped));
+
+/** One quiet line each, in place of banners. */
+const statusLines = computed(() => {
+  const lines: { key: string; kind: "fitted" | "warn" | "note"; text: string }[] = [];
+  const fitted = props.fitResult;
+  if (fitted?.possible) lines.push({ key: "fitted", kind: "fitted", text: i18n.t("baking.timeline.fitted", { hours: hoursText(fitted.availableHours) }) });
+  else if (fitted) lines.push({ key: "impossible", kind: "warn", text: i18n.t("baking.timeline.fit-impossible", { hours: hoursText(fitted.minHours) }) });
+  else if (startPassed.value) lines.push({ key: "passed", kind: "warn", text: i18n.t("baking.timeline.start-passed") });
+  if (statusText.value) lines.push({ key: "status", kind: "warn", text: statusText.value });
+  if (props.result?.outsideChart) lines.push({ key: "chart", kind: "note", text: i18n.t("baking.yeast-clock.outside-chart") });
+  if (props.result?.prefermentIsEnough) lines.push({ key: "enough", kind: "note", text: i18n.t("baking.yeast-clock.preferment-enough", { name: props.prefermentName ?? "" }) });
+  return lines;
+});
+
+function gramsNumber(g: number) {
+  const digits = g < 1 ? 2 : g < 10 ? 1 : 0;
+  return g.toLocaleString(i18n.locale.value, { maximumFractionDigits: digits, minimumFractionDigits: digits ? 1 : 0 });
+}
+
+/** An item's name, saying "as needed" when it has no grams and its name does not. */
+function itemName(item: MixItem) {
+  if (item.grams !== null) return item.name;
+  const asNeeded = i18n.t("baking.timeline.as-needed");
+  return item.name.toLowerCase().includes(asNeeded.toLowerCase()) ? item.name : `${item.name}, ${asNeeded}`;
 }
 
 /** When to turn the oven on: an hour ahead for a very hot oven, else 45 minutes. */
@@ -649,165 +677,665 @@ const waterText = computed(() => {
 </script>
 
 <style scoped>
+/* A set cookbook page: ink type, hairlines and space. Color is kept for meaning:
+   phase tints on the rail (warm rise, fridge, oven), ember for the oven, and
+   primary only for what the app calculates or what you can change. */
 .tl {
+  --ink: rgba(var(--v-theme-on-surface), 0.87);
+  --ink-2: rgba(var(--v-theme-on-surface), 0.66);
+  --ink-3: rgba(var(--v-theme-on-surface), 0.48);
+  --hair: rgba(var(--v-theme-on-surface), 0.08);
+  --rule: rgba(var(--v-theme-on-surface), 0.14);
+  --neutral: rgba(var(--v-theme-on-surface), 0.3);
+  --accent: rgb(var(--v-theme-primary));
+  --accent-ink: color-mix(in srgb, rgb(var(--v-theme-primary)) 76%, #000);
+  --ember: #b4461c;
+  --warm: #b07a2e;
+  --cool: #5e7488;
+  --warn: #b7700f;
   display: grid;
-  gap: 12px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--ink);
 }
 
+.v-theme--dark .tl {
+  --accent-ink: rgb(var(--v-theme-primary));
+  --ember: #f29a64;
+  --warm: #dcb072;
+  --cool: #97adc1;
+  --warn: #e6b04c;
+}
+
+/* ---------------------------------------------------------------- header */
 .tl__head {
+  display: grid;
+  gap: 16px;
+  padding-bottom: 24px;
+  margin-bottom: 28px;
+  border-bottom: 1px solid var(--hair);
+}
+
+.tl__toolbar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px 16px;
+  gap: 8px;
+  margin-left: -8px;
 }
 
-.tl__head-actions {
+.tl__toolbar-end {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-}
-
-.tl__when-card {
-  display: grid;
-  gap: 2px;
-}
-
-.tl__ready {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 8px;
-}
-
-.tl__ready-label {
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: rgba(var(--v-theme-on-surface), 0.6);
-}
-
-.tl__ready-time {
-  font-size: 22px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  color: rgb(var(--v-theme-primary));
-}
-
-.tl__start {
-  font-size: 13px;
-  color: rgba(var(--v-theme-on-surface), 0.65);
-}
-
-.tl__chips {
-  display: flex;
-  flex-wrap: wrap;
   gap: 6px;
 }
 
-.tl__chip {
+.tl :deep(.segmented) {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--hair);
+  border-radius: 8px;
+}
+
+.tl :deep(.segmented__option) {
+  color: var(--ink-3);
+  font-weight: 500;
+}
+
+.tl :deep(.segmented__option--active) {
+  background: rgba(var(--v-theme-on-surface), 0.07);
+  color: var(--ink);
+  box-shadow: none;
+}
+
+.tl__facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 20px 0;
+}
+
+.tl__fact {
+  display: grid;
+  min-width: 0;
+  padding-right: 32px;
+}
+
+.tl__fact + .tl__fact {
+  padding-left: 32px;
+  border-left: 1px solid var(--hair);
+}
+
+.tl__eyebrow {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 2px 10px;
-  border-radius: 999px;
+  gap: 6px;
+  margin-bottom: 2px;
   font-size: 12.5px;
   font-weight: 500;
+  letter-spacing: 0.01em;
+  color: var(--ink-3);
+}
+
+.tl__display {
+  font-size: 36px;
+  line-height: 1.1;
+  font-weight: 300;
+  letter-spacing: -0.015em;
+  font-variant-numeric: tabular-nums lining-nums;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.tl__display small {
+  margin-left: 5px;
+  font-size: 15px;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  color: var(--ink-3);
+}
+
+.tl__display-day {
+  margin-right: 0.1em;
+  color: var(--ink-2);
+}
+
+.tl__sub {
+  margin-top: 6px;
+  font-size: 13.5px;
+  color: var(--ink-2);
   font-variant-numeric: tabular-nums;
-  background: rgba(var(--v-theme-on-surface), 0.06);
 }
 
-.tl__oven {
-  --oven: #c2410c;
+.tl__fact--oven {
+  position: relative;
+}
+
+.tl__fact--oven .tl__eyebrow .v-icon {
+  color: var(--ember);
+  opacity: 0.85;
+}
+
+.tl__fact--oven .tl__display {
+  color: var(--ember);
+  font-weight: 400;
+}
+
+/* A short ember rule under the oven: warmth without a glow. */
+.tl__fact--oven .tl__display::after {
+  content: "";
+  display: block;
+  width: 24px;
+  height: 1.5px;
+  margin-top: 6px;
+  background: color-mix(in srgb, var(--ember) 60%, transparent);
+}
+
+/* The shape of the whole bake: warm rises, the fridge, the oven. */
+.tl__ribbon {
   display: flex;
-  align-items: center;
+  gap: 3px;
+  height: 2px;
+  max-width: 420px;
+}
+
+.tl__ribbon > span {
+  --c: var(--neutral);
+  border-radius: 2px;
+  background: var(--c);
+  opacity: 0.45;
+}
+
+.tl__ribbon--preferment,
+.tl__ribbon--bulk,
+.tl__ribbon--proof {
+  --c: var(--warm) !important;
+  opacity: 0.6 !important;
+}
+
+.tl__ribbon--cold {
+  --c: var(--cool) !important;
+  opacity: 0.6 !important;
+}
+
+.tl__ribbon--bake {
+  --c: var(--ember) !important;
+  opacity: 0.85 !important;
+}
+
+.tl__status {
+  display: flex;
+  align-items: baseline;
   gap: 10px;
-  padding: 8px 14px;
-  border: 1px solid color-mix(in srgb, var(--oven) 40%, transparent);
-  border-radius: 10px;
-  color: var(--oven);
-  background: color-mix(in srgb, var(--oven) 8%, transparent);
+  margin: -8px 0 0;
+  max-width: 72ch;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--ink-2);
 }
 
-.v-theme--dark .tl__oven {
-  --oven: #fdba74;
+.tl__status + .tl__status {
+  margin-top: -14px;
 }
 
-.tl__oven--banner {
-  padding: 10px 16px;
+.tl__status::before {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--status, var(--ink-3));
+  transform: translateY(-1px);
 }
 
-.tl__oven-label {
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
+.tl__status--fitted {
+  --status: var(--accent);
+}
+
+.tl__status--warn {
+  --status: var(--warn);
+  color: var(--ink);
+}
+
+/* ---------------------------------------------------------------- classic steps */
+.tl__list {
+  list-style: none;
+  margin: 0;
+  padding: 18px 0 0;
+}
+
+.tl__step {
+  --phase: var(--neutral);
+  position: relative;
+  display: grid;
+  grid-template-columns: 76px 20px minmax(0, 1fr);
+  column-gap: 14px;
+  padding-bottom: 28px;
+}
+
+.tl__step--preferment,
+.tl__step--bulk,
+.tl__step--proof {
+  --phase: var(--warm);
+}
+
+.tl__step--cold {
+  --phase: var(--cool);
+}
+
+.tl__step--bake {
+  --phase: var(--ember);
+}
+
+/* The rail after a dot is the time in that step. */
+.tl__step::before {
+  content: "";
+  position: absolute;
+  top: 20px;
+  bottom: 2px;
+  left: calc(76px + 14px + 9.5px);
+  width: 1px;
+  background: var(--rule);
+}
+
+.tl__step--rest::before {
+  left: calc(76px + 14px + 9px);
+  width: 2px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--phase) 55%, transparent);
+  box-shadow: 0 0 12px 1px color-mix(in srgb, var(--phase) 16%, transparent);
+}
+
+/* Warm for the build's warm hours, then cool for its fridge hours. */
+.tl__step--chills::before {
+  box-shadow: none;
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--warm) 55%, transparent) calc(var(--split, 30%) - 8px),
+    color-mix(in srgb, var(--cool) 60%, transparent) calc(var(--split, 30%) + 8px)
+  );
+}
+
+.tl__step:last-child::before {
+  display: none;
+}
+
+.tl__dot {
+  position: relative;
+  z-index: 1;
+  width: 9px;
+  height: 9px;
+  margin: 6px auto 0;
+  border: 1.5px solid var(--neutral);
+  border-radius: 50%;
+  background: rgb(var(--v-theme-surface));
+}
+
+.tl__step--rest .tl__dot {
+  border-color: var(--phase);
+  background: var(--phase);
+}
+
+.tl__step--bake .tl__dot {
+  width: 11px;
+  height: 11px;
+  margin-top: 5px;
+  border-color: var(--ember);
+  background: var(--ember);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ember) 14%, transparent);
+}
+
+.tl__step--untimed .tl__dot,
+.tl__step--skipped .tl__dot {
+  border-style: dashed;
+  background: transparent;
+}
+
+.tl__step--skipped .tl__body {
+  opacity: 0.6;
+}
+
+.tl__when {
+  padding-top: 1px;
+  text-align: right;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-2);
+}
+
+.tl__when small,
+.tlm__time small {
+  margin-left: 2px;
+  font-size: 10.5px;
+  letter-spacing: 0.04em;
+  color: var(--ink-3);
+}
+
+/* The weekday sits just above the time, like a chapter mark, only when the day changes. */
+.tl__when .tl__day {
+  display: block;
+  margin-top: -17px;
+  margin-bottom: 1px;
+  line-height: 16px;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.tl__body {
+  position: relative;
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.tl__title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 12px;
+}
+
+.tl__title {
+  font-size: 15px;
+  line-height: 1.35;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  color: var(--ink);
+}
+
+.tl__meta {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.tl__meta > span + span::before {
+  content: "·";
+  margin: 0 6px;
+}
+
+.tl__meta--cold {
+  color: var(--cool);
+}
+
+.tl__meta-icon {
+  margin-right: 3px;
+  opacity: 0.7;
+  vertical-align: -1px;
+}
+
+/* ---------------------------------------------------------------- oven at the bake step */
+.tl__oven {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  padding: 1px 0 1px 12px;
+  border-left: 2px solid var(--ember);
+  color: var(--ink);
 }
 
 .tl__oven-temp {
-  font-size: 20px;
-  font-weight: 700;
+  font-size: 17px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: var(--ember);
   font-variant-numeric: tabular-nums;
-  line-height: 1.2;
-}
-
-.tl__oven--banner .tl__oven-temp {
-  font-size: 24px;
 }
 
 .tl__oven-alt {
-  font-size: 14px;
-  font-weight: 500;
-  opacity: 0.75;
+  font-size: 13px;
+  color: var(--ink-3);
 }
 
 .tl__oven-note {
+  flex-basis: 100%;
   font-size: 13px;
-  color: rgba(var(--v-theme-on-surface), 0.75);
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
 }
 
+/* ---------------------------------------------------------------- what goes in */
 .tl__mix {
-  display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
-  gap: 2px 12px;
-  margin: 0;
-  padding: 8px 12px;
+  margin: 2px 0 0;
+  padding: 4px 0;
   list-style: none;
-  border-left: 3px solid rgba(var(--v-theme-primary), 0.5);
-  border-radius: 0 8px 8px 0;
-  font-size: 13.5px;
-  background: rgba(var(--v-theme-on-surface), 0.03);
+  max-width: 380px;
+  border-top: 1px solid var(--hair);
+  border-bottom: 1px solid var(--hair);
+  font-size: 14px;
+  line-height: 1.45;
 }
 
 .tl__mix li {
-  display: contents;
+  display: grid;
+  grid-template-columns: 4.25rem minmax(0, 1fr);
+  column-gap: 14px;
+  padding: 3px 0;
 }
 
-.tl__mix--yeast {
-  color: rgb(var(--v-theme-primary));
-}
-
-.tl__mix--yeast .tl__mix-name {
-  font-weight: 600;
+/* The calculated line sets itself apart. */
+.tl__mix li.tl__mix--yeast {
+  margin-top: 4px;
+  padding-top: 7px;
+  border-top: 1px dashed var(--hair);
 }
 
 .tl__mix-g {
-  font-weight: 650;
-  font-variant-numeric: tabular-nums;
   text-align: right;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
 }
 
-/* Modernist: ingredients by step on the left, the procedure on the right. */
+.tl__mix-unit {
+  margin-left: 2px;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--ink-3);
+}
+
+.tl__mix-name {
+  color: var(--ink-2);
+}
+
+.tl__mix--yeast .tl__mix-g {
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+
+.tl__mix--yeast .tl__mix-g::before {
+  content: "";
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  margin-right: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  vertical-align: middle;
+  transform: translateY(-2px);
+}
+
+.tl__mix--yeast .tl__mix-name {
+  color: var(--ink);
+}
+
+.tl__mix-pct {
+  margin-left: 6px;
+  font-size: 12px;
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+
+.tl__yeast {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  font-size: 13.5px;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.tl__yeast strong {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--accent-ink);
+}
+
+/* ---------------------------------------------------------------- fields */
+.tl__fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 4px 20px;
+}
+
+.tl__fields :deep(.tl__field) {
+  flex: 0 0 88px;
+  max-width: 88px;
+}
+
+.tl__fields :deep(.tl__field--wide) {
+  flex: 0 0 132px;
+  max-width: 132px;
+}
+
+.tl__fields :deep(.tl__field--cold) {
+  margin-left: 8px;
+}
+
+.tl__fields :deep(.tl__field--cold .v-field-label) {
+  color: var(--cool);
+}
+
+.tl__fields :deep(.tl__field--cold .v-field__outline) {
+  color: var(--cool);
+  --v-field-border-opacity: 0.45;
+}
+
+.tl :deep(.v-field) {
+  --v-field-padding-start: 0;
+  --v-field-padding-end: 0;
+  --v-field-input-padding-top: 14px;
+  --v-field-input-padding-bottom: 3px;
+}
+
+.tl :deep(.v-field__input) {
+  min-height: 36px;
+  font-size: 15px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.tl :deep(.v-field__outline) {
+  --v-field-border-opacity: 0.16;
+  --v-field-border-width: 1px;
+}
+
+.v-theme--dark .tl :deep(.v-field__outline) {
+  --v-field-border-opacity: 0.24;
+}
+
+.tl :deep(.v-field:hover .v-field__outline) {
+  --v-field-border-opacity: 0.4;
+}
+
+.tl :deep(.v-field-label) {
+  font-size: 12.5px;
+  color: var(--ink-3);
+  opacity: 1;
+}
+
+.tl :deep(.v-field-label--floating) {
+  font-size: 11.5px;
+  letter-spacing: 0.01em;
+}
+
+.tl :deep(.v-field__suffix) {
+  align-self: flex-end;
+  padding-left: 3px;
+  padding-bottom: 5px;
+  line-height: 1;
+  font-size: 13px;
+  color: var(--ink-3);
+  opacity: 1;
+}
+
+/* Fitted hours read as calculated text, not as greyed-out boxes. */
+.tl :deep(.v-field--disabled) {
+  opacity: 1;
+}
+
+.tl :deep(.v-field--disabled .v-field__input) {
+  color: var(--ink-2);
+}
+
+.tl :deep(.v-field--disabled .v-field__outline::before) {
+  border-style: dotted;
+  opacity: 0.5;
+}
+
+.tl__note {
+  flex: 1 1 200px;
+  padding-bottom: 5px;
+  font-size: 13px;
+  color: var(--ink-3);
+}
+
+.tl__muted {
+  font-size: 12.5px;
+  color: var(--ink-3);
+}
+
+.tl__body :deep(.pre__text),
+.tl__body :deep(.pre__muted) {
+  max-width: 60ch;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--ink-2);
+}
+
+.tl__add {
+  margin: -2px 0 0 -8px;
+}
+
+.tl__add :deep(.v-btn) {
+  color: var(--ink-2);
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.tl__add :deep(.v-btn:hover) {
+  color: var(--accent-ink);
+}
+
+/* ---------------------------------------------------------------- Modernist */
+.tl--modernist .tl__head {
+  border-bottom: 0;
+  margin-bottom: 8px;
+}
+
+.tlm .tl__oven {
+  border-left: 0;
+  padding-left: 0;
+}
 .tlm {
   --rule: rgba(var(--v-theme-on-surface), 0.14);
-  --muted: rgba(var(--v-theme-on-surface), 0.55);
   width: 100%;
   border-collapse: collapse;
-  border-top: 2px solid rgb(var(--v-theme-on-surface));
+  border-top: 1.5px solid var(--ink);
   font-size: 14px;
-  line-height: 1.45;
+  line-height: 1.5;
 }
 
 .tlm__col-ingredient {
@@ -825,17 +1353,21 @@ const waterText = computed(() => {
   font-weight: 600;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--muted);
+  color: var(--ink-3);
   border-bottom: 1px solid var(--rule);
 }
 
 .tlm td {
-  padding: 7px 12px 7px 0;
+  padding: 6px 12px 6px 0;
   vertical-align: top;
 }
 
 .tlm__block {
   border-bottom: 1px solid var(--rule);
+}
+
+.tlm__block tr + tr td:not(.tlm__procedure) {
+  border-top: 1px solid var(--hair);
 }
 
 .tlm__block--skipped {
@@ -850,45 +1382,65 @@ const waterText = computed(() => {
 }
 
 .tlm__ingredient {
-  font-weight: 500;
-}
-
-.tlm__grams {
-  font-weight: 650;
+  color: var(--ink-2);
 }
 
 .tlm__ingredient--yeast {
-  font-weight: 650;
-  color: rgb(var(--v-theme-primary));
+  color: var(--ink);
+}
+
+.tlm__grams {
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.tlm__grams--yeast {
+  font-weight: 600;
+  color: var(--accent-ink);
 }
 
 .tlm__note {
   display: block;
-  font-size: 12px;
-  font-weight: 400;
-  color: var(--muted);
+  font-size: 11.5px;
+  color: var(--ink-3);
 }
 
 .tlm__procedure {
-  padding-left: 16px !important;
+  padding-left: 18px !important;
   border-left: 1px solid var(--rule);
+}
+
+.tlm__block--rest.tlm__block--preferment .tlm__procedure,
+.tlm__block--rest.tlm__block--bulk .tlm__procedure,
+.tlm__block--rest.tlm__block--proof .tlm__procedure {
+  border-left: 1px solid color-mix(in srgb, var(--warm) 60%, transparent);
+}
+
+.tlm__block--rest.tlm__block--cold .tlm__procedure {
+  border-left: 1px solid color-mix(in srgb, var(--cool) 60%, transparent);
+}
+
+.tlm__block--bake .tlm__procedure {
+  border-left: 2px solid var(--ember);
 }
 
 .tlm__step {
   display: grid;
-  grid-template-columns: 22px minmax(0, 1fr);
-  gap: 8px;
+  grid-template-columns: 24px minmax(0, 1fr);
+  gap: 10px;
 }
 
 .tlm__number {
-  font-weight: 700;
+  padding-top: 1px;
+  font-size: 13px;
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
-  color: rgb(var(--v-theme-primary));
+  color: var(--ink-3);
 }
 
 .tlm__step-body {
   display: grid;
-  gap: 8px;
+  gap: 10px;
   min-width: 0;
 }
 
@@ -901,180 +1453,81 @@ const waterText = computed(() => {
 }
 
 .tlm__title {
-  font-weight: 650;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.tlm__title .tl__meta {
+  margin-left: 10px;
 }
 
 .tlm__time {
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
-  color: rgb(var(--v-theme-primary));
+  color: var(--ink-2);
+}
+
+.tlm__time .tl__day {
+  margin-right: 5px;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.tlm__text {
+  max-width: 62ch;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--ink-2);
 }
 
 .tlm__text :deep(p) {
   margin: 0 0 6px;
 }
 
-.tl__list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.tl__step {
-  position: relative;
-  display: grid;
-  grid-template-columns: 112px 18px minmax(0, 1fr);
-  gap: 0 10px;
-  padding-bottom: 14px;
-}
-
-/* The line between the dots. */
-.tl__step::before {
-  content: "";
-  position: absolute;
-  left: calc(112px + 10px + 8px);
-  top: 14px;
-  bottom: -2px;
-  width: 2px;
-  background: rgba(var(--v-theme-on-surface), 0.1);
-}
-
-.tl__step:last-child::before {
-  display: none;
-}
-
-.tl__when {
-  padding-top: 1px;
-  font-size: 13px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-  color: rgb(var(--v-theme-primary));
-  white-space: nowrap;
-}
-
-.tl__dot {
-  position: relative;
-  z-index: 1;
-  width: 12px;
-  height: 12px;
-  margin: 4px 3px 0;
-  border: 2px solid rgba(var(--v-theme-on-surface), 0.3);
-  border-radius: 50%;
-  background: rgb(var(--v-theme-surface));
-}
-
-.tl__step--lead:not(.tl__step--other) .tl__dot {
-  border-color: rgb(var(--v-theme-primary));
-  background: rgb(var(--v-theme-primary));
-}
-
-.tl__step--skipped .tl__dot {
-  border-style: dashed;
-  background: rgb(var(--v-theme-surface));
-}
-
-.tl__body {
-  display: grid;
-  gap: 8px;
-  min-width: 0;
-}
-
-.tl__title-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 2px 12px;
-  font-size: 14px;
-}
-
-.tl__title {
-  font-weight: 500;
-}
-
-.tl__step--lead:not(.tl__step--other) .tl__title {
-  font-weight: 650;
-}
-
-.tl__dur {
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
-  color: rgba(var(--v-theme-on-surface), 0.6);
-}
-
-.tl__fields {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-
-.tl__fields :deep(.tl__field) {
-  flex: 1 1 104px;
-  max-width: 132px;
-}
-
-.tl__fields :deep(.tl__field--wide) {
-  flex-basis: 150px;
-  max-width: 180px;
-}
-
-.tl__note {
-  flex: 1 1 200px;
-}
-
-.tl__muted {
-  font-size: 12.5px;
-  color: rgba(var(--v-theme-on-surface), 0.6);
-}
-
-.tl__yeast {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 8px;
-  padding: 8px 12px;
-  border-radius: 10px;
-  font-size: 14px;
-  font-variant-numeric: tabular-nums;
-  background: rgba(var(--v-theme-primary), 0.1);
-}
-
-.tl__yeast strong {
-  font-size: 16px;
-  color: rgb(var(--v-theme-primary));
-}
-
-.tl__yeast--small {
-  padding: 6px 10px;
-  font-size: 13px;
-  background: rgba(var(--v-theme-primary), 0.06);
-}
-
-.tl__yeast--small strong {
-  font-size: 14px;
-}
-
-.tl__add {
-  margin: -4px 0 0 -8px;
+/* ---------------------------------------------------------------- how this works */
+.tl__help {
+  margin-top: 12px;
 }
 
 .tl__help :deep(.v-expansion-panel) {
-  border: 1px solid rgba(var(--v-theme-on-surface), 0.09);
-  border-radius: 10px;
+  border: 0;
+  border-top: 1px solid var(--hair);
+  border-radius: 0 !important;
+  background: transparent;
+}
+
+.tl__help :deep(.v-expansion-panel-title) {
+  min-height: 44px !important;
+  padding: 12px 0;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--ink-2);
+}
+
+.tl__help :deep(.v-expansion-panel-title__overlay) {
+  display: none;
+}
+
+.tl__help :deep(.v-expansion-panel-text__wrapper) {
+  padding: 4px 0 16px;
 }
 
 .tl__help p {
+  max-width: 64ch;
   font-size: 13.5px;
-  line-height: 1.55;
+  line-height: 1.6;
+  color: var(--ink-2);
 }
 
 .tl__adjust {
   max-width: 260px;
 }
 
+/* ---------------------------------------------------------------- narrow */
 @media (max-width: 700px) {
   .tlm,
   .tlm tbody,
@@ -1098,26 +1551,102 @@ const waterText = computed(() => {
     padding-right: 0;
   }
 
-  .tlm__procedure {
+  .tlm .tlm__procedure {
     grid-column: 1 / -1;
     grid-row: 1;
-    padding: 12px 0 6px !important;
-    border-left: 0;
+    padding: 12px 0 6px 12px !important;
   }
 }
 
 @media (max-width: 600px) {
+  .tl__facts {
+    display: grid;
+    grid-template-columns: 1fr;
+    row-gap: 16px;
+  }
+
+  .tl__fact {
+    padding-right: 0;
+  }
+
+  .tl__fact + .tl__fact {
+    padding: 14px 0 0;
+    border-left: 0;
+    border-top: 1px solid var(--hair);
+  }
+
+  .tl__display {
+    font-size: 30px;
+  }
+
+  .tl__ribbon {
+    max-width: none;
+  }
+
   .tl__step {
-    grid-template-columns: 78px 18px minmax(0, 1fr);
+    grid-template-columns: 54px 16px minmax(0, 1fr);
+    column-gap: 10px;
+    padding-bottom: 24px;
   }
 
   .tl__step::before {
-    left: calc(78px + 10px + 8px);
+    left: calc(54px + 10px + 7.5px);
+  }
+
+  .tl__step--rest::before {
+    left: calc(54px + 10px + 7px);
   }
 
   .tl__when {
-    font-size: 12px;
-    white-space: normal;
+    font-size: 12.5px;
+  }
+
+  .tl__when small {
+    display: block;
+    margin: 0;
+    font-size: 10px;
+    line-height: 1.2;
+  }
+
+  .tl__mix {
+    max-width: none;
+  }
+
+  .tl__mix li {
+    grid-template-columns: 4rem minmax(0, 1fr);
+    column-gap: 10px;
+  }
+
+  .tl__mix li.tl__mix--plain {
+    grid-template-columns: 1fr;
+  }
+
+  .tl__mix-pct {
+    display: block;
+    margin: 0;
+  }
+
+  .tl__fields {
+    gap: 4px 12px;
+  }
+
+  .tl__fields :deep(.tl__field) {
+    flex-basis: 64px;
+    max-width: 64px;
+  }
+
+  .tl__fields :deep(.tl__field--cold) {
+    margin-left: 0;
+  }
+
+  .tl__fields :deep(.tl__field--wide) {
+    flex-basis: 96px;
+    max-width: 96px;
+  }
+
+  .tl__note {
+    flex-basis: 100%;
+    padding-bottom: 0;
   }
 }
 </style>

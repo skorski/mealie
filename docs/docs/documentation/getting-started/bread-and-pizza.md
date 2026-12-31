@@ -127,9 +127,14 @@ step's linked ingredients come first; otherwise, an ingredient goes to the
 step whose text names it. The calculated yeast is highlighted with its
 percentage.
 
-The oven temperature shows in large type above the steps and at the bake
-step, in both °F and °C, with the bake time and when to preheat: 45 minutes
-before, or an hour for an oven at 500 °F (260 °C) or hotter.
+At the top, the ready time and the oven temperature sit side by side. The
+oven shows again at the bake step, in both °F and °C, with the bake time and
+when to preheat: 45 minutes before, or an hour for an oven at 500 °F (260 °C)
+or hotter. A thin line under them shows the shape of the whole bake. Along
+the steps, the line is amber while the dough rises warm, slate blue while it's
+in the fridge, and ember at the oven. A filled dot means the dough is resting;
+a hollow dot means it's hands-on. Notes such as "the rise is fitted to your
+time" show as one line under the header.
 
 For doughs with commercial yeast, the timeline calculates the yeast by
 default. The bulk, fridge and proof steps and the preferment build have their

@@ -21,7 +21,8 @@
             suffix="g"
             :label="$t('baking.preferment-on-hand')"
             density="compact"
-            variant="outlined"
+            variant="underlined"
+            color="primary"
             hide-details
             class="pre__field"
             @update:model-value="emit('update:onHandG', $event === null ? null : Math.max(0, $event))"
@@ -34,7 +35,8 @@
             suffix="%"
             :label="$t('baking.preferment-hydration')"
             density="compact"
-            variant="outlined"
+            variant="underlined"
+            color="primary"
             hide-details
             class="pre__field"
             @update:model-value="$event !== null && $event >= 0 && emit('update:hydration', $event)"
@@ -143,11 +145,12 @@ function setMode(mode: string) {
 .pre__fields {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  align-items: flex-end;
+  gap: 4px 20px;
 }
 
 .pre__field {
-  flex: 0 0 160px;
+  flex: 0 0 132px;
 }
 
 .pre__muted {

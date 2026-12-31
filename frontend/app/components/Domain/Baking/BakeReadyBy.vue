@@ -3,16 +3,18 @@
     <template #activator="{ props: activator }">
       <v-btn
         v-bind="activator"
-        variant="tonal"
+        variant="text"
         rounded="lg"
+        size="small"
         class="ready-by"
         :prepend-icon="$globals.icons.clockOutline"
+        :append-icon="$globals.icons.chevronDown"
         :aria-label="$t('baking.timeline.timing')"
       >
         {{ mode === "now" ? $t("baking.timeline.start-now") : $t("baking.timeline.ready-by-time", { time: label }) }}
       </v-btn>
     </template>
-    <v-card rounded="lg" class="ready-by__card">
+    <v-card rounded="xl" elevation="0" class="ready-by__card">
       <div class="ready-by__mode">
         <InsightSegmented v-model="mode" :options="modeOptions" :label="$t('baking.timeline.timing')" />
       </div>
@@ -26,6 +28,7 @@
           :model-value="date"
           :min="today"
           hide-header
+          color="primary"
           show-adjacent-months
           density="compact"
           @update:model-value="setDate"
@@ -36,16 +39,24 @@
             :items="times"
             :label="$t('baking.timeline.time')"
             density="compact"
-            variant="outlined"
+            variant="underlined"
+            color="primary"
             hide-details
             @update:model-value="setTime"
           />
-          <span class="ready-by__have" :class="{ 'text-error': availableHours <= 0 }">
+          <span class="ready-by__have" :class="{ 'ready-by__have--past': availableHours <= 0 }">
             {{ availableHours > 0 ? $t("baking.timeline.you-have", { hours: hoursText(availableHours) }) : $t("baking.timeline.in-past") }}
           </span>
         </div>
 
-        <v-radio-group v-model="fit" hide-details class="ready-by__fit" :disabled="!fitApplies">
+        <v-radio-group
+          v-model="fit"
+          hide-details
+          density="compact"
+          color="primary"
+          class="ready-by__fit"
+          :disabled="!fitApplies"
+        >
           <v-radio :value="true">
             <template #label>
               <span>
@@ -69,7 +80,7 @@
       </template>
 
       <div class="ready-by__done">
-        <v-btn color="primary" variant="flat" rounded="lg" @click="menu = false">
+        <v-btn color="primary" variant="text" size="small" rounded="lg" @click="menu = false">
           {{ $t("general.done") }}
         </v-btn>
       </div>
@@ -154,72 +165,142 @@ function hoursText(h: number) {
   return minutes ? i18n.t("pizza.dough-calc.hours-minutes", { h: hours, m: minutes }) : i18n.t("pizza.dough-calc.hours", { h: hours });
 }
 
-const label = computed(() =>
-  current.value.toLocaleString(i18n.locale.value, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }),
-);
+/** "Fri 9:00 AM" within the week, with the date after that. */
+const label = computed(() => {
+  const soon = current.value.getTime() - Date.now() < 6 * 24 * 3_600_000;
+  return current.value.toLocaleString(
+    i18n.locale.value,
+    soon ? { weekday: "short", hour: "numeric", minute: "2-digit" } : { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" },
+  );
+});
 </script>
 
 <style scoped>
 .ready-by {
-  text-transform: none;
+  height: 30px;
+  padding: 0 8px;
+  font-size: 13px;
+  font-weight: 500;
   letter-spacing: 0;
+  text-transform: none;
   font-variant-numeric: tabular-nums;
+  color: rgba(var(--v-theme-on-surface), 0.72);
+}
+
+.ready-by:hover {
+  color: rgb(var(--v-theme-on-surface));
 }
 
 .ready-by__card {
   width: 340px;
   max-width: calc(100vw - 24px);
+  padding: 4px 4px 8px;
+  box-shadow:
+    0 16px 40px -12px rgba(0, 0, 0, 0.22),
+    0 0 0 1px rgba(var(--v-theme-on-surface), 0.08) !important;
 }
 
 .ready-by__mode {
-  padding: 12px 12px 4px;
+  padding: 10px 10px 4px;
+}
+
+.ready-by__mode :deep(.segmented) {
+  display: flex;
+  background: transparent;
+  box-shadow: inset 0 0 0 1px rgba(var(--v-theme-on-surface), 0.08);
+}
+
+.ready-by__mode :deep(.segmented__option) {
+  flex: 1;
+  color: rgba(var(--v-theme-on-surface), 0.55);
+}
+
+.ready-by__mode :deep(.segmented__option--active) {
+  background: rgba(var(--v-theme-on-surface), 0.07);
+  color: rgba(var(--v-theme-on-surface), 0.87);
+  box-shadow: none;
 }
 
 .ready-by__hint {
-  margin: 4px 16px 8px;
+  margin: 6px 14px 8px;
   font-size: 13px;
-  color: rgba(var(--v-theme-on-surface), 0.65);
+  line-height: 1.5;
+  color: rgba(var(--v-theme-on-surface), 0.62);
+}
+
+.ready-by__card :deep(.v-date-picker) {
+  width: 100%;
+  background: transparent;
+}
+
+.ready-by__card :deep(.v-date-picker-month__day--today:not(.v-date-picker-month__day--selected) .v-btn) {
+  border-color: rgba(var(--v-theme-on-surface), 0.18);
+  color: inherit;
 }
 
 .ready-by__time {
   display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 0 12px 4px;
+  align-items: flex-end;
+  gap: 14px;
+  padding: 0 14px 8px;
 }
 
 .ready-by__time .v-select {
-  flex: 0 0 130px;
+  flex: 0 0 112px;
 }
 
 .ready-by__have {
+  padding-bottom: 6px;
   font-size: 13px;
-  font-weight: 600;
+  color: rgba(var(--v-theme-on-surface), 0.66);
+  font-variant-numeric: tabular-nums;
+}
+
+.ready-by__have--past {
+  color: #b7700f;
+}
+
+.v-theme--dark .ready-by__have--past {
+  color: #e6b04c;
 }
 
 .ready-by__fit {
-  padding: 4px 8px 0;
+  padding: 2px 0 0;
+}
+
+.ready-by__fit :deep(.v-radio) {
+  margin: 4px 10px;
+  padding: 8px 10px 8px 4px;
+  border-radius: 10px;
+  align-items: flex-start;
+  box-shadow: inset 0 0 0 1px rgba(var(--v-theme-on-surface), 0.08);
+}
+
+.ready-by__fit :deep(.v-selection-control--dirty) {
+  background: rgba(var(--v-theme-primary), 0.04);
+  box-shadow: inset 0 0 0 1px rgba(var(--v-theme-primary), 0.28);
 }
 
 .ready-by__fit :deep(.v-label) {
   opacity: 1;
-  padding: 4px 0;
+  padding: 2px 0;
+}
+
+.ready-by__fit strong {
+  font-size: 14px;
+  font-weight: 600;
 }
 
 .ready-by__sub {
   display: block;
   font-size: 12.5px;
-  line-height: 1.35;
-  color: rgba(var(--v-theme-on-surface), 0.65);
+  line-height: 1.4;
+  color: rgba(var(--v-theme-on-surface), 0.62);
 }
 
 .ready-by__done {
   display: flex;
   justify-content: flex-end;
-  padding: 4px 12px 12px;
-}
-
-.ready-by__card :deep(.v-date-picker) {
-  width: 100%;
+  padding: 0 10px;
 }
 </style>

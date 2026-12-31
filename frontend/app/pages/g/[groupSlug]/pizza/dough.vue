@@ -485,7 +485,8 @@
                   :items="prefermentItems"
                   :label="$t('pizza.dough-calc.preferment-kind')"
                   density="compact"
-                  variant="outlined"
+                  variant="underlined"
+                  color="primary"
                   hide-details
                   @update:model-value="c.setPrefermentKind"
                 />
@@ -498,7 +499,8 @@
                   suffix="%"
                   :label="$t('baking.timeline.flour-share')"
                   density="compact"
-                  variant="outlined"
+                  variant="underlined"
+                  color="primary"
                   hide-details
                 />
                 <BaseNumberInput
@@ -510,7 +512,8 @@
                   suffix="%"
                   :label="$t('baking.preferment-hydration')"
                   density="compact"
-                  variant="outlined"
+                  variant="underlined"
+                  color="primary"
                   hide-details
                 />
               </div>
@@ -777,11 +780,22 @@ function print() {
 .dough__pre-fields {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  align-items: flex-end;
+  gap: 4px 20px;
 }
 
 .dough__pre-fields > * {
-  flex: 0 0 160px;
+  flex: 0 0 132px;
+}
+
+@media (max-width: 600px) {
+  .dough__pre-fields {
+    gap: 4px 12px;
+  }
+
+  .dough__pre-fields > * {
+    flex-basis: 96px;
+  }
 }
 
 .dough__columns {
