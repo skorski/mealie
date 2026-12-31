@@ -101,8 +101,16 @@ def test_batches_belong_to_the_household(api_client: TestClient, baker: TestUser
     assert batch["id"] not in {b["id"] for b in api_client.get(api_routes.baking_batches, headers=h2_user.token).json()}
     assert api_client.delete(api_routes.baking_batches_item_id(batch["id"]), headers=h2_user.token).status_code == 404
 
+    bake = create_bake(api_client, baker, {"title": "Batch bake", "batchId": batch["id"]})
+
     assert api_client.delete(api_routes.baking_batches_item_id(batch["id"]), headers=baker.token).status_code == 200
     assert api_client.get(api_routes.baking_batches_item_id(batch["id"]), headers=baker.token).status_code == 404
+
+    # SQLite does not enforce ON DELETE SET NULL, so the bake can keep the old batch id. It must stay editable.
+    edit = {"title": "Batch bake", "batchId": batch["id"], "notes": "Still editable"}
+    response = api_client.put(api_routes.baking_bakes_item_id(bake["id"]), json=edit, headers=baker.token)
+    assert response.status_code == 200, response.text
+    assert api_client.delete(api_routes.baking_bakes_item_id(bake["id"]), headers=baker.token).status_code == 200
 
 
 def test_bake_summary_and_best(api_client: TestClient, baker: TestUser, h2_user: TestUser):

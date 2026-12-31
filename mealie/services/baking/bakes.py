@@ -93,14 +93,23 @@ class BakeLogService:
         if build is None or build.group_id != self.user.group_id or build.household_id != self.user.household_id:
             raise not_found("Pizza build not found")
 
-    def _check_refs(self, data: BakeLogCreate) -> None:
+    def _check_refs(self, data: BakeLogCreate, current: BakeLogModel | None = None) -> None:
+        """Checks the references that are new or changed. SQLite does not enforce the
+        SET NULL foreign keys, so an unchanged reference can point at a deleted row."""
+
+        def changed(field: str) -> UUID | None:
+            value = getattr(data, field)
+            if current is not None and value == getattr(current, field):
+                return None
+            return value
+
         batches = DoughBatchService(self.session, self.user)
-        batches.check_recipe(data.recipe_id)
-        if data.batch_id is not None:
-            batches.get(data.batch_id)
-        self._check_build(data.pizza_build_id)
-        if data.based_on_id is not None:
-            self.get(data.based_on_id)
+        batches.check_recipe(changed("recipe_id"))
+        if (batch_id := changed("batch_id")) is not None:
+            batches.get(batch_id)
+        self._check_build(changed("pizza_build_id"))
+        if (based_on_id := changed("based_on_id")) is not None:
+            self.get(based_on_id)
 
     def list_bakes(
         self, recipe_id: UUID | None, batch_id: UUID | None, pizza_build_id: UUID | None
@@ -136,7 +145,7 @@ class BakeLogService:
         bake = self.get(bake_id)
         if data.based_on_id == bake.id:
             raise HTTPException(400, detail=ErrorResponse.respond(message="A bake cannot be based on itself."))
-        self._check_refs(data)
+        self._check_refs(data, current=bake)
         self._apply(bake, data)
         self.session.commit()
         return bake_out(bake)
