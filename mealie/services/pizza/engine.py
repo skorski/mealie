@@ -13,6 +13,7 @@ import copy
 import itertools
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
+from typing import TypeVar
 from uuid import UUID
 
 import numpy as np
@@ -140,6 +141,9 @@ class Wildcard(Suggestion):
     jobs: dict[str, list[UUID]] = field(default_factory=dict)
     new_pairs: list[tuple[UUID, UUID]] = field(default_factory=list)
     closest_reference_id: UUID | None = None
+
+
+SuggestionT = TypeVar("SuggestionT", bound=Suggestion)
 
 
 @dataclass
@@ -575,7 +579,7 @@ class PizzaEngine:
         r = self._accent_batch(parts, style, candidates, q)
         return {c: float(r["score"][k]) for k, c in enumerate(candidates) if r["valid"][k]}
 
-    def _open_accent(self, s: Suggestion, excluded: set[int], q: Query, wildcard: bool = False) -> Suggestion:
+    def _open_accent(self, s: SuggestionT, excluded: set[int], q: Query, wildcard: bool = False) -> SuggestionT:
         """Add the accent cheese that lifts this pizza most, if one pairs well and lifts it enough."""
         if s.cheese_id is None or s.accent_id is not None:
             return s
