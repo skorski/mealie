@@ -72,7 +72,7 @@ def test_seed_loads_everything_once(api_client: TestClient, unique_user_fn_scope
     curated = session.query(FoodAffinityModel).filter_by(group_id=group_id, source="curated")
     assert curated.filter_by(is_clash=False).count() == 450
     assert curated.filter_by(is_clash=True).count() == 76
-    assert session.query(PizzaStyleModel).filter_by(group_id=group_id).count() == 8
+    assert session.query(PizzaStyleModel).filter_by(group_id=group_id).count() == 11
     references = api_client.get(api_routes.pizza_recipes, headers=user.token).json()
     assert len(references) == 24
     assert all(r["status"] == "ready" for r in references)
@@ -104,7 +104,7 @@ def test_baker_doughs_become_bases(api_client: TestClient, unique_user_fn_scoped
     assert api_client.post(api_routes.groups_seeders_baking, headers=user.token).status_code == 200
     seed(api_client, user, include_references=False)
     all_styles = styles(api_client, user)
-    assert len(all_styles) == 10
+    assert len(all_styles) == 13
     assert all_styles["your_pizza_dough"]["doughRecipeName"] == "Pizza Dough"
     assert all_styles["sfincione"]["doughGPerSqin"] == 5.7
     library = api_client.get(api_routes.pizza_library, headers=user.token).json()
@@ -537,7 +537,7 @@ def test_new_group_gets_all_pizza_data_one_time(api_client: TestClient, unique_u
 
     assert seed_group_defaults(session, user.group_id)
     all_styles = styles(api_client, user)
-    assert len(all_styles) == 10
+    assert len(all_styles) == 13
     assert all_styles["your_pizza_dough"]["doughRecipeName"] == "Pizza Dough"
     assert len(components(api_client, user)) == 81
     references = api_client.get(api_routes.pizza_recipes, headers=user.token).json()
@@ -545,7 +545,8 @@ def test_new_group_gets_all_pizza_data_one_time(api_client: TestClient, unique_u
     assert len(references) == 25
     assert "Sfincione" in {r["name"] for r in references}
     bread = api_client.get(api_routes.baking_recipes, params={"perPage": -1}, headers=user.token).json()
-    assert bread["total"] == 9
+    # the 9 Baker formulas and the 11 house crusts
+    assert bread["total"] == 20
 
     api_client.delete(api_routes.recipes_slug(references[0]["slug"]), headers=user.token)
     assert not needs_defaults(session, user.group_id)
@@ -665,6 +666,8 @@ def test_top_up_adds_new_components_once(api_client: TestClient, unique_user_fn_
         return {c.key for c in session.query(PizzaComponentModel).filter_by(group_id=group_id)}
 
     assert {"ricotta", "buffalo_sauce"} <= keys()
+    # the pizza seeder does not add Baker formulas, so the first top-up adds the formulas marked `since`
+    top_up_group(session, group_id)
     assert top_up_group(session, group_id) == 0
 
     # a group seeded before these were added to the seed

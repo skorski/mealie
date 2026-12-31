@@ -5,14 +5,115 @@
 /* Do not modify it by hand - just update the pydantic models and then re-run the script
 */
 
+export type BakePhotoTag = "top" | "underside" | "crumb" | "slice" | "dough" | "other";
 export type BakingRole =
   "flour" | "liquid" | "egg" | "fat" | "sugar" | "salt" | "yeast" | "starter" | "improver" | "inclusion" | "other";
 export type BakingStage = "preferment" | "dough" | "inclusion" | "finish" | "not_dough";
 export type BakingKind = "bread" | "pizza" | "none";
 export type BakingScaleMode = "update" | "new";
 export type BakingSourceMode = "browser_capture" | "single_url";
+export type DoughBatchForm = "round" | "pan";
+export type DoughBatchMode = "now" | "ready_by";
+export type DoughBatchStatus = "planned" | "in_progress" | "ready" | "done";
 export type FlourClass = "bread" | "all_purpose" | "00" | "whole_wheat" | "rye" | "spelt" | "semolina" | "other";
 
+export interface BakeCrustRecipeOut {
+  id: string;
+  slug: string;
+  name: string;
+}
+export interface BakeLogCreate {
+  recipeId?: string | null;
+  batchId?: string | null;
+  pizzaBuildId?: string | null;
+  basedOnId?: string | null;
+  title?: string | null;
+  bakedAt?: string | null;
+  ovenTempF?: number | null;
+  bakeMinutes?: number | null;
+  surface?: string | null;
+  rack?: string | null;
+  preheatMinutes?: number | null;
+  formula?: {
+    [k: string]: number;
+  } | null;
+  process?: {
+    [k: string]: number | string;
+  } | null;
+  experiment?: string | null;
+  rating?: number | null;
+  tags?: string[];
+  notes?: string | null;
+}
+export interface BakeLogOut {
+  recipeId: string | null;
+  batchId: string | null;
+  pizzaBuildId: string | null;
+  basedOnId: string | null;
+  title: string | null;
+  bakedAt: string;
+  ovenTempF: number | null;
+  bakeMinutes: number | null;
+  surface: string | null;
+  rack: string | null;
+  preheatMinutes: number | null;
+  formula: {
+    [k: string]: number;
+  } | null;
+  process: {
+    [k: string]: number | string;
+  } | null;
+  experiment: string | null;
+  rating: number | null;
+  tags: string[];
+  notes: string | null;
+  id: string;
+  groupId: string;
+  householdId: string;
+  userId: string | null;
+  userName: string | null;
+  isBest: boolean;
+  photos: BakePhotoOut[];
+  createdAt: string | null;
+  updateAt: string | null;
+}
+export interface BakePhotoOut {
+  id: string;
+  tag: BakePhotoTag;
+  position: number;
+  url: string;
+}
+export interface BakeLogUpdate {
+  recipeId?: string | null;
+  batchId?: string | null;
+  pizzaBuildId?: string | null;
+  basedOnId?: string | null;
+  title?: string | null;
+  bakedAt?: string | null;
+  ovenTempF?: number | null;
+  bakeMinutes?: number | null;
+  surface?: string | null;
+  rack?: string | null;
+  preheatMinutes?: number | null;
+  formula?: {
+    [k: string]: number;
+  } | null;
+  process?: {
+    [k: string]: number | string;
+  } | null;
+  experiment?: string | null;
+  rating?: number | null;
+  tags?: string[];
+  notes?: string | null;
+}
+export interface BakeSaveAsCrustCreate {
+  name: string;
+}
+export interface BakeSummaryOut {
+  last: BakeLogOut | null;
+  best: BakeLogOut | null;
+  count: number;
+}
 export interface BakingImportOut {
   slug: string;
   status: string;
@@ -398,6 +499,93 @@ export interface BakingSyncReport {
   byStatus: {
     [k: string]: number;
   };
+}
+export interface DoughBatchCreate {
+  recipeId?: string | null;
+  name: string;
+  ballCount?: number;
+  form?: DoughBatchForm;
+  diameterIn?: number | null;
+  lengthIn?: number | null;
+  widthIn?: number | null;
+  ballG?: number;
+  thicknessGPerSqin?: number | null;
+  formula?: {
+    [k: string]: number;
+  };
+  process?: {
+    [k: string]: number | string;
+  };
+  grams?: DoughBatchGrams[];
+  timeline?: DoughBatchStep[];
+  mode?: DoughBatchMode;
+  readyBy?: string | null;
+  startedAt?: string | null;
+  status?: DoughBatchStatus;
+  notes?: string | null;
+}
+export interface DoughBatchGrams {
+  name: string;
+  grams: number;
+}
+export interface DoughBatchStep {
+  title: string;
+  minutes: number;
+  startAt?: string | null;
+}
+export interface DoughBatchOut {
+  recipeId: string | null;
+  name: string;
+  ballCount: number;
+  form: DoughBatchForm;
+  diameterIn: number | null;
+  lengthIn: number | null;
+  widthIn: number | null;
+  ballG: number;
+  thicknessGPerSqin: number | null;
+  formula: {
+    [k: string]: number;
+  };
+  process: {
+    [k: string]: number | string;
+  };
+  grams: DoughBatchGrams[];
+  timeline: DoughBatchStep[];
+  mode: DoughBatchMode;
+  readyBy: string | null;
+  startedAt: string | null;
+  status: DoughBatchStatus;
+  notes: string | null;
+  id: string;
+  groupId: string;
+  householdId: string;
+  userId: string | null;
+  createdAt: string | null;
+  updateAt: string | null;
+}
+export interface DoughBatchUpdate {
+  recipeId?: string | null;
+  name: string;
+  ballCount?: number;
+  form?: DoughBatchForm;
+  diameterIn?: number | null;
+  lengthIn?: number | null;
+  widthIn?: number | null;
+  ballG?: number;
+  thicknessGPerSqin?: number | null;
+  formula?: {
+    [k: string]: number;
+  };
+  process?: {
+    [k: string]: number | string;
+  };
+  grams?: DoughBatchGrams[];
+  timeline?: DoughBatchStep[];
+  mode?: DoughBatchMode;
+  readyBy?: string | null;
+  startedAt?: string | null;
+  status?: DoughBatchStatus;
+  notes?: string | null;
 }
 export interface DoughItemTypeCreate {
   key: string;

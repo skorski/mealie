@@ -15,7 +15,11 @@
     "test:ci": "vitest --watch=false",
     "test:coverage": "vitest run --coverage",
     "test:ui": "pnpm run vitest --api.host=0.0.0.0 --ui --coverage",
-    "cleanup": "nuxt cleanup"
+    "cleanup": "nuxt cleanup",
+    "knip": "knip",
+    "lint:dead": "node quality/knip-new.mjs",
+    "lint:complexity": "node quality/eslint-new.mjs",
+    "lint:quality": "pnpm lint:complexity && pnpm lint:dead"
   },
   "lint-staged": {
     "*.{ts,js,vue}": "eslint"
@@ -59,6 +63,7 @@
     "eslint-plugin-prettier": "^5.2.3",
     "eslint-plugin-vue": "^10.10.0",
     "jsdom": "^29.1.1",
+    "knip": "^6.59.0",
     "lint-staged": "^15.4.3",
     "prettier": "^3.5.2",
     "sass-embedded": "^1.85.1",

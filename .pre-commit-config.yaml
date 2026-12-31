@@ -20,3 +20,12 @@ repos:
         args: [ --fix ]
         # Formatter
       - id: ruff-format
+  - repo: local
+    hooks:
+      # Strict complexity and dead-code checks on new feature code (mise run py:quality)
+      - id: py-quality
+        name: py:quality (ruff strict, xenon, vulture)
+        entry: uv run python dev/scripts/quality.py
+        language: system
+        pass_filenames: false
+        files: ^(mealie/.*\.py|dev/scripts/quality\.py|dev/vulture_whitelist\.py|pyproject\.toml)$

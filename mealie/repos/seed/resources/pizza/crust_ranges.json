@@ -1,0 +1,841 @@
+{
+ "_note": "Working ranges per crust family for the crust builder. Baker's % (flour incl. cornmeal = 100). 'min'/'max' = edge of what published formulas use (outliers noted in research.md are excluded); 'sweet' = where the house formula sits and where most sources cluster. Outside min/max the builder should warn, not block. Thickness factor in g/in² (g/cm² × 6.4516).",
+ "families": {
+  "cracker_cured": {
+   "label": "Cracker, yeasted and cured (tavern, Chicago thin)",
+   "houseRecipe": [
+    "house:tavern_cracker"
+   ],
+   "sources": 4,
+   "params": {
+    "hydration_pct": {
+     "min": 45,
+     "sweet": [
+      48,
+      52
+     ],
+     "max": 56,
+     "effect": "Lower = more brittle and harder to roll; higher = chewier, less cracker-like."
+    },
+    "fat_pct": {
+     "min": 6,
+     "sweet": [
+      8,
+      10
+     ],
+     "max": 15,
+     "effect": "More fat = shorter, flakier, browns faster. Butter above ~10% reads as pastry."
+    },
+    "fat_type": {
+     "options": [
+      "oil",
+      "butter",
+      "oil+butter"
+     ],
+     "default": "oil"
+    },
+    "salt_pct": {
+     "min": 1.3,
+     "sweet": [
+      1.8,
+      2.3
+     ],
+     "max": 3.2
+    },
+    "instant_yeast_pct": {
+     "min": 0.25,
+     "sweet": [
+      0.3,
+      0.5
+     ],
+     "max": 0.8,
+     "effect": "Yeast is for flavor here, not rise. More yeast = more bubbles to pop."
+    },
+    "sugar_pct": {
+     "min": 0,
+     "sweet": [
+      1,
+      2.5
+     ],
+     "max": 3.5,
+     "effect": "Browning. Above 3% the edge darkens before the center crisps."
+    },
+    "cornmeal_pct": {
+     "min": 0,
+     "sweet": [
+      3,
+      6
+     ],
+     "max": 15,
+     "effect": "Grit and snap; above ~10% the dough tears when rolled thin."
+    },
+    "thickness_g_per_sqin": {
+     "min": 1.25,
+     "sweet": [
+      1.6,
+      2.0
+     ],
+     "max": 2.3
+    },
+    "cold_ferment_days": {
+     "min": 0.5,
+     "sweet": [
+      2,
+      4
+     ],
+     "max": 5
+    },
+    "cure_hours": {
+     "min": 0,
+     "sweet": [
+      12,
+      24
+     ],
+     "max": 36,
+     "effect": "Uncovered fridge cure dries the surface; this is the biggest single lever for crunch."
+    },
+    "bake_temp_f": {
+     "min": 475,
+     "sweet": [
+      525,
+      550
+     ],
+     "max": 550
+    },
+    "bake_minutes": {
+     "min": 7,
+     "sweet": [
+      8,
+      11
+     ],
+     "max": 12
+    },
+    "surface": {
+     "options": [
+      "steel",
+      "stone",
+      "sheet-pan"
+     ],
+     "default": "steel"
+    }
+   },
+   "reference": false
+  },
+  "cracker_chemical": {
+   "label": "Cracker, yeast-free (St. Louis)",
+   "houseRecipe": [
+    "house:st_louis_cracker"
+   ],
+   "sources": 4,
+   "params": {
+    "hydration_pct": {
+     "min": 37,
+     "sweet": [
+      43,
+      48
+     ],
+     "max": 50,
+     "effect": "One volume-measured source computes to 75%; treat as a measuring artifact."
+    },
+    "baking_powder_pct": {
+     "min": 1.3,
+     "sweet": [
+      1.6,
+      2.5
+     ],
+     "max": 3.2,
+     "effect": "More = puffier and more biscuit-like; less = flatter, harder."
+    },
+    "fat_pct": {
+     "min": 5,
+     "sweet": [
+      8,
+      11
+     ],
+     "max": 11
+    },
+    "salt_pct": {
+     "min": 1.2,
+     "sweet": [
+      1.2,
+      1.8
+     ],
+     "max": 2.0
+    },
+    "corn_syrup_pct": {
+     "min": 0,
+     "sweet": [
+      0,
+      4
+     ],
+     "max": 6
+    },
+    "thickness_g_per_sqin": {
+     "min": 1.7,
+     "sweet": [
+      1.8,
+      2.1
+     ],
+     "max": 2.8
+    },
+    "rest_minutes": {
+     "min": 0,
+     "sweet": [
+      10,
+      15
+     ],
+     "max": 30
+    },
+    "bake_temp_f": {
+     "min": 425,
+     "sweet": [
+      450,
+      475
+     ],
+     "max": 500
+    },
+    "bake_minutes": {
+     "min": 9,
+     "sweet": [
+      10,
+      12
+     ],
+     "max": 20
+    },
+    "surface": {
+     "options": [
+      "stone",
+      "steel",
+      "sheet-pan"
+     ],
+     "default": "stone"
+    }
+   },
+   "reference": false
+  },
+  "cracker_same_day": {
+   "label": "Thin & crisp, yeasted same-day (Pizza-Hut-style thin, bar pie)",
+   "houseRecipe": [
+    "house:weeknight_cracker",
+    "house:south_shore_bar"
+   ],
+   "sources": 4,
+   "params": {
+    "hydration_pct": {
+     "min": 50,
+     "sweet": [
+      52,
+      58
+     ],
+     "max": 64
+    },
+    "fat_pct": {
+     "min": 4,
+     "sweet": [
+      5,
+      8
+     ],
+     "max": 12
+    },
+    "salt_pct": {
+     "min": 1.2,
+     "sweet": [
+      1.8,
+      2.2
+     ],
+     "max": 2.5
+    },
+    "instant_yeast_pct": {
+     "min": 0.5,
+     "sweet": [
+      0.7,
+      1.0
+     ],
+     "max": 1.2
+    },
+    "sugar_pct": {
+     "min": 0,
+     "sweet": [
+      1.5,
+      2
+     ],
+     "max": 3
+    },
+    "thickness_g_per_sqin": {
+     "min": 1.8,
+     "sweet": [
+      2.0,
+      2.3
+     ],
+     "max": 2.6
+    },
+    "rise_minutes": {
+     "min": 30,
+     "sweet": [
+      45,
+      75
+     ],
+     "max": 120
+    },
+    "air_dry_minutes": {
+     "min": 0,
+     "sweet": [
+      20,
+      30
+     ],
+     "max": 60
+    },
+    "bake_temp_f": {
+     "min": 475,
+     "sweet": [
+      500,
+      525
+     ],
+     "max": 550
+    },
+    "bake_minutes": {
+     "min": 7,
+     "sweet": [
+      8,
+      10
+     ],
+     "max": 12
+    }
+   },
+   "reference": false
+  },
+  "pan_cast_iron": {
+   "label": "Cast-iron / skillet pan",
+   "houseRecipe": [
+    "house:cast_iron_pan"
+   ],
+   "sources": 2,
+   "params": {
+    "hydration_pct": {
+     "min": 65,
+     "sweet": [
+      67,
+      71
+     ],
+     "max": 72
+    },
+    "dough_oil_pct": {
+     "min": 0,
+     "sweet": [
+      2,
+      5
+     ],
+     "max": 6
+    },
+    "pan_oil_g_per_10in": {
+     "min": 10,
+     "sweet": [
+      15,
+      20
+     ],
+     "max": 30,
+     "effect": "Pan oil fries the base. Under 10 g it sticks and stays pale."
+    },
+    "salt_pct": {
+     "min": 1.8,
+     "sweet": [
+      2.0,
+      2.5
+     ],
+     "max": 2.8
+    },
+    "instant_yeast_pct": {
+     "min": 0.4,
+     "sweet": [
+      0.6,
+      1.0
+     ],
+     "max": 1.2
+    },
+    "thickness_g_per_sqin": {
+     "min": 4.4,
+     "sweet": [
+      4.6,
+      5.5
+     ],
+     "max": 6.8
+    },
+    "pan_proof_hours": {
+     "min": 1,
+     "sweet": [
+      2,
+      2
+     ],
+     "max": 3
+    },
+    "bake_temp_f": {
+     "min": 450,
+     "sweet": [
+      500,
+      550
+     ],
+     "max": 550
+    },
+    "bake_minutes": {
+     "min": 12,
+     "sweet": [
+      12,
+      16
+     ],
+     "max": 24
+    }
+   },
+   "reference": false
+  },
+  "pan_detroit": {
+   "label": "Detroit",
+   "houseRecipe": [
+    "house:detroit_pan"
+   ],
+   "sources": 2,
+   "params": {
+    "hydration_pct": {
+     "min": 67,
+     "sweet": [
+      70,
+      75
+     ],
+     "max": 75
+    },
+    "dough_oil_pct": {
+     "min": 0,
+     "sweet": [
+      0,
+      3
+     ],
+     "max": 4.5
+    },
+    "salt_pct": {
+     "min": 2.2,
+     "sweet": [
+      2.4,
+      3.0
+     ],
+     "max": 3.0
+    },
+    "instant_yeast_pct": {
+     "min": 0.8,
+     "sweet": [
+      0.8,
+      1.7
+     ],
+     "max": 1.7
+    },
+    "thickness_g_per_sqin": {
+     "min": 3.8,
+     "sweet": [
+      3.8,
+      4.5
+     ],
+     "max": 5.6
+    },
+    "pan_proof_minutes": {
+     "min": 30,
+     "sweet": [
+      60,
+      90
+     ],
+     "max": 120
+    },
+    "bake_temp_f": {
+     "min": 500,
+     "sweet": [
+      525,
+      550
+     ],
+     "max": 550
+    },
+    "bake_minutes": {
+     "min": 12,
+     "sweet": [
+      12,
+      16
+     ],
+     "max": 26,
+     "effect": "The 26 includes a par-bake."
+    }
+   },
+   "reference": false
+  },
+  "pan_sicilian_grandma": {
+   "label": "Sicilian and grandma (sheet pan)",
+   "houseRecipe": [
+    "house:sicilian_pan",
+    "house:grandma_pan",
+    "house:old_forge_pan"
+   ],
+   "sources": 5,
+   "params": {
+    "hydration_pct": {
+     "min": 62,
+     "sweet": [
+      65,
+      70
+     ],
+     "max": 73.5
+    },
+    "dough_oil_pct": {
+     "min": 0,
+     "sweet": [
+      4,
+      5.5
+     ],
+     "max": 5.5
+    },
+    "pan_oil_g_per_half_sheet": {
+     "min": 25,
+     "sweet": [
+      30,
+      45
+     ],
+     "max": 80
+    },
+    "salt_pct": {
+     "min": 1.8,
+     "sweet": [
+      2.0,
+      2.5
+     ],
+     "max": 2.8
+    },
+    "instant_yeast_pct": {
+     "min": 0.7,
+     "sweet": [
+      1.0,
+      1.3
+     ],
+     "max": 1.4
+    },
+    "thickness_g_per_sqin": {
+     "min": 3.2,
+     "sweet": [
+      3.3,
+      4.1
+     ],
+     "max": 6.8,
+     "effect": "Grandma sits at the low end; sfincione at the top."
+    },
+    "pan_proof_minutes": {
+     "min": 30,
+     "sweet": [
+      60,
+      180
+     ],
+     "max": 180,
+     "effect": "Grandma 30–60; Sicilian 120–180."
+    },
+    "bake_temp_f": {
+     "min": 450,
+     "sweet": [
+      500,
+      550
+     ],
+     "max": 550
+    },
+    "bake_minutes": {
+     "min": 10,
+     "sweet": [
+      12,
+      22
+     ],
+     "max": 32,
+     "effect": "Upper end with a par-bake or for sfincione."
+    }
+   },
+   "reference": false
+  },
+  "pan_roman": {
+   "label": "Roman teglia / al taglio",
+   "houseRecipe": [
+    "house:roman_teglia"
+   ],
+   "sources": 2,
+   "params": {
+    "hydration_pct": {
+     "min": 72,
+     "sweet": [
+      75,
+      80
+     ],
+     "max": 82,
+     "effect": "Needs ≥12.5% protein flour. Start at 72% if new to wet doughs."
+    },
+    "dough_oil_pct": {
+     "min": 1.5,
+     "sweet": [
+      2,
+      2.5
+     ],
+     "max": 3
+    },
+    "salt_pct": {
+     "min": 2.3,
+     "sweet": [
+      2.5,
+      2.5
+     ],
+     "max": 2.8
+    },
+    "instant_yeast_pct": {
+     "min": 0.15,
+     "sweet": [
+      0.17,
+      0.3
+     ],
+     "max": 0.4
+    },
+    "thickness_g_per_sqin": {
+     "min": 3.2,
+     "sweet": [
+      3.2,
+      3.5
+     ],
+     "max": 3.8
+    },
+    "cold_ferment_hours": {
+     "min": 18,
+     "sweet": [
+      24,
+      48
+     ],
+     "max": 72
+    },
+    "bake_temp_f": {
+     "min": 480,
+     "sweet": [
+      500,
+      520
+     ],
+     "max": 520
+    },
+    "bake_minutes": {
+     "min": 13,
+     "sweet": [
+      16,
+      22
+     ],
+     "max": 22
+    }
+   },
+   "reference": false
+  },
+  "pan_deep_dish": {
+   "label": "Chicago deep dish",
+   "houseRecipe": [
+    "house:chicago_deep_dish"
+   ],
+   "sources": 6,
+   "params": {
+    "hydration_pct": {
+     "min": 55,
+     "sweet": [
+      60,
+      70
+     ],
+     "max": 74,
+     "effect": "All six sources run 58–74%. Wetter is softer inside; the fat, not low water, is what makes it short."
+    },
+    "fat_pct": {
+     "min": 18,
+     "sweet": [
+      20,
+      26
+     ],
+     "max": 28,
+     "effect": "Butter or corn oil at 20%+ is what makes it tender and almost biscuit-like. Laminated versions roll softened butter into the dough."
+    },
+    "salt_pct": {
+     "min": 1.0,
+     "sweet": [
+      1.8,
+      2.5
+     ],
+     "max": 3.0
+    },
+    "instant_yeast_pct": {
+     "min": 0.8,
+     "sweet": [
+      1.2,
+      1.8
+     ],
+     "max": 2.0
+    },
+    "sugar_pct": {
+     "min": 0,
+     "sweet": [
+      1,
+      3
+     ],
+     "max": 4.5
+    },
+    "cornmeal_pct": {
+     "min": 0,
+     "sweet": [
+      6,
+      14
+     ],
+     "max": 15,
+     "effect": "Cornmeal adds the gritty, golden crunch. Counted as part of the flour here."
+    },
+    "thickness_g_per_sqin": {
+     "min": 5.0,
+     "sweet": [
+      5.6,
+      7.0
+     ],
+     "max": 7.2
+    },
+    "bake_temp_f": {
+     "min": 400,
+     "sweet": [
+      425,
+      450
+     ],
+     "max": 500
+    },
+    "bake_minutes": {
+     "min": 20,
+     "sweet": [
+      25,
+      35
+     ],
+     "max": 45
+    }
+   },
+   "reference": false
+  },
+  "ref_new_york": {
+   "label": "New York (reference)",
+   "reference": true,
+   "houseRecipe": [],
+   "sources": 3,
+   "params": {
+    "hydration_pct": {
+     "min": 57,
+     "sweet": [
+      60,
+      65
+     ],
+     "max": 67
+    },
+    "fat_pct": {
+     "min": 1,
+     "sweet": [
+      2,
+      4
+     ],
+     "max": 5.5
+    },
+    "salt_pct": {
+     "min": 1.5,
+     "sweet": [
+      2,
+      2.5
+     ],
+     "max": 3.4
+    },
+    "instant_yeast_pct": {
+     "min": 0.1,
+     "sweet": [
+      0.2,
+      0.5
+     ],
+     "max": 1.6
+    },
+    "thickness_g_per_sqin": {
+     "min": 2.0,
+     "sweet": [
+      2.2,
+      2.8
+     ],
+     "max": 3.3
+    },
+    "bake_temp_f": {
+     "min": 500,
+     "sweet": [
+      500,
+      550
+     ],
+     "max": 550
+    },
+    "bake_minutes": {
+     "min": 6,
+     "sweet": [
+      8,
+      12
+     ],
+     "max": 15
+    }
+   }
+  },
+  "ref_neapolitan": {
+   "label": "Neapolitan (reference, hot oven)",
+   "reference": true,
+   "houseRecipe": [],
+   "sources": 3,
+   "params": {
+    "hydration_pct": {
+     "min": 55.5,
+     "sweet": [
+      60,
+      65
+     ],
+     "max": 65
+    },
+    "fat_pct": {
+     "min": 0,
+     "sweet": [
+      0,
+      0
+     ],
+     "max": 0
+    },
+    "salt_pct": {
+     "min": 2.2,
+     "sweet": [
+      2.5,
+      3.2
+     ],
+     "max": 3.75
+    },
+    "instant_yeast_pct": {
+     "min": 0.01,
+     "sweet": [
+      0.02,
+      0.08
+     ],
+     "max": 0.15
+    },
+    "thickness_g_per_sqin": {
+     "min": 1.9,
+     "sweet": [
+      2.1,
+      2.8
+     ],
+     "max": 3.4
+    },
+    "bake_temp_f": {
+     "min": 716,
+     "sweet": [
+      750,
+      850
+     ],
+     "max": 905
+    },
+    "bake_minutes": {
+     "min": 1,
+     "sweet": [
+      1,
+      1.5
+     ],
+     "max": 2
+    }
+   }
+  }
+ }
+}

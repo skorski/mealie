@@ -255,6 +255,7 @@
           :plan="b.plan.value"
           :error="b.planError.value"
           :group-slug="groupSlug"
+          :batch-id="batchId"
           @reset-size="b.resetSize()"
         >
           <template #actions>
@@ -338,6 +339,7 @@
 import { useUserApi } from "~/composables/api";
 import { alert } from "~/composables/use-toast";
 import { usePizzaBuilder } from "~/composables/use-pizza-builder";
+import { useCrusts } from "~/composables/use-crusts";
 import PizzaAffinityExplorer from "~/components/Domain/Pizza/PizzaAffinityExplorer.vue";
 import PizzaBalancePanel from "~/components/Domain/Pizza/PizzaBalancePanel.vue";
 import PizzaPlanPanel from "~/components/Domain/Pizza/PizzaPlanPanel.vue";
@@ -525,7 +527,25 @@ async function seed() {
   }
 }
 
-onMounted(b.load);
+// ------------------------------------------------------------- dough batch
+
+/** A saved dough batch to plan with, from "Use in Builder"; read before the locks rewrite the query. */
+const batchId = typeof route.query.batch === "string" ? route.query.batch : null;
+const crusts = useCrusts();
+
+/** Picks a style that fits the batch's crust when none is chosen yet. */
+async function styleForBatch() {
+  if (!batchId || b.locks.value.styleId) return;
+  const [{ data }] = await Promise.all([api.batches.get(batchId), crusts.load()]);
+  const keys = crusts.crustByRecipe(data?.recipeId)?.styleKeys ?? [];
+  const style = b.styles.value.find(s => keys.includes(s.key));
+  if (style) b.toggle("style", style.id);
+}
+
+onMounted(async () => {
+  await b.load();
+  await styleForBatch();
+});
 </script>
 
 <style scoped>

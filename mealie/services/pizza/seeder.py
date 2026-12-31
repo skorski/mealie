@@ -54,6 +54,10 @@ def component_seed_key(key: str) -> str:
     return f"pizza-component:{key}"
 
 
+def style_seed_key(key: str) -> str:
+    return f"pizza-style:{key}"
+
+
 def reference_seed_key(name: str) -> str:
     return "pizza-reference:" + re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
 
@@ -238,13 +242,31 @@ class PizzaSeeder:
         if pairs:
             self.baking._record(ACCENT_PAIRS_SEED_KEY)
 
+    def _pending_styles(self) -> list[str]:
+        """Styles added to the seed after a group was seeded (marked `since`) that this group has not had yet."""
+        return [
+            s["key"]
+            for s in self.seed.styles
+            if s.get("since") and not self.baking._has_record(style_seed_key(s["key"]))
+        ]
+
+    def _top_up_styles(self) -> int:
+        keys = self._pending_styles()
+        if not keys:
+            return 0
+        created = self.seed_styles(only=set(keys)).created
+        for key in keys:
+            self.baking._record(style_seed_key(key))
+        return created
+
     def top_up(self) -> int:
-        """Add the seed's later components and accent pairs to a group seeded before them, one time each.
-        A component the user deletes afterwards is not added again. Return the number of rows created."""
+        """Add the seed's later components, accent pairs and styles to a group seeded before them, one time each.
+        A component or style the user deletes afterwards is not added again. Return the number of rows created."""
+        styles = self._top_up_styles()
         keys, pairs = self._pending_additions()
         if not keys and not pairs:
-            return 0
-        created = self.seed_components(only=set(keys)).created
+            return styles
+        created = styles + self.seed_components(only=set(keys)).created
         fresh = set(keys)
         added_pairs = [p for p in self.seed.pairs if fresh & {p[0], p[1]}]
         added_clashes = [c for c in self.seed.clashes if fresh & set(c)]
@@ -268,19 +290,23 @@ class PizzaSeeder:
             .where(ApiExtras.value == seed_key)
         )
 
-    def seed_styles(self) -> SeedReport:
-        """Add the eight styles, plus a base for each Baker pizza dough that is in the library."""
+    def seed_styles(self, only: set[str] | None = None) -> SeedReport:
+        """Add the styles, plus a base for each Baker pizza dough that is in the library. A style links to its
+        house crust when that recipe is in the library."""
         report = SeedReport()
         existing = {
             s.key: s
             for s in self.session.scalars(sa.select(PizzaStyleModel).where(PizzaStyleModel.group_id == self.group_id))
         }
         position = len(existing)
+        needs_recipe = {s["key"] for s in self.seed.dough_recipe_styles}
         for data in [*self.seed.styles, *self.seed.dough_recipe_styles]:
+            if only is not None and data["key"] not in only:
+                continue
             dough_recipe_id = None
             if seed_key := data.get("dough_seed_key"):
                 dough_recipe_id = self._recipe_id_for_seed_key(seed_key)
-                if dough_recipe_id is None:
+                if dough_recipe_id is None and data["key"] in needs_recipe:
                     continue
             if data["key"] in existing:
                 style = existing[data["key"]]
@@ -363,10 +389,13 @@ class PizzaSeeder:
     def seed_all(self, recipe_service, include_references: bool = True) -> PizzaSeedReport:
         out = PizzaSeedReport()
         additions = self._pending_additions()
+        new_styles = self._pending_styles()
         components = self.seed_components()
         pair_report, out.pairs, out.clashes = self.seed_pairs()
         self._record_additions(*additions)
         styles = self.seed_styles()
+        for key in new_styles:
+            self.baking._record(style_seed_key(key))
         reports = [components, pair_report, styles]
         if include_references:
             references = self.seed_references(recipe_service)

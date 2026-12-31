@@ -364,6 +364,9 @@ class PizzaBuildOut(MealieOutModel):
     recipe_slug: str | None = None
     rating: int | None = None
     notes: str | None = None
+    best_rating: int | None = None
+    """The rating of the user's starred bake of this build, else the highest rating of its bakes."""
+    bake_count: int = 0
     score: float | None = None
     score_detail: dict = {}
     parts: list[PizzaBuildPartOut] = []

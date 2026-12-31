@@ -13,6 +13,86 @@ export type PizzaForm = "round" | "pan";
 export type PizzaLayer = "sauce" | "cheese" | "toppings";
 export type PizzaCut = "wedge" | "square" | "whole";
 
+export interface CrustCatalogOut {
+  families: CrustFamilyOut[];
+  crusts: CrustOut[];
+  sources: CrustSourceOut[];
+}
+export interface CrustFamilyOut {
+  key: string;
+  label: string;
+  reference: boolean;
+  sources: number;
+  lowConfidence: boolean;
+  houseRecipeKeys: string[];
+  params: {
+    [k: string]: CrustParamRange;
+  };
+  choices: {
+    [k: string]: CrustParamChoice;
+  };
+}
+export interface CrustParamRange {
+  min: number;
+  sweet: [number, number];
+  max: number;
+  effect: string | null;
+}
+export interface CrustParamChoice {
+  options: string[];
+  default: string;
+}
+export interface CrustOut {
+  recipeId: string;
+  slug: string;
+  name: string;
+  description: string | null;
+  family: string;
+  styleKeys: string[];
+  thicknessGPerSqin: number | null;
+  form: string;
+  diameterIn: number | null;
+  lengthIn: number | null;
+  widthIn: number | null;
+  sizeLabel: string | null;
+  bakersPercent: {
+    [k: string]: number;
+  };
+  bakeTempF: number | null;
+  bakeMinutes: number | null;
+  bakeContainer: string | null;
+  process: {
+    [k: string]: number;
+  };
+  flex: {
+    [k: string]: CrustFlexRange;
+  };
+  isMine: boolean;
+  basedOnRecipeId: string | null;
+}
+export interface CrustFlexRange {
+  min: number;
+  sweet: [number, number];
+  max: number;
+  effect: string | null;
+  step: string;
+}
+export interface CrustSourceOut {
+  n: string;
+  src: string;
+  url: string | null;
+  style: string;
+  family: string;
+  water: number | null;
+  salt: number | null;
+  fat: number | null;
+  yeast: number | null;
+  tf: number | null;
+  bakeF: number | null;
+  bakeMin: number | null;
+  flag: string | null;
+  note: string | null;
+}
 export interface PizzaBuildIn {
   name: string;
   styleId: string;
@@ -124,6 +204,8 @@ export interface PizzaBuildOut {
   recipeSlug: string | null;
   rating: number | null;
   notes: string | null;
+  bestRating: number | null;
+  bakeCount: number;
   score: number | null;
   scoreDetail: {
     [k: string]: unknown;

@@ -57,6 +57,12 @@ auth_reverse_proxy = "/api/auth/reverse-proxy"
 """`/api/auth/reverse-proxy`"""
 auth_token = "/api/auth/token"
 """`/api/auth/token`"""
+baking_bakes = "/api/baking/bakes"
+"""`/api/baking/bakes`"""
+baking_bakes_summary = "/api/baking/bakes/summary"
+"""`/api/baking/bakes/summary`"""
+baking_batches = "/api/baking/batches"
+"""`/api/baking/batches`"""
 baking_item_types = "/api/baking/item-types"
 """`/api/baking/item-types`"""
 baking_recipes = "/api/baking/recipes"
@@ -205,6 +211,8 @@ pizza_builds = "/api/pizza/builds"
 """`/api/pizza/builds`"""
 pizza_components = "/api/pizza/components"
 """`/api/pizza/components`"""
+pizza_crusts = "/api/pizza/crusts"
+"""`/api/pizza/crusts`"""
 pizza_library = "/api/pizza/library"
 """`/api/pizza/library`"""
 pizza_plan = "/api/pizza/plan"
@@ -329,6 +337,36 @@ def admin_households_item_id(item_id):
 def admin_users_item_id(item_id):
     """`/api/admin/users/{item_id}`"""
     return f"{prefix}/admin/users/{item_id}"
+
+
+def baking_bakes_item_id(item_id):
+    """`/api/baking/bakes/{item_id}`"""
+    return f"{prefix}/baking/bakes/{item_id}"
+
+
+def baking_bakes_item_id_best(item_id):
+    """`/api/baking/bakes/{item_id}/best`"""
+    return f"{prefix}/baking/bakes/{item_id}/best"
+
+
+def baking_bakes_item_id_photos(item_id):
+    """`/api/baking/bakes/{item_id}/photos`"""
+    return f"{prefix}/baking/bakes/{item_id}/photos"
+
+
+def baking_bakes_item_id_photos_photo_id(item_id, photo_id):
+    """`/api/baking/bakes/{item_id}/photos/{photo_id}`"""
+    return f"{prefix}/baking/bakes/{item_id}/photos/{photo_id}"
+
+
+def baking_bakes_item_id_save_as_crust(item_id):
+    """`/api/baking/bakes/{item_id}/save-as-crust`"""
+    return f"{prefix}/baking/bakes/{item_id}/save-as-crust"
+
+
+def baking_batches_item_id(item_id):
+    """`/api/baking/batches/{item_id}`"""
+    return f"{prefix}/baking/batches/{item_id}"
 
 
 def baking_item_types_item_id(item_id):
@@ -634,6 +672,11 @@ def insights_recipes_slug_elevate(slug):
 def insights_recipes_slug_weights(slug):
     """`/api/insights/recipes/{slug}/weights`"""
     return f"{prefix}/insights/recipes/{slug}/weights"
+
+
+def media_bakes_bake_id_file_name(bake_id, file_name):
+    """`/api/media/bakes/{bake_id}/{file_name}`"""
+    return f"{prefix}/media/bakes/{bake_id}/{file_name}"
 
 
 def media_recipes_recipe_id_assets_file_name(recipe_id, file_name):

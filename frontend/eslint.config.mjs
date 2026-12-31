@@ -1,6 +1,7 @@
 // @ts-check
 import stylistic from "@stylistic/eslint-plugin";
 import withNuxt from "./.nuxt/eslint.config.mjs";
+import { NEW_CODE_PATHS, NEW_CODE_TS, NEW_CODE_VUE } from "./quality/new-code-paths.mjs";
 
 const USE_SAFE_COMPONENTS = "Render HTML with <SafeMarkdown> (markdown) or <SafeInlineHtml> (inline text).";
 
@@ -106,6 +107,45 @@ export default withNuxt(
       "no-restricted-syntax": ["error", ...RAW_HTML_SYNTAX],
       "vue/no-restricted-syntax": ["error", ...RAW_HTML_SYNTAX],
       "no-restricted-imports": ["error", SANITIZER_IMPORTS],
+    },
+  },
+  // Strict complexity and dead-code rules for the crusts-and-batches feature (`mise run ui:quality`).
+  // Legacy files are untouched; add new feature files to quality/new-code-paths.mjs.
+  {
+    files: NEW_CODE_PATHS,
+    rules: {
+      "complexity": ["error", 10],
+      "max-depth": ["error", 3],
+      "max-params": ["error", 4],
+      "max-nested-callbacks": ["error", 3],
+      "@typescript-eslint/no-unused-vars": ["error", { ignoreRestSiblings: true }],
+    },
+  },
+  {
+    files: NEW_CODE_TS,
+    rules: {
+      "max-lines": ["error", { max: 400, skipBlankLines: true, skipComments: true }],
+      "max-lines-per-function": ["error", { max: 80, skipBlankLines: true, skipComments: true }],
+    },
+  },
+  {
+    files: NEW_CODE_VUE,
+    rules: {
+      "max-lines": ["error", { max: 500, skipBlankLines: true, skipComments: true }],
+      "max-lines-per-function": ["error", { max: 80, skipBlankLines: true, skipComments: true }],
+      "vue/no-unused-properties": ["error", { groups: ["props", "data", "computed", "methods", "setup"] }],
+      "vue/no-unused-refs": "error",
+      "vue/no-unused-emit-declarations": "error",
+      "vue/require-explicit-emits": "error",
+    },
+  },
+  {
+    // Long describe() blocks and nested test callbacks are normal in tests.
+    files: NEW_CODE_TS.map(glob => glob.replace(/\.ts$/, ".test.ts")),
+    rules: {
+      "max-lines": "off",
+      "max-lines-per-function": "off",
+      "max-nested-callbacks": "off",
     },
   },
   {

@@ -30,6 +30,8 @@ from .lines import LineInput, LineOverride, ParsedLine, parse_line, section_stag
 # Raise this when derivation rules change. The backfill task and lazy reads rebuild every older profile.
 RULES_VERSION = 2
 BATCH_SIZE = 100
+# the recipe extra that marks a recipe as a pizza crust (see mealie/services/pizza/crusts.py)
+CRUST_EXTRAS_KEY = "crust"
 
 _PIZZA_RE = re.compile(r"\bpizzas?\b|\bsfincione\b|\bcalzones?\b", re.I)
 _SHAPE_RULES: tuple[tuple[str, re.Pattern[str]], ...] = (
@@ -237,6 +239,8 @@ class BakingService:
         leavened = any(
             p.role == "yeast" or (p.role == "starter" and "discard" not in p.text.lower()) for p in dough
         ) or any(p.stage == "preferment" and p.preferment_kind != "tangzhong" for p in dough)
+        # a crust can rise on baking powder alone, so it is a dough without yeast
+        leavened = leavened or any(e.key_name == CRUST_EXTRAS_KEY for e in recipe.extras)
         if not (has_flour and leavened):
             return "none"
         if _BATTER_RE.search(recipe.name or ""):

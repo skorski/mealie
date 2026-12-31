@@ -1165,6 +1165,1540 @@
    ],
    "credit": "Adapted from Modernist Bread. Formula from the Baker app.",
    "totalSeconds": 24540
+  },
+  {
+   "seedKey": "house:tavern_cracker",
+   "since": "crusts",
+   "name": "Tavern Cracker Crust (Cured)",
+   "description": "Chicago bar-pie crust: rolled paper-thin, dried overnight, baked on steel. Shatters like a cracker.",
+   "yieldQuantity": 2,
+   "yield": "pizzas (12 in)",
+   "tags": [
+    "Pizza",
+    "Cracker Crust",
+    "Pizza Crust"
+   ],
+   "sections": [
+    {
+     "title": null,
+     "lines": [
+      {
+       "name": "bread flour",
+       "food": "bread_flour",
+       "grams": 250,
+       "note": null
+      },
+      {
+       "name": "fine cornmeal",
+       "food": "cornmeal",
+       "grams": 10,
+       "note": null
+      },
+      {
+       "name": "water",
+       "food": "water",
+       "grams": 125,
+       "note": null
+      },
+      {
+       "name": "fine salt",
+       "food": "salt",
+       "grams": 5.2,
+       "note": null
+      },
+      {
+       "name": "instant yeast",
+       "food": "instant_yeast",
+       "grams": 1.0,
+       "note": null
+      },
+      {
+       "name": "neutral or olive oil",
+       "food": "oil",
+       "grams": 23,
+       "note": null
+      },
+      {
+       "name": "sugar",
+       "food": "sugar",
+       "grams": 3.9,
+       "note": null
+      }
+     ]
+    }
+   ],
+   "steps": [
+    {
+     "title": "Mix",
+     "text": "Mix everything until no dry flour remains. The dough is stiff and a little shaggy.",
+     "seconds": 240
+    },
+    {
+     "title": "Rest",
+     "text": "Cover and rest so the flour hydrates.",
+     "seconds": 1200
+    },
+    {
+     "title": "Knead",
+     "text": "Knead briefly until smooth. It will not be very elastic; that is right for this crust.",
+     "seconds": 180
+    },
+    {
+     "title": "Cold ferment",
+     "text": "Divide, flatten into discs, wrap and refrigerate 1 to 4 days. Two days is the target.",
+     "seconds": 172800
+    },
+    {
+     "title": "Roll and dock",
+     "text": "Roll each disc on a lightly floured counter to about 1.5 mm and 13 in, trim to 12 in, and dock both sides all over.",
+     "seconds": 600
+    },
+    {
+     "title": "Cure",
+     "text": "Set the rounds on parchment, uncovered, in the fridge for 12 to 24 hours. The surface should feel dry and leathery.",
+     "seconds": 57600
+    },
+    {
+     "title": "Preheat",
+     "text": "Steel on the upper-middle rack at 550°F (290°C) for at least 45 minutes.",
+     "seconds": 2700
+    },
+    {
+     "title": "Top",
+     "text": "Flip so the dry side faces down. Thin layer of sauce to the edge, toppings, then cheese to the edge.",
+     "seconds": 240
+    },
+    {
+     "title": "Bake",
+     "text": "Bake 8 to 11 minutes, until the edge is deep brown and the underside is spotted dark.",
+     "seconds": 600
+    },
+    {
+     "title": "Cut",
+     "text": "Rest 2 minutes on a rack, then cut in squares (tavern cut).",
+     "seconds": 180
+    }
+   ],
+   "bake": {
+    "temperatureF": 550,
+    "timeMinutes": 10,
+    "container": "pizza-steel"
+   },
+   "notes": [
+    "Most of the crunch comes from low water plus the overnight cure; skipping the cure gives a bendier crust.",
+    "Steel gives the darkest underside. On a stone add 2 to 3 minutes; on a sheet pan bake on the lowest rack."
+   ],
+   "credit": "House formula derived from the published ranges in research.md (not a copy of any one source).",
+   "totalSeconds": 236340,
+   "crust": {
+    "family": "cracker_cured",
+    "styles": [
+     "tavern",
+     "cracker"
+    ],
+    "sizeLabel": "12 in round",
+    "form": "round",
+    "diameterIn": 12.0,
+    "doughPerPieceG": 204,
+    "thicknessGPerSqIn": 1.8,
+    "bakersPercent": {
+     "bread_flour": 96,
+     "cornmeal": 4,
+     "water": 48,
+     "salt": 2.0,
+     "instant_yeast": 0.4,
+     "oil": 9,
+     "sugar": 1.5
+    },
+    "process": {
+     "cold_ferment_days": 2,
+     "cure_hours": 16
+    },
+    "flex": {}
+   }
+  },
+  {
+   "seedKey": "house:st_louis_cracker",
+   "since": "crusts",
+   "name": "St. Louis Cracker Crust (Yeast-Free)",
+   "description": "No yeast, no wait: baking powder and a stiff dough rolled very thin. Crisp and flaky, ready in under an hour.",
+   "yieldQuantity": 2,
+   "yield": "pizzas (12 in)",
+   "tags": [
+    "Pizza",
+    "Cracker Crust",
+    "Pizza Crust"
+   ],
+   "sections": [
+    {
+     "title": null,
+     "lines": [
+      {
+       "name": "all-purpose flour",
+       "food": "all_purpose_flour",
+       "grams": 283,
+       "note": null
+      },
+      {
+       "name": "water",
+       "food": "water",
+       "grams": 127,
+       "note": null
+      },
+      {
+       "name": "fine salt",
+       "food": "salt",
+       "grams": 4.2,
+       "note": null
+      },
+      {
+       "name": "baking powder",
+       "food": "baking_powder",
+       "grams": 5.7,
+       "note": null
+      },
+      {
+       "name": "neutral or olive oil",
+       "food": "oil",
+       "grams": 25,
+       "note": null
+      },
+      {
+       "name": "light corn syrup",
+       "food": "corn_syrup",
+       "grams": 8.5,
+       "note": null
+      }
+     ]
+    }
+   ],
+   "steps": [
+    {
+     "title": "Mix",
+     "text": "Mix everything into a firm dough and knead a minute until it holds together.",
+     "seconds": 300
+    },
+    {
+     "title": "Rest",
+     "text": "Cover and rest so it rolls out without shrinking back.",
+     "seconds": 900
+    },
+    {
+     "title": "Preheat",
+     "text": "Stone or steel on the lower-middle rack at 475°F (245°C).",
+     "seconds": 1800
+    },
+    {
+     "title": "Roll and dock",
+     "text": "Roll on parchment to 2 mm or thinner, about 12 in, and dock well.",
+     "seconds": 360
+    },
+    {
+     "title": "Top",
+     "text": "Sauce close to the edge, toppings, then Provel (or white cheddar, provolone and Swiss) to the edge.",
+     "seconds": 240
+    },
+    {
+     "title": "Bake",
+     "text": "Slide in on the parchment. Bake 9 to 12 minutes, pulling the parchment after 4, until browned and crisp.",
+     "seconds": 660
+    },
+    {
+     "title": "Cut",
+     "text": "Cut in squares.",
+     "seconds": 120
+    }
+   ],
+   "bake": {
+    "temperatureF": 475,
+    "timeMinutes": 11,
+    "container": "pizza-stone"
+   },
+   "notes": [
+    "Baking powder starts working when it gets wet; roll and bake the same day.",
+    "Corn syrup adds browning and a faint sweetness typical of the style; sugar works at the same weight."
+   ],
+   "credit": "House formula derived from the published ranges in research.md (not a copy of any one source).",
+   "totalSeconds": 4380,
+   "crust": {
+    "family": "cracker_chemical",
+    "styles": [
+     "cracker",
+     "st_louis"
+    ],
+    "sizeLabel": "12 in round",
+    "form": "round",
+    "diameterIn": 12.0,
+    "doughPerPieceG": 221,
+    "thicknessGPerSqIn": 1.95,
+    "bakersPercent": {
+     "all_purpose_flour": 100,
+     "water": 45,
+     "salt": 1.5,
+     "baking_powder": 2.0,
+     "oil": 9,
+     "corn_syrup": 3
+    },
+    "process": {
+     "rest_minutes": 15
+    },
+    "flex": {}
+   }
+  },
+  {
+   "seedKey": "house:weeknight_cracker",
+   "since": "crusts",
+   "name": "Weeknight Thin & Crisp Crust",
+   "description": "A same-day yeasted cracker crust for when there is no time to cure: rolled thin, docked and briefly air-dried.",
+   "yieldQuantity": 2,
+   "yield": "pizzas (12 in)",
+   "tags": [
+    "Pizza",
+    "Cracker Crust",
+    "Pizza Crust"
+   ],
+   "sections": [
+    {
+     "title": null,
+     "lines": [
+      {
+       "name": "all-purpose flour",
+       "food": "all_purpose_flour",
+       "grams": 299,
+       "note": null
+      },
+      {
+       "name": "water",
+       "food": "water",
+       "grams": 155,
+       "note": null
+      },
+      {
+       "name": "fine salt",
+       "food": "salt",
+       "grams": 6.0,
+       "note": null
+      },
+      {
+       "name": "instant yeast",
+       "food": "instant_yeast",
+       "grams": 2.4,
+       "note": null
+      },
+      {
+       "name": "neutral or olive oil",
+       "food": "oil",
+       "grams": 21,
+       "note": null
+      },
+      {
+       "name": "sugar",
+       "food": "sugar",
+       "grams": 6.0,
+       "note": null
+      }
+     ]
+    }
+   ],
+   "steps": [
+    {
+     "title": "Mix",
+     "text": "Mix and knead 3 to 4 minutes until smooth.",
+     "seconds": 360
+    },
+    {
+     "title": "Rise",
+     "text": "Cover and rise at room temperature until slightly puffy (it should not double).",
+     "seconds": 3600
+    },
+    {
+     "title": "Preheat",
+     "text": "Steel or stone on the middle rack at 500°F (260°C).",
+     "seconds": 2700
+    },
+    {
+     "title": "Roll and dock",
+     "text": "Roll to 2 mm, about 12 in, and dock thoroughly.",
+     "seconds": 480
+    },
+    {
+     "title": "Air-dry",
+     "text": "Leave the rounds uncovered on the counter for 20 to 30 minutes so the surface dries.",
+     "seconds": 1500
+    },
+    {
+     "title": "Par-bake (optional)",
+     "text": "Bake the bare crust 2 to 3 minutes for an extra-crisp base under wet toppings.",
+     "seconds": 180
+    },
+    {
+     "title": "Bake",
+     "text": "Top lightly and bake 7 to 10 minutes until the rim and underside are well browned.",
+     "seconds": 540
+    },
+    {
+     "title": "Cut",
+     "text": "Cut in squares or wedges.",
+     "seconds": 120
+    }
+   ],
+   "bake": {
+    "temperatureF": 500,
+    "timeMinutes": 10,
+    "container": "pizza-steel"
+   },
+   "notes": [
+    "Crisp but a little less brittle than the cured tavern crust. Good for weeknights or when the cure got skipped."
+   ],
+   "credit": "House formula derived from the published ranges in research.md (not a copy of any one source).",
+   "totalSeconds": 9480,
+   "crust": {
+    "family": "cracker_same_day",
+    "styles": [
+     "tavern",
+     "cracker"
+    ],
+    "sizeLabel": "12 in round",
+    "form": "round",
+    "diameterIn": 12.0,
+    "doughPerPieceG": 238,
+    "thicknessGPerSqIn": 2.1,
+    "bakersPercent": {
+     "all_purpose_flour": 100,
+     "water": 52,
+     "salt": 2.0,
+     "instant_yeast": 0.8,
+     "oil": 7,
+     "sugar": 2
+    },
+    "process": {
+     "rise_minutes": 60,
+     "air_dry_minutes": 25
+    },
+    "flex": {}
+   }
+  },
+  {
+   "seedKey": "house:cast_iron_pan",
+   "since": "crusts",
+   "name": "Cast-Iron Pan Crust",
+   "description": "Thick, airy and fried-crisp on the bottom, baked in a 10 in skillet. The pan-pizza-chain style made at home.",
+   "yieldQuantity": 2,
+   "yield": "pizzas (10 in skillet)",
+   "tags": [
+    "Pizza",
+    "Pan Pizza",
+    "Pizza Crust"
+   ],
+   "sections": [
+    {
+     "title": null,
+     "lines": [
+      {
+       "name": "bread flour",
+       "food": "bread_flour",
+       "grams": 451,
+       "note": null
+      },
+      {
+       "name": "water",
+       "food": "water",
+       "grams": 307,
+       "note": null
+      },
+      {
+       "name": "fine salt",
+       "food": "salt",
+       "grams": 9.9,
+       "note": null
+      },
+      {
+       "name": "instant yeast",
+       "food": "instant_yeast",
+       "grams": 3.6,
+       "note": null
+      },
+      {
+       "name": "neutral or olive oil",
+       "food": "oil",
+       "grams": 14,
+       "note": null
+      }
+     ]
+    },
+    {
+     "title": "For the Pan",
+     "lines": [
+      {
+       "name": "oil for the pans",
+       "food": "oil",
+       "grams": 30,
+       "note": "15 g per 10 in skillet"
+      }
+     ]
+    }
+   ],
+   "steps": [
+    {
+     "title": "Mix",
+     "text": "Stir everything into a sticky dough. No kneading.",
+     "seconds": 240
+    },
+    {
+     "title": "Ferment",
+     "text": "Cover and leave 8 to 24 hours somewhere cool, or 1 to 3 days in the fridge.",
+     "seconds": 57600
+    },
+    {
+     "title": "Pan",
+     "text": "Put 15 g oil in each 10 in skillet, add a ball, turn to coat, and press out gently.",
+     "seconds": 300
+    },
+    {
+     "title": "Pan proof",
+     "text": "Cover and proof 2 hours; press to the edges halfway through. It should be puffy and jiggle.",
+     "seconds": 7200
+    },
+    {
+     "title": "Preheat",
+     "text": "Oven to 525°F (275°C) with a rack in the middle, during the last 45 minutes of proofing.",
+     "seconds": 2700
+    },
+    {
+     "title": "Top",
+     "text": "Sauce, then cheese all the way to the pan wall.",
+     "seconds": 180
+    },
+    {
+     "title": "Bake",
+     "text": "Bake 12 to 16 minutes until the cheese is browned and the edge is dark.",
+     "seconds": 840
+    },
+    {
+     "title": "Crisp",
+     "text": "Optional: set the skillet on a burner over medium for 1 to 2 minutes to crisp the bottom.",
+     "seconds": 120
+    }
+   ],
+   "bake": {
+    "temperatureF": 525,
+    "timeMinutes": 14,
+    "container": "cast-iron"
+   },
+   "notes": [
+    "Most of the oil goes in the pan, not the dough; that is what fries the base.",
+    "A cold ferment makes the dough easier to handle and the flavor deeper; bring it out 2 hours before panning."
+   ],
+   "credit": "House formula derived from the published ranges in research.md (not a copy of any one source).",
+   "totalSeconds": 69180,
+   "crust": {
+    "family": "pan_cast_iron",
+    "styles": [
+     "cast_iron_pan"
+    ],
+    "sizeLabel": "10 in skillet",
+    "form": "round",
+    "diameterIn": 10.0,
+    "doughPerPieceG": 381,
+    "thicknessGPerSqIn": 4.85,
+    "bakersPercent": {
+     "bread_flour": 100,
+     "water": 68,
+     "salt": 2.2,
+     "instant_yeast": 0.8,
+     "oil": 3
+    },
+    "process": {
+     "pan_oil_g_per_10in": 15,
+     "pan_proof_hours": 2,
+     "ferment_hours": 16
+    },
+    "flex": {
+     "ferment_hours": {
+      "step": "Ferment",
+      "min": 8,
+      "max": 72,
+      "sweet": [
+       16,
+       24
+      ],
+      "effect": "The recipe allows 8 to 24 hours somewhere cool, or 1 to 3 days in the fridge."
+     }
+    }
+   }
+  },
+  {
+   "seedKey": "house:detroit_pan",
+   "since": "crusts",
+   "name": "Detroit Pan Crust",
+   "description": "High-hydration focaccia-like crust in a 10×14 steel pan, with a lacy fried-cheese edge.",
+   "yieldQuantity": 1,
+   "yield": "pan (10×14 in)",
+   "tags": [
+    "Pizza",
+    "Pan Pizza",
+    "Pizza Crust"
+   ],
+   "sections": [
+    {
+     "title": null,
+     "lines": [
+      {
+       "name": "bread flour",
+       "food": "bread_flour",
+       "grams": 325,
+       "note": null
+      },
+      {
+       "name": "water",
+       "food": "water",
+       "grams": 234,
+       "note": null
+      },
+      {
+       "name": "fine salt",
+       "food": "salt",
+       "grams": 7.8,
+       "note": null
+      },
+      {
+       "name": "instant yeast",
+       "food": "instant_yeast",
+       "grams": 2.9,
+       "note": null
+      },
+      {
+       "name": "neutral or olive oil",
+       "food": "oil",
+       "grams": 6.5,
+       "note": null
+      }
+     ]
+    },
+    {
+     "title": "For the Pan",
+     "lines": [
+      {
+       "name": "oil for the pan",
+       "food": "oil",
+       "grams": 10,
+       "note": null
+      }
+     ]
+    }
+   ],
+   "steps": [
+    {
+     "title": "Mix",
+     "text": "Mix into a wet, sticky dough and knead or stir until smooth and stretchy.",
+     "seconds": 480
+    },
+    {
+     "title": "Bulk rise",
+     "text": "Cover and rise 2 hours at room temperature (or 24 hours in the fridge with half the yeast).",
+     "seconds": 7200
+    },
+    {
+     "title": "Pan",
+     "text": "Oil a 10×14 Detroit or dark metal pan with 10 g oil. Add the dough and press toward the corners.",
+     "seconds": 180
+    },
+    {
+     "title": "Pan proof",
+     "text": "Rest 20 minutes, press to the corners, then proof 1 to 1½ hours until well risen.",
+     "seconds": 5400
+    },
+    {
+     "title": "Preheat",
+     "text": "Oven to 550°F (290°C) with a rack in the lowest position.",
+     "seconds": 2700
+    },
+    {
+     "title": "Top",
+     "text": "Toppings first, then cubed brick cheese (or Monterey Jack and mozzarella) packed against the walls.",
+     "seconds": 240
+    },
+    {
+     "title": "Bake",
+     "text": "Bake 12 to 16 minutes until the cheese edge is dark brown and crisp.",
+     "seconds": 840
+    },
+    {
+     "title": "Sauce",
+     "text": "Loosen with a spatula, slide out, and add two stripes of warm sauce on top.",
+     "seconds": 180
+    }
+   ],
+   "bake": {
+    "temperatureF": 550,
+    "timeMinutes": 14,
+    "container": "detroit-pan"
+   },
+   "notes": [
+    "Cheese against the pan walls makes the frico crown; do not skip it."
+   ],
+   "credit": "House formula derived from the published ranges in research.md (not a copy of any one source).",
+   "totalSeconds": 17220,
+   "crust": {
+    "family": "pan_detroit",
+    "styles": [
+     "detroit"
+    ],
+    "sizeLabel": "10×14 in pan",
+    "form": "pan",
+    "lengthIn": 14.0,
+    "widthIn": 10.0,
+    "doughPerPieceG": 560,
+    "thicknessGPerSqIn": 4.0,
+    "bakersPercent": {
+     "bread_flour": 100,
+     "water": 72,
+     "salt": 2.4,
+     "instant_yeast": 0.9,
+     "oil": 2
+    },
+    "process": {
+     "pan_proof_minutes": 90
+    },
+    "flex": {}
+   }
+  },
+  {
+   "seedKey": "house:sicilian_pan",
+   "since": "crusts",
+   "name": "Sicilian Sheet-Pan Crust",
+   "description": "Thick, open and crisp-bottomed, baked in a half sheet pan. Par-baked so the center never goes gummy.",
+   "yieldQuantity": 1,
+   "yield": "pan (13×18 in)",
+   "tags": [
+    "Pizza",
+    "Pan Pizza",
+    "Pizza Crust"
+   ],
+   "sections": [
+    {
+     "title": null,
+     "lines": [
+      {
+       "name": "bread flour",
+       "food": "bread_flour",
+       "grams": 553,
+       "note": null
+      },
+      {
+       "name": "water",
+       "food": "water",
+       "grams": 371,
+       "note": null
+      },
+      {
+       "name": "fine salt",
+       "food": "salt",
+       "grams": 13,
+       "note": null
+      },
+      {
+       "name": "instant yeast",
+       "food": "instant_yeast",
+       "grams": 5.5,
+       "note": null
+      },
+      {
+       "name": "neutral or olive oil",
+       "food": "oil",
+       "grams": 22,
+       "note": null
+      }
+     ]
+    },
+    {
+     "title": "For the Pan",
+     "lines": [
+      {
+       "name": "oil for the pan",
+       "food": "oil",
+       "grams": 40,
+       "note": null
+      }
+     ]
+    }
+   ],
+   "steps": [
+    {
+     "title": "Mix",
+     "text": "Mix and knead until smooth and elastic.",
+     "seconds": 480
+    },
+    {
+     "title": "Bulk",
+     "text": "Rise 1 hour, or hold in the fridge up to 24 hours for more flavor.",
+     "seconds": 3600
+    },
+    {
+     "title": "Pan",
+     "text": "Pour 40 g oil into a 13×18 half sheet pan, add the dough, turn to coat, press out.",
+     "seconds": 180
+    },
+    {
+     "title": "Pan proof",
+     "text": "Proof 2 to 3 hours, pressing to the corners once it relaxes.",
+     "seconds": 9000
+    },
+    {
+     "title": "Preheat",
+     "text": "Oven to 500°F (260°C), rack in the lower third.",
+     "seconds": 2700
+    },
+    {
+     "title": "Par-bake",
+     "text": "Bake the dough with a thin layer of sauce 8 to 10 minutes.",
+     "seconds": 540
+    },
+    {
+     "title": "Top and bake",
+     "text": "Add cheese and toppings and bake 10 to 14 minutes more until the bottom is golden and crisp.",
+     "seconds": 720
+    },
+    {
+     "title": "Cut",
+     "text": "Rest 5 minutes, then cut in squares.",
+     "seconds": 300
+    }
+   ],
+   "bake": {
+    "temperatureF": 500,
+    "timeMinutes": 22,
+    "container": "sheet-pan"
+   },
+   "notes": [
+    "Par-baking is what keeps a 4 g/in² crust from staying doughy in the middle."
+   ],
+   "credit": "House formula derived from the published ranges in research.md (not a copy of any one source).",
+   "totalSeconds": 17520,
+   "crust": {
+    "family": "pan_sicilian_grandma",
+    "styles": [
+     "sicilian"
+    ],
+    "sizeLabel": "13×18 in half sheet",
+    "form": "pan",
+    "lengthIn": 18.0,
+    "widthIn": 13.0,
+    "doughPerPieceG": 936,
+    "thicknessGPerSqIn": 4.0,
+    "bakersPercent": {
+     "bread_flour": 100,
+     "water": 67,
+     "salt": 2.3,
+     "instant_yeast": 1.0,
+     "oil": 4
+    },
+    "process": {
+     "pan_oil_g_per_half_sheet": 40,
+     "pan_proof_minutes": 150
+    },
+    "flex": {}
+   }
+  },
+  {
+   "seedKey": "house:grandma_pan",
+   "since": "crusts",
+   "name": "Grandma Pan Crust",
+   "description": "Thin pan pizza with a short proof: crisp and dense rather than airy. Cheese first, sauce dolloped on top.",
+   "yieldQuantity": 1,
+   "yield": "pan (13×18 in)",
+   "tags": [
+    "Pizza",
+    "Pan Pizza",
+    "Pizza Crust"
+   ],
+   "sections": [
+    {
+     "title": null,
+     "lines": [
+      {
+       "name": "bread flour",
+       "food": "bread_flour",
+       "grams": 446,
+       "note": null
+      },
+      {
+       "name": "water",
+       "food": "water",
+       "grams": 290,
+       "note": null
+      },
+      {
+       "name": "fine salt",
+       "food": "salt",
+       "grams": 8.9,
+       "note": null
+      },
+      {
+       "name": "instant yeast",
+       "food": "instant_yeast",
+       "grams": 3.6,
+       "note": null
+      },
+      {
+       "name": "neutral or olive oil",
+       "food": "oil",
+       "grams": 22,
+       "note": null
+      }
+     ]
+    },
+    {
+     "title": "For the Pan",
+     "lines": [
+      {
+       "name": "oil for the pan",
+       "food": "oil",
+       "grams": 30,
+       "note": null
+      }
+     ]
+    }
+   ],
+   "steps": [
+    {
+     "title": "Mix",
+     "text": "Mix and knead until smooth.",
+     "seconds": 480
+    },
+    {
+     "title": "Cold ferment",
+     "text": "Refrigerate 12 to 24 hours.",
+     "seconds": 64800
+    },
+    {
+     "title": "Pan",
+     "text": "Pour 30 g oil into a dark 13×18 sheet pan and press the dough out.",
+     "seconds": 300
+    },
+    {
+     "title": "Short proof",
+     "text": "Rest 30 to 60 minutes, just until it reaches the corners. Keep it thin, not puffy.",
+     "seconds": 2700
+    },
+    {
+     "title": "Preheat",
+     "text": "Oven to 500°F (260°C), rack in the bottom third.",
+     "seconds": 2700
+    },
+    {
+     "title": "Top",
+     "text": "Mozzarella first, then spoonfuls of uncooked crushed-tomato sauce, garlic and olive oil.",
+     "seconds": 240
+    },
+    {
+     "title": "Bake",
+     "text": "Bake 14 to 18 minutes until the bottom is deep golden.",
+     "seconds": 960
+    },
+    {
+     "title": "Cut",
+     "text": "Cut in squares.",
+     "seconds": 120
+    }
+   ],
+   "bake": {
+    "temperatureF": 500,
+    "timeMinutes": 16,
+    "container": "sheet-pan"
+   },
+   "notes": [
+    "The short pan proof is the difference between grandma and Sicilian."
+   ],
+   "credit": "House formula derived from the published ranges in research.md (not a copy of any one source).",
+   "totalSeconds": 72300,
+   "crust": {
+    "family": "pan_sicilian_grandma",
+    "styles": [
+     "grandma"
+    ],
+    "sizeLabel": "13×18 in half sheet",
+    "form": "pan",
+    "lengthIn": 18.0,
+    "widthIn": 13.0,
+    "doughPerPieceG": 749,
+    "thicknessGPerSqIn": 3.2,
+    "bakersPercent": {
+     "bread_flour": 100,
+     "water": 65,
+     "salt": 2.0,
+     "instant_yeast": 0.8,
+     "oil": 5
+    },
+    "process": {
+     "pan_oil_g_per_half_sheet": 30,
+     "pan_proof_minutes": 45,
+     "cold_ferment_hours": 18
+    },
+    "flex": {
+     "cold_ferment_hours": {
+      "step": "Cold ferment",
+      "min": 12,
+      "max": 24,
+      "sweet": [
+       12,
+       24
+      ],
+      "effect": "The recipe calls for 12 to 24 hours in the fridge."
+     }
+    }
+   }
+  },
+  {
+   "seedKey": "house:roman_teglia",
+   "since": "crusts",
+   "name": "Roman Teglia Crust",
+   "description": "Very wet, long-fermented dough baked in a sheet pan: an open, light crumb under a crackly bottom.",
+   "yieldQuantity": 1,
+   "yield": "pan (13×18 in)",
+   "tags": [
+    "Pizza",
+    "Pan Pizza",
+    "Pizza Crust"
+   ],
+   "sections": [
+    {
+     "title": null,
+     "lines": [
+      {
+       "name": "bread flour",
+       "food": "bread_flour",
+       "grams": 441,
+       "note": null
+      },
+      {
+       "name": "water",
+       "food": "water",
+       "grams": 344,
+       "note": null
+      },
+      {
+       "name": "fine salt",
+       "food": "salt",
+       "grams": 11,
+       "note": null
+      },
+      {
+       "name": "instant yeast",
+       "food": "instant_yeast",
+       "grams": 1.1,
+       "note": null
+      },
+      {
+       "name": "neutral or olive oil",
+       "food": "oil",
+       "grams": 11,
+       "note": null
+      }
+     ]
+    }
+   ],
+   "steps": [
+    {
+     "title": "Mix",
+     "text": "Mix with about 90% of the water; add the rest with the salt in small splashes.",
+     "seconds": 600
+    },
+    {
+     "title": "Fold",
+     "text": "Three sets of stretch-and-folds, 20 minutes apart.",
+     "seconds": 3600
+    },
+    {
+     "title": "Cold ferment",
+     "text": "Refrigerate 24 to 48 hours.",
+     "seconds": 86400
+    },
+    {
+     "title": "Warm",
+     "text": "Out of the fridge 3 hours before baking.",
+     "seconds": 10800
+    },
+    {
+     "title": "Pan",
+     "text": "Oil a 13×18 metal pan lightly, turn the dough out, and dimple it to the corners with flat fingers.",
+     "seconds": 300
+    },
+    {
+     "title": "Pan proof",
+     "text": "Proof 45 to 60 minutes while the oven heats to 500°F (260°C), lowest rack.",
+     "seconds": 3000
+    },
+    {
+     "title": "Bake",
+     "text": "Bake with sauce 10 to 12 minutes on the lowest rack, add cheese and toppings, then 6 to 10 minutes higher up.",
+     "seconds": 1200
+    }
+   ],
+   "bake": {
+    "temperatureF": 500,
+    "timeMinutes": 20,
+    "container": "sheet-pan"
+   },
+   "notes": [
+    "Use flour with at least 12.5% protein; weaker flour will not hold 78% water.",
+    "If the dough feels unmanageable, hold back to 72% water and work up from there."
+   ],
+   "credit": "House formula derived from the published ranges in research.md (not a copy of any one source).",
+   "totalSeconds": 105900,
+   "crust": {
+    "family": "pan_roman",
+    "styles": [
+     "roman_teglia"
+    ],
+    "sizeLabel": "13×18 in half sheet",
+    "form": "pan",
+    "lengthIn": 18.0,
+    "widthIn": 13.0,
+    "doughPerPieceG": 784,
+    "thicknessGPerSqIn": 3.35,
+    "bakersPercent": {
+     "bread_flour": 100,
+     "water": 78,
+     "salt": 2.5,
+     "instant_yeast": 0.25,
+     "oil": 2.5
+    },
+    "process": {
+     "cold_ferment_hours": 24
+    },
+    "flex": {}
+   }
+  },
+  {
+   "seedKey": "house:chicago_deep_dish",
+   "since": "crusts",
+   "name": "Chicago Deep-Dish Crust",
+   "description": "Buttery, golden and short, with a cornmeal crunch, pressed up the sides of a 12 in deep-dish pan.",
+   "yieldQuantity": 1,
+   "yield": "pizza (12 in deep dish)",
+   "tags": [
+    "Pizza",
+    "Pan Pizza",
+    "Pizza Crust"
+   ],
+   "sections": [
+    {
+     "title": null,
+     "lines": [
+      {
+       "name": "all-purpose flour",
+       "food": "all_purpose_flour",
+       "grams": 329,
+       "note": null
+      },
+      {
+       "name": "fine cornmeal",
+       "food": "cornmeal",
+       "grams": 37,
+       "note": null
+      },
+      {
+       "name": "water",
+       "food": "water",
+       "grams": 234,
+       "note": null
+      },
+      {
+       "name": "fine salt",
+       "food": "salt",
+       "grams": 7.3,
+       "note": null
+      },
+      {
+       "name": "instant yeast",
+       "food": "instant_yeast",
+       "grams": 4.4,
+       "note": null
+      },
+      {
+       "name": "butter, melted and cooled",
+       "food": "butter",
+       "grams": 51,
+       "note": null
+      },
+      {
+       "name": "neutral or olive oil",
+       "food": "oil",
+       "grams": 29,
+       "note": null
+      },
+      {
+       "name": "sugar",
+       "food": "sugar",
+       "grams": 7.3,
+       "note": null
+      }
+     ]
+    }
+   ],
+   "steps": [
+    {
+     "title": "Mix",
+     "text": "Mix briefly, just until smooth. Over-kneading makes it bready rather than short.",
+     "seconds": 240
+    },
+    {
+     "title": "Rise",
+     "text": "Cover and rise 1 to 2 hours, until doubled.",
+     "seconds": 5400
+    },
+    {
+     "title": "Pan",
+     "text": "Butter a 12 in deep-dish pan, press the dough over the bottom and 1½ in up the sides.",
+     "seconds": 300
+    },
+    {
+     "title": "Rest",
+     "text": "Rest 20 minutes while the oven heats to 425°F (220°C), rack low.",
+     "seconds": 1200
+    },
+    {
+     "title": "Build",
+     "text": "Sliced mozzarella on the dough, then toppings, then chunky tomato sauce, then grated Parmesan.",
+     "seconds": 300
+    },
+    {
+     "title": "Bake",
+     "text": "Bake 28 to 35 minutes until the crust edge is deep golden.",
+     "seconds": 1800
+    },
+    {
+     "title": "Rest",
+     "text": "Rest 5 to 10 minutes before slicing.",
+     "seconds": 480
+    }
+   ],
+   "bake": {
+    "temperatureF": 425,
+    "timeMinutes": 30,
+    "container": "deep-dish-pan"
+   },
+   "notes": [
+    "Set inside the range of six sourced formulas (58–74% water, 19–28% fat). Mealie's current Deep Dish (47.5% water) is drier than all of them.",
+    "For a flakier, laminated crust: after the rise, roll it thin, spread 10% softened butter over it, roll it up, chill 1 hour, then press into the pan."
+   ],
+   "credit": "House formula derived from the published ranges in research.md (not a copy of any one source).",
+   "totalSeconds": 9720,
+   "crust": {
+    "family": "pan_deep_dish",
+    "styles": [
+     "deep_dish"
+    ],
+    "sizeLabel": "12 in deep-dish pan",
+    "form": "round",
+    "diameterIn": 12.0,
+    "doughPerPieceG": 679,
+    "thicknessGPerSqIn": 6.0,
+    "bakersPercent": {
+     "all_purpose_flour": 90,
+     "cornmeal": 10,
+     "water": 64,
+     "salt": 2.0,
+     "instant_yeast": 1.2,
+     "butter": 14,
+     "oil": 8,
+     "sugar": 2
+    },
+    "process": {},
+    "flex": {}
+   }
+  },
+  {
+   "seedKey": "house:south_shore_bar",
+   "since": "crusts",
+   "name": "South Shore Bar Pie Crust",
+   "description": "Massachusetts bar pie: a thin, buttery dough pressed into a shallow 10 in pan, with cheese run to the rim so the edge fries into a crisp, lacy ring.",
+   "yieldQuantity": 2,
+   "yield": "pizzas (10 in)",
+   "tags": [
+    "Pizza",
+    "Cracker Crust",
+    "Pizza Crust"
+   ],
+   "sections": [
+    {
+     "title": null,
+     "lines": [
+      {
+       "name": "all-purpose flour",
+       "food": "all_purpose_flour",
+       "grams": 219,
+       "note": null
+      },
+      {
+       "name": "water",
+       "food": "water",
+       "grams": 122,
+       "note": null
+      },
+      {
+       "name": "fine salt",
+       "food": "salt",
+       "grams": 4.4,
+       "note": null
+      },
+      {
+       "name": "instant yeast",
+       "food": "instant_yeast",
+       "grams": 1.7,
+       "note": null
+      },
+      {
+       "name": "butter, melted and cooled",
+       "food": "butter",
+       "grams": 11,
+       "note": null
+      },
+      {
+       "name": "neutral or olive oil",
+       "food": "oil",
+       "grams": 11,
+       "note": null
+      },
+      {
+       "name": "sugar",
+       "food": "sugar",
+       "grams": 3.3,
+       "note": null
+      }
+     ]
+    },
+    {
+     "title": "For the Pan",
+     "lines": [
+      {
+       "name": "oil for the pans",
+       "food": "oil",
+       "grams": 8,
+       "note": "4 g per 10 in pan"
+      }
+     ]
+    }
+   ],
+   "steps": [
+    {
+     "title": "Mix",
+     "text": "Mix everything, then knead 3 to 4 minutes until smooth. The dough is firm, not sticky.",
+     "seconds": 360
+    },
+    {
+     "title": "Rise",
+     "text": "Cover and rise 1 hour at room temperature, or refrigerate up to 2 days and warm 1 hour before shaping.",
+     "seconds": 3600
+    },
+    {
+     "title": "Pan",
+     "text": "Wipe each 10 in bar pan, cake pan or skillet with 4 g oil. Roll a ball to 10 in and press it flat to the pan edge.",
+     "seconds": 360
+    },
+    {
+     "title": "Dock and rest",
+     "text": "Dock all over and rest 20 to 30 minutes. It should stay flat; press down any bubbles.",
+     "seconds": 1500
+    },
+    {
+     "title": "Preheat",
+     "text": "Oven to 525°F (275°C) with a rack in the lower third.",
+     "seconds": 2700
+    },
+    {
+     "title": "Top",
+     "text": "Thin layer of sauce, then shredded sharp cheddar and mozzarella pushed right to the pan wall.",
+     "seconds": 180
+    },
+    {
+     "title": "Bake",
+     "text": "Bake 9 to 12 minutes until the cheese at the rim is dark brown and the bottom releases crisp.",
+     "seconds": 660
+    },
+    {
+     "title": "Cut",
+     "text": "Lift out with a spatula, rest 1 minute on a rack, and cut in wedges.",
+     "seconds": 120
+    }
+   ],
+   "bake": {
+    "temperatureF": 525,
+    "timeMinutes": 11,
+    "container": "cast-iron"
+   },
+   "notes": [
+    "The crisp comes from the thin, oiled pan and the cheese frying at the rim, not from a cure.",
+    "Two 10 in rounds, each about 186 g of dough. Butter gives a shorter, richer bite than oil alone."
+   ],
+   "credit": "House formula derived from the published ranges in research.md (not a copy of any one source).",
+   "totalSeconds": 9480,
+   "crust": {
+    "family": "cracker_same_day",
+    "styles": [
+     "tavern",
+     "cracker"
+    ],
+    "sizeLabel": "10 in shallow pan",
+    "form": "round",
+    "diameterIn": 10.0,
+    "doughPerPieceG": 181,
+    "thicknessGPerSqIn": 2.3,
+    "bakersPercent": {
+     "all_purpose_flour": 100,
+     "water": 56,
+     "salt": 2.0,
+     "instant_yeast": 0.8,
+     "butter": 5,
+     "oil": 5,
+     "sugar": 1.5
+    },
+    "process": {
+     "rise_minutes": 60,
+     "air_dry_minutes": 0
+    },
+    "flex": {}
+   }
+  },
+  {
+   "seedKey": "house:old_forge_pan",
+   "since": "crusts",
+   "name": "Old Forge Pan Crust",
+   "description": "Pennsylvania tray pizza: a thin, moderately hydrated sheet-pan crust, par-baked and then topped, with a crisp, golden bottom and a light chew.",
+   "yieldQuantity": 1,
+   "yield": "pan (13×18 in)",
+   "tags": [
+    "Pizza",
+    "Pan Pizza",
+    "Pizza Crust"
+   ],
+   "sections": [
+    {
+     "title": null,
+     "lines": [
+      {
+       "name": "bread flour",
+       "food": "bread_flour",
+       "grams": 456,
+       "note": null
+      },
+      {
+       "name": "water",
+       "food": "water",
+       "grams": 283,
+       "note": null
+      },
+      {
+       "name": "fine salt",
+       "food": "salt",
+       "grams": 9.1,
+       "note": null
+      },
+      {
+       "name": "instant yeast",
+       "food": "instant_yeast",
+       "grams": 5.0,
+       "note": null
+      },
+      {
+       "name": "butter, melted and cooled",
+       "food": "butter",
+       "grams": 18,
+       "note": null
+      }
+     ]
+    },
+    {
+     "title": "For the Pan",
+     "lines": [
+      {
+       "name": "oil for the pan",
+       "food": "oil",
+       "grams": 35,
+       "note": null
+      }
+     ]
+    }
+   ],
+   "steps": [
+    {
+     "title": "Mix",
+     "text": "Mix and knead 6 to 8 minutes until smooth and elastic.",
+     "seconds": 480
+    },
+    {
+     "title": "Bulk",
+     "text": "Cover and rise 1½ hours, or refrigerate overnight and warm 2 hours before panning.",
+     "seconds": 5400
+    },
+    {
+     "title": "Pan",
+     "text": "Pour 35 g oil into a 13×18 half sheet pan, add the dough, turn to coat, and press toward the corners.",
+     "seconds": 240
+    },
+    {
+     "title": "Pan proof",
+     "text": "Proof 45 to 60 minutes, pressing to the corners once it relaxes. Keep it fairly flat.",
+     "seconds": 3000
+    },
+    {
+     "title": "Preheat",
+     "text": "Oven to 500°F (260°C), rack in the lowest position.",
+     "seconds": 2700
+    },
+    {
+     "title": "Par-bake",
+     "text": "Bake the bare crust 6 to 8 minutes until set and just starting to color.",
+     "seconds": 420
+    },
+    {
+     "title": "Top and bake",
+     "text": "Spread sauce, add a mild white cheese blend and toppings, and bake 9 to 12 minutes more on the middle rack.",
+     "seconds": 660
+    },
+    {
+     "title": "Cut",
+     "text": "Cut into rectangular cuts while hot.",
+     "seconds": 120
+    }
+   ],
+   "bake": {
+    "temperatureF": 500,
+    "timeMinutes": 18,
+    "container": "sheet-pan"
+   },
+   "notes": [
+    "Par-baking the bare crust keeps a thin tray pizza crisp under the sauce.",
+    "Traditionally baked in a very hot deck oven; a 500°F home oven needs the par-bake to brown the bottom."
+   ],
+   "credit": "House formula derived from the published ranges in research.md (not a copy of any one source).",
+   "totalSeconds": 13020,
+   "crust": {
+    "family": "pan_sicilian_grandma",
+    "styles": [
+     "sicilian",
+     "grandma"
+    ],
+    "sizeLabel": "13×18 in half sheet",
+    "form": "pan",
+    "lengthIn": 18.0,
+    "widthIn": 13.0,
+    "doughPerPieceG": 749,
+    "thicknessGPerSqIn": 3.2,
+    "bakersPercent": {
+     "bread_flour": 100,
+     "water": 62,
+     "salt": 2.0,
+     "instant_yeast": 1.1,
+     "butter": 4
+    },
+    "process": {
+     "pan_oil_g_per_half_sheet": 35,
+     "pan_proof_minutes": 50
+    },
+    "flex": {}
+   }
   }
  ]
 }
