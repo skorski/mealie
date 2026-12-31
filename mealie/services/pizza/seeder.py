@@ -197,10 +197,10 @@ class PizzaSeeder:
                 .where(FoodAffinityModel.source == CURATED_SOURCE)
             ).all()
         )
-        pairs = clash_count = 0
+        pair_count = clash_count = 0
         for k in sorted(set(levels) | clash_keys, key=lambda p: (str(p[0]), str(p[1]))):
             is_clash = k in clash_keys
-            pairs += int(not is_clash)
+            pair_count += int(not is_clash)
             clash_count += int(is_clash)
             if k in existing:
                 report.skipped += 1
@@ -218,7 +218,7 @@ class PizzaSeeder:
             )
             report.created += 1
         self.session.commit()
-        return report, pairs, clash_count
+        return report, pair_count, clash_count
 
     # -------------------------------------------------------------- top-up
 

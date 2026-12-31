@@ -1,3 +1,4 @@
+from collections.abc import Sequence
 from functools import cached_property
 from uuid import UUID
 
@@ -185,7 +186,9 @@ class PizzaController(BaseUserController):
             return None
         component = self.session.get(PizzaComponentModel, component_id)
         placement = component.accent_placement if component else None
-        return PizzaPlacement(placement) if placement in PizzaPlacement.__members__ else PizzaPlacement.mixed
+        return (
+            PizzaPlacement(placement) if placement and placement in PizzaPlacement.__members__ else PizzaPlacement.mixed
+        )
 
     def _suggestion(self, s: eng.Suggestion, components: dict, styles: dict) -> dict:
         return {
@@ -591,7 +594,7 @@ class PizzaController(BaseUserController):
             update_at=build.update_at,
         )
 
-    def _check_accent(self, parts: list[PizzaBuildPartIn] | list[PizzaPlanPartIn]) -> list[PizzaComponentModel]:
+    def _check_accent(self, parts: Sequence[PizzaBuildPartIn | PizzaPlanPartIn]) -> list[PizzaComponentModel]:
         """The parts' components. An accent part must be a cheese, one at most, next to a main cheese."""
         components = [self._component(p.component_id) for p in parts]
         accents = [c for p, c in zip(parts, components, strict=True) if p.role == PizzaPartRole.accent]
