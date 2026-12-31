@@ -63,6 +63,13 @@
           {{ $t("pizza.reset-size") }}
         </v-btn>
       </div>
+      <PizzaCrustChoice
+        v-model:size="size"
+        v-model:crust="crustSlug"
+        :pizza-style="pizzaStyle"
+        :calculator-link="calculatorLink"
+        :batch-id="batchId ?? null"
+      />
 
       <v-alert v-if="error" type="info" variant="tonal" density="compact" class="mt-3 mb-0 text-body-2">
         {{ error }}
@@ -160,6 +167,7 @@
 
 <script setup lang="ts">
 import InsightPanel from "~/components/Domain/Recipe/RecipeBlend/InsightPanel.vue";
+import PizzaCrustChoice from "~/components/Domain/Pizza/PizzaCrustChoice.vue";
 import type { SizeInput } from "~/composables/use-pizza-builder";
 import type { PizzaPlanOut, PizzaStyleOut } from "~/lib/api/types/pizza";
 
@@ -168,11 +176,14 @@ const props = defineProps<{
   plan: PizzaPlanOut | null;
   error: string;
   groupSlug: string;
+  /** A saved dough batch to start from. */
+  batchId?: string | null;
 }>();
 
 defineEmits<{ (e: "resetSize"): void }>();
 
 const size = defineModel<SizeInput>("size", { required: true });
+const crustSlug = ref<string | null>(null);
 
 const calculatorLink = computed(() => {
   const plan = props.plan;
@@ -186,9 +197,22 @@ const calculatorLink = computed(() => {
       query.w = String(plan.widthIn);
     }
     else if (plan.diameterIn) {
-      query.d = String(plan.diameterIn);
+      query[crustSlug.value ? "diameter" : "d"] = String(plan.diameterIn);
     }
-    if (plan.doughRecipe) query.recipe = plan.doughRecipe.slug;
+    if (crustSlug.value) query.crust = crustSlug.value;
+    else if (plan.doughRecipe) query.recipe = plan.doughRecipe.slug;
+  }
+  else if (crustSlug.value) {
+    const s = size.value;
+    query.crust = crustSlug.value;
+    if (s.pizzaCount) query.count = String(s.pizzaCount);
+    if (props.pizzaStyle?.form === "pan" && s.lengthIn && s.widthIn) {
+      query.l = String(s.lengthIn);
+      query.w = String(s.widthIn);
+    }
+    else if (s.diameterIn) {
+      query.diameter = String(s.diameterIn);
+    }
   }
   return { path: `/g/${props.groupSlug}/pizza/dough`, query };
 });

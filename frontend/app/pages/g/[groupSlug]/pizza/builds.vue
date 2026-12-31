@@ -53,28 +53,26 @@
           {{ sizeText(build) }}
         </div>
 
-        <div class="builds__rate">
-          <span class="builds__label">{{ $t("pizza.rate") }}</span>
-          <v-rating
-            :model-value="build.rating ?? 0"
-            density="compact"
-            color="warning"
-            active-color="warning"
+        <div class="builds__bakes">
+          <span v-if="build.bakeCount" class="builds__bake-text">
+            <span v-if="build.bestRating" class="builds__star">★ {{ build.bestRating }}</span>
+            <span v-if="build.bestRating"> · </span>
+            <NuxtLink :to="`/g/${groupSlug}/pizza/bakes?build=${build.id}`">
+              {{ $t("pizza.bakes.count", build.bakeCount) }}
+            </NuxtLink>
+          </span>
+          <span v-else class="builds__bake-text builds__label">{{ $t("pizza.bakes.none-yet") }}</span>
+          <v-btn
+            variant="text"
+            color="primary"
+            rounded="lg"
             size="small"
-            :aria-label="$t('pizza.rating')"
-            @update:model-value="(v: number | string) => update(build, { rating: Number(v) || null })"
-          />
+            :prepend-icon="$globals.icons.createAlt"
+            @click="logBake(build)"
+          >
+            {{ $t("pizza.bakes.log-a-bake") }}
+          </v-btn>
         </div>
-        <v-textarea
-          :model-value="build.notes ?? ''"
-          :label="$t('pizza.notes')"
-          variant="outlined"
-          density="compact"
-          rows="2"
-          auto-grow
-          hide-details
-          @change="(e: Event) => update(build, { notes: (e.target as HTMLTextAreaElement).value || null })"
-        />
 
         <div class="builds__actions">
           <v-btn variant="tonal" rounded="lg" size="small" :to="builderLink(build)">
@@ -109,6 +107,8 @@
       </article>
     </div>
 
+    <PizzaBakeRecorder v-model="recording" :subject="recordFor" @saved="load" />
+
     <v-dialog :model-value="!!confirmDelete" max-width="420" @update:model-value="v => !v && (confirmDelete = null)">
       <v-card rounded="xl">
         <v-card-title>{{ $t("pizza.delete-build") }}</v-card-title>
@@ -128,9 +128,11 @@
 </template>
 
 <script setup lang="ts">
+import PizzaBakeRecorder from "~/components/Domain/Pizza/PizzaBakeRecorder.vue";
 import { useUserApi } from "~/composables/api";
 import { alert } from "~/composables/use-toast";
-import type { PizzaBuildIn, PizzaBuildOut } from "~/lib/api/types/pizza";
+import type { RecorderSubject } from "~/components/Domain/Pizza/PizzaBakeRecorder.vue";
+import type { PizzaBuildOut } from "~/lib/api/types/pizza";
 import { emptyControls, emptyLocks, toQuery, type Locks } from "~/lib/pizza/locks";
 
 definePageMeta({
@@ -149,6 +151,8 @@ const builds = ref<PizzaBuildOut[]>([]);
 const loading = ref(true);
 const busy = ref<string | null>(null);
 const confirmDelete = ref<PizzaBuildOut | null>(null);
+const recording = ref(false);
+const recordFor = ref<RecorderSubject | null>(null);
 
 async function load() {
   loading.value = true;
@@ -195,36 +199,9 @@ function builderLink(build: PizzaBuildOut) {
   return { path: `/g/${groupSlug.value}/pizza`, query: toQuery(locks, emptyControls()) };
 }
 
-function body(build: PizzaBuildOut, patch: Partial<PizzaBuildIn>): PizzaBuildIn {
-  return {
-    name: build.name,
-    styleId: build.style!.id,
-    pizzaCount: build.pizzaCount,
-    diameterIn: build.diameterIn,
-    lengthIn: build.lengthIn,
-    widthIn: build.widthIn,
-    doughGPerSqin: build.doughGPerSqin,
-    rating: build.rating,
-    notes: build.notes,
-    parts: build.parts.map(p => ({
-      componentId: p.component.id,
-      wasLocked: p.wasLocked,
-      amountG: p.amountG,
-      role: p.role,
-      placement: p.placement,
-    })) as PizzaBuildIn["parts"],
-    ...patch,
-  };
-}
-
-async function update(build: PizzaBuildOut, patch: Partial<PizzaBuildIn>) {
-  if (!build.style) {
-    return;
-  }
-  const { data } = await api.pizza.updateBuild(build.id, body(build, patch));
-  if (data) {
-    builds.value = builds.value.map(x => (x.id === data.id ? data : x));
-  }
+function logBake(build: PizzaBuildOut) {
+  recordFor.value = { recipeId: build.recipeId, pizzaBuildId: build.id, name: build.name };
+  recording.value = true;
 }
 
 async function toRecipe(build: PizzaBuildOut) {
@@ -359,11 +336,23 @@ onMounted(load);
   color: rgba(var(--v-theme-on-surface), 0.6);
 }
 
-.builds__rate {
+.builds__bakes {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(var(--v-theme-on-surface), 0.07);
+  font-size: 14px;
+}
+
+.builds__bakes a {
+  color: inherit;
+}
+
+.builds__star {
+  font-weight: 650;
+  color: rgb(var(--v-theme-warning));
 }
 
 .builds__actions {

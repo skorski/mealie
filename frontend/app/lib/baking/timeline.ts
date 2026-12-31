@@ -70,6 +70,9 @@ const BULK_WORDS = /\b(bulk|first rise|ferment|rise)\b/i;
 const PROOF_WORDS = /\b(proof|second rise|final rise)\b/i;
 const MIX_WORDS = /\b(mix|combine|knead|incorporate|dough)\b/i;
 const BAKE_WORDS = /\bbake\b/i;
+/** Drying a rolled crust: a cure goes in the fridge, an air-dry sits out on the counter. */
+const CURE_WORDS = /\bcure\b/i;
+const AIR_DRY_WORDS = /\bair[- ]dry\b/i;
 
 /** Hours a preferment step needs before it counts as the build, not just mixing it. */
 const MIN_BUILD_HOURS = 0.5;
@@ -91,9 +94,11 @@ export function classifyStep(step: RecipeStepLike): TimelinePhase {
     return "other";
   }
   if (BAKE_WORDS.test(title)) return "bake";
+  if (CURE_WORDS.test(title)) return "cold";
+  if (AIR_DRY_WORDS.test(title)) return "proof";
   if (PROOF_WORDS.test(title)) return COLD_WORDS.test(both) ? "cold" : "proof";
-  if (BULK_WORDS.test(title)) return "bulk";
   if (COLD_WORDS.test(title)) return "cold";
+  if (BULK_WORDS.test(title)) return "bulk";
   if (MIX_WORDS.test(title)) return "mix";
   if (!title) {
     if (COLD_WORDS.test(text) && hours >= 1) return "cold";
@@ -337,6 +342,8 @@ export interface PizzaTimelineInput {
   prefermentReady: boolean;
   /** Show the preferment step, to choose one, even without a build. */
   showPreferment: boolean;
+  /** Hours of the fridge time that a rolled crust cures uncovered, after the cold ferment. */
+  cureHours?: number | null;
 }
 
 /** The Dough Calculator's timeline: preferment, mix, bulk, fridge, proof, then bake at the ready-by time. */
@@ -360,8 +367,12 @@ export function pizzaTimeline(input: PizzaTimelineInput): TimelineStep[] {
   steps.push({ key: "mix", titleKey: "pizza.dough-calc.step.mix", phase: "mix", hours: 0, lead: true });
   steps.push({ key: "bulk", titleKey: "pizza.dough-calc.step.bulk", phase: "bulk", hours: bulk, lead: true });
   if (cold > 0) {
+    const cure = Math.min(cold, Math.max(0, input.cureHours ?? 0));
     steps.push({ key: "ball-cold", titleKey: "pizza.dough-calc.step.ball-cold", phase: "other", hours: 0, lead: false });
-    steps.push({ key: "cold", titleKey: "pizza.dough-calc.step.cold", phase: "cold", hours: cold, lead: true });
+    steps.push({ key: "cold", titleKey: "pizza.dough-calc.step.cold", phase: "cold", hours: cold - cure, lead: true });
+    if (cure > 0) {
+      steps.push({ key: "cure", titleKey: "pizza.dough-calc.step.cure", phase: "cold", hours: cure, lead: false });
+    }
     steps.push({ key: "warm", titleKey: "pizza.dough-calc.step.warm", phase: "proof", hours: proof, lead: true });
   }
   else {

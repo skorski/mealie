@@ -282,6 +282,18 @@ const topLinks = computed<SideBarLink[]>(() => [
         title: i18n.t("pizza.dough-calc.title"),
         restricted: true,
       },
+      {
+        icon: $globals.icons.timelineText,
+        to: `/g/${groupSlug.value}/pizza/bakes`,
+        title: i18n.t("pizza.bakes.title"),
+        restricted: true,
+      },
+      {
+        icon: $globals.icons.chart,
+        to: `/g/${groupSlug.value}/pizza/report`,
+        title: i18n.t("pizza.report.page-title"),
+        restricted: true,
+      },
     ],
   },
   {

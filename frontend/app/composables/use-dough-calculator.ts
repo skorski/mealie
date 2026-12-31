@@ -1,6 +1,6 @@
 import { useLocalStorage } from "@vueuse/core";
 import { useUserApi } from "~/composables/api";
-import type { BakingRecipeOut } from "~/lib/api/types/baking";
+import type { BakingRecipeOut, DoughBatchOut } from "~/lib/api/types/baking";
 import type { PizzaStyleOut } from "~/lib/api/types/pizza";
 import {
   DOUGH_PRODUCTS,
@@ -12,6 +12,8 @@ import {
 } from "~/lib/baking/preferment";
 import { useYeastSettings } from "~/composables/use-yeast-settings";
 import { useBakeTiming } from "~/composables/use-bake-timing";
+import { useCrusts } from "~/composables/use-crusts";
+import { bakeNote, crustFormula, crustSetup } from "~/lib/pizza/crusts";
 import { fitBake, fixedHours, pizzaTimeline, type BakeFit, type PrefermentBuild } from "~/lib/baking/timeline";
 import {
   calculateYeast,
@@ -92,7 +94,20 @@ export interface DoughCalculatorState {
   /** Fridge time after the preferment's warm build. */
   prefermentColdHours?: number | null;
   prefermentColdTempF?: number | null;
+  /** The crust recipe the formula, size, rise and bake came from. */
+  crustSlug?: string | null;
+  /** Hours at the end of the fridge time that a rolled crust cures uncovered. */
+  cureHours?: number | null;
+  /** The crust's own yeast over what the chart gives for its schedule, so the yeast follows the time from there. */
+  yeastAnchor?: number | null;
+  bakeTempF?: number | null;
+  bakeMinutes?: number | null;
 }
+
+/** The crust fields when the formula does not come from a crust. */
+const NO_CRUST = { crustSlug: null, cureHours: null, yeastAnchor: null, bakeTempF: null, bakeMinutes: null };
+/** How far a crust's yeast may sit from the chart's, either way. */
+const ANCHOR_LIMITS = [0.2, 5] as const;
 
 const STORAGE_KEY = "pizza-dough-calculator";
 
@@ -137,6 +152,7 @@ function defaults(): DoughCalculatorState {
     proofHours: null,
     prefermentColdHours: null,
     prefermentColdTempF: null,
+    ...NO_CRUST,
   };
 }
 
@@ -166,6 +182,7 @@ export function useDoughCalculator() {
   const i18n = useI18n();
   const route = useRoute();
   const router = useRouter();
+  const crusts = useCrusts();
 
   const state = useLocalStorage<DoughCalculatorState>(STORAGE_KEY, defaults(), { mergeDefaults: true });
   const productWeights = useLocalStorage<Record<string, number>>(PRODUCT_WEIGHTS_STORAGE_KEY, {});
@@ -308,7 +325,8 @@ export function useDoughCalculator() {
       preferment,
       prefermentReady: onHandG.value !== null,
       showPreferment: state.value.yeastType !== "starter",
-      bakeNote: style.value?.bakeNote,
+      bakeNote: state.value.crustSlug ? bakeNote(num(state.value.bakeTempF), num(state.value.bakeMinutes)) : style.value?.bakeNote,
+      cureHours: state.value.cureHours,
     });
   }
 
@@ -335,7 +353,7 @@ export function useDoughCalculator() {
       preferment: build && prefermentClockKind.value
         ? { kind: prefermentClockKind.value, flourPct: prefermentSharePct.value, ...build }
         : null,
-      adjustmentPct: num(adjustmentPct.value),
+      adjustmentPct: ((1 + num(adjustmentPct.value) / 100) * num(state.value.yeastAnchor, 1) - 1) * 100,
     });
   });
 
@@ -438,7 +456,7 @@ export function useDoughCalculator() {
       bread: i18n.t("pizza.dough-calc.bread-flour"),
       tipo00: i18n.t("pizza.dough-calc.tipo-00-flour"),
     });
-    Object.assign(state.value, f, { recipeSlug: null, recipeName: null });
+    Object.assign(state.value, f, { recipeSlug: null, recipeName: null }, NO_CRUST);
   }
 
   function selectStyle(key: string | null) {
@@ -468,6 +486,11 @@ export function useDoughCalculator() {
 
   async function selectRecipe(slug: string | null) {
     recipeError.value = "";
+    if (crusts.crustBySlug(slug)) {
+      selectCrust(slug!);
+      return;
+    }
+    Object.assign(state.value, NO_CRUST);
     if (!slug) {
       state.value.recipeSlug = null;
       state.value.recipeName = null;
@@ -505,6 +528,52 @@ export function useDoughCalculator() {
     });
   }
 
+  function ingredientName(key: string) {
+    const path = `pizza.crust.ingredient.${key}`;
+    return i18n.te(path) ? i18n.t(path) : key.replace(/_/g, " ").replace(/^./, c => c.toUpperCase());
+  }
+
+  /** Loads a crust from the catalog: its formula, size, dough load, rise with any cure, and bake. */
+  function selectCrust(slug: string) {
+    const crust = crusts.crustBySlug(slug);
+    if (!crust) return;
+    const f = crustFormula(crust, ingredientName);
+    Object.assign(state.value, f, crustSetup(crust, crusts.familyOf(crust)), {
+      source: "recipe",
+      recipeSlug: crust.slug,
+      recipeName: crust.name,
+      prefermentKind: "none",
+      onHandG: null,
+      yeastAnchor: null,
+      yeastPctOverride: f.yeastPct > 0 ? null : 0,
+    });
+    const fits = crust.styleKeys.includes(state.value.styleKey ?? "");
+    const own = styles.value.find(s => crust.styleKeys.includes(s.key));
+    if (!fits && own) state.value.styleKey = own.key;
+    anchorYeast(f.yeastPct);
+  }
+
+  /** Lets the yeast follow the time from the crust's own amount at its own schedule. */
+  function anchorYeast(crustPct: number) {
+    const chartPct = yeastResult.value?.finalPct ?? 0;
+    if (!(crustPct > 0) || !(chartPct > 0)) return;
+    const [low, high] = ANCHOR_LIMITS;
+    state.value.yeastAnchor = Math.min(high, Math.max(low, crustPct / chartPct));
+  }
+
+  /** Puts a saved batch's recipe, size and count back in the calculator. */
+  async function restoreBatch(batch: DoughBatchOut) {
+    const recipe = recipes.value.find(r => r.recipe.id === batch.recipeId)?.recipe.slug
+      ?? crusts.crustByRecipe(batch.recipeId)?.slug;
+    if (recipe) await selectRecipe(recipe);
+    const size = batch.form === "pan"
+      ? { shape: "pan", lengthIn: batch.lengthIn, widthIn: batch.widthIn }
+      : { shape: "round", diameterIn: batch.diameterIn };
+    Object.assign(state.value, size, { ballCount: batch.ballCount });
+    if (batch.thicknessGPerSqin) Object.assign(state.value, { sizeMode: "size", gPerSqIn: batch.thicknessGPerSqin });
+    else Object.assign(state.value, { sizeMode: "weight", ballG: batch.ballG });
+  }
+
   function setYeastType(type: YeastType) {
     const from = state.value.yeastType;
     const override = state.value.yeastPctOverride;
@@ -520,7 +589,7 @@ export function useDoughCalculator() {
       : null;
   }
 
-  function setYeastPct(value: number | string | null) {
+  function setYeastPct(value: number | string | null | undefined) {
     const n = typeof value === "string" ? Number.parseFloat(value) : value;
     state.value.yeastPctOverride = typeof n === "number" && Number.isFinite(n) && n >= 0 ? n : null;
   }
@@ -548,7 +617,7 @@ export function useDoughCalculator() {
     }
   }
 
-  /** Reads `style`, `recipe`, `count`, `d`, `l`, `w` and `tf` from the URL, then clears them. */
+  /** Reads `style`, `recipe` or `crust`, `count`, `d` or `diameter`, `l`, `w` and `tf` from the URL, then clears them. */
   async function applyQuery() {
     const q = route.query;
     // The Bread menu opens the calculator by product, for rolls and loaves.
@@ -556,7 +625,7 @@ export function useDoughCalculator() {
       state.value.sizeMode = "products";
     }
     const styleKey = queryString(q.style);
-    const recipe = queryString(q.recipe);
+    const recipe = queryString(q.recipe) ?? queryString(q.crust);
     if (!styleKey && !recipe && !q.count) {
       return;
     }
@@ -564,18 +633,18 @@ export function useDoughCalculator() {
       state.value.source = recipe ? "recipe" : "style";
       selectStyle(styleKey);
     }
+    if (recipe) {
+      await selectRecipe(recipe);
+    }
     const count = queryNumber(q.count);
     if (count) state.value.ballCount = Math.round(count);
-    const d = queryNumber(q.d);
+    const d = queryNumber(q.d) ?? queryNumber(q.diameter);
     const l = queryNumber(q.l);
     const w = queryNumber(q.w);
     if (d) Object.assign(state.value, { shape: "round", diameterIn: d });
     if (l && w) Object.assign(state.value, { shape: "pan", lengthIn: l, widthIn: w });
     const tf = queryNumber(q.tf);
     if (tf) Object.assign(state.value, { sizeMode: "size", gPerSqIn: tf });
-    if (recipe) {
-      await selectRecipe(recipe);
-    }
     await router.replace({ query: {} });
   }
 
@@ -583,6 +652,7 @@ export function useDoughCalculator() {
     const [s, r] = await Promise.all([
       api.pizza.getStyles(),
       api.baking.getRecipes({ kind: "pizza", status: "ready" }),
+      crusts.load(),
     ]);
     styles.value = s.data ?? [];
     recipes.value = (r.data?.items ?? []).slice().sort((a, b) => a.recipe.name.localeCompare(b.recipe.name));
@@ -634,6 +704,7 @@ export function useDoughCalculator() {
     selectStyle,
     setSource,
     selectRecipe,
+    restoreBatch,
     setYeastType,
     setYeastPct,
     resetYeastPct,

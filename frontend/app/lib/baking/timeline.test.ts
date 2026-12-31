@@ -39,6 +39,25 @@ describe("classifyStep", () => {
     expect(classifyStep({ summary: "Final Proof", text: "Cold proof dough in refrigerator.", durationSeconds: 12 * H })).toBe("cold");
     expect(classifyStep({ summary: "Incorporate Levain", text: "", durationSeconds: 180 })).toBe("other");
   });
+
+  test("a cure is fridge time and an air-dry is room time", () => {
+    const cure = { summary: "Cure", text: "Set the rounds on parchment, uncovered, in the fridge for 12 to 24 hours.", durationSeconds: 16 * H };
+    expect(classifyStep(cure)).toBe("cold");
+    expect(classifyStep({ summary: "Air-dry", text: "Leave the rolled crust uncovered.", durationSeconds: 1500 })).toBe("proof");
+    expect(classifyStep({ summary: "Air dry", text: "", durationSeconds: 1500 })).toBe("proof");
+  });
+
+  test("the cure counts toward the fridge time the yeast reads", () => {
+    const tavern = [
+      { summary: "Mix", text: "Mix everything.", durationSeconds: 240 },
+      { summary: "Rise", text: "Cover and let it rise.", durationSeconds: H },
+      { summary: "Cold ferment", text: "Wrap and refrigerate.", durationSeconds: 48 * H },
+      { summary: "Roll and dock", text: "Roll thin.", durationSeconds: 600 },
+      { summary: "Cure", text: "Uncovered, in the fridge.", durationSeconds: 16 * H },
+      { summary: "Bake", text: "Bake.", durationSeconds: 600 },
+    ];
+    expect(timingFromSteps(tavern, fallback, null).plan.coldHours).toBe(64);
+  });
 });
 
 test("stepTempF reads Celsius and Fahrenheit", () => {
@@ -96,6 +115,22 @@ test("pizzaTimeline bakes at the ready-by time, with the fridge between bulk and
   expect(steps.map(s => [s.key, s.hours])).toEqual([["mix", 0], ["bulk", 2], ["ball-cold", 0], ["cold", 24], ["warm", 2], ["bake", 0]]);
   const ready = new Date("2026-12-31T18:00:00");
   expect(timelineStarts(steps, ready)[0]!.toISOString()).toBe(new Date("2026-12-30T14:00:00").toISOString());
+});
+
+test("pizzaTimeline splits a cure off the end of the fridge time", () => {
+  const plan = { ...fallback, roomHours: 0.5, proofHours: 0, coldHours: 64 };
+  const steps = pizzaTimeline({ plan, preferment: null, prefermentReady: false, showPreferment: false, cureHours: 16 });
+  expect(steps.map(s => [s.key, s.phase, s.hours])).toEqual([
+    ["mix", "mix", 0],
+    ["bulk", "bulk", 0.5],
+    ["ball-cold", "other", 0],
+    ["cold", "cold", 48],
+    ["cure", "cold", 16],
+    ["warm", "proof", 0],
+    ["bake", "bake", 0],
+  ]);
+  const capped = pizzaTimeline({ plan: { ...plan, coldHours: 10 }, preferment: null, prefermentReady: false, showPreferment: false, cureHours: 16 });
+  expect(capped.filter(s => s.phase === "cold").map(s => s.hours)).toEqual([0, 10]);
 });
 
 test("setPhaseHours keeps the room hours as bulk plus proof", () => {

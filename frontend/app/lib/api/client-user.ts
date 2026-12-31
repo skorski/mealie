@@ -27,6 +27,8 @@ import { AIProvidersAPI } from "./user/group-ai-providers";
 import { InsightsAPI } from "./user/insights";
 import { BakingAPI } from "./user/baking";
 import { PizzaAPI } from "./user/pizza";
+import { BakesAPI } from "./user/bakes";
+import { DoughBatchesAPI } from "./user/batches";
 import type { ApiRequestInstance } from "~/lib/api/types/non-generated";
 
 export class UserApiClient {
@@ -59,6 +61,8 @@ export class UserApiClient {
   public insights: InsightsAPI;
   public baking: BakingAPI;
   public pizza: PizzaAPI;
+  public bakes: BakesAPI;
+  public batches: DoughBatchesAPI;
 
   constructor(requests: ApiRequestInstance) {
     // Recipes
@@ -90,6 +94,8 @@ export class UserApiClient {
     this.insights = new InsightsAPI(requests);
     this.baking = new BakingAPI(requests);
     this.pizza = new PizzaAPI(requests);
+    this.bakes = new BakesAPI(requests);
+    this.batches = new DoughBatchesAPI(requests);
 
     // Admin
 

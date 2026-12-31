@@ -2,6 +2,7 @@ import { BaseAPI } from "../base/base-clients";
 import { route } from "~/lib/api/base/route";
 import type { FoodAffinitiesOut, FoodAffinityIn } from "~/lib/api/types/baking";
 import type {
+  CrustCatalogOut,
   PizzaBuildIn,
   PizzaBuildOut,
   PizzaComponentOut,
@@ -24,6 +25,7 @@ const prefix = "/api/pizza";
 
 const routes = {
   styles: `${prefix}/styles`,
+  crusts: `${prefix}/crusts`,
   components: `${prefix}/components`,
   recipes: `${prefix}/recipes`,
   recipe: (slug: string) => `${prefix}/recipes/${encodeURIComponent(slug)}`,
@@ -43,6 +45,10 @@ export type PizzaRecipeStatus = "ready" | "no_parts" | "too_many_parts" | "any";
 export class PizzaAPI extends BaseAPI {
   async getStyles() {
     return await this.requests.get<PizzaStyleOut[]>(route(routes.styles));
+  }
+
+  async getCrusts() {
+    return await this.requests.get<CrustCatalogOut>(route(routes.crusts));
   }
 
   async getComponents(slot?: PizzaSlot) {

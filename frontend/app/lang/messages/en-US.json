@@ -1151,6 +1151,112 @@
     "accent": "Accent",
     "accent-hint": "A second cheese, like blue cheese under the mozzarella",
     "baked-toppings": "Baked Toppings",
+    "bakes": {
+      "a-bake": "A bake",
+      "add": "Add",
+      "add-photo": "Add Photo",
+      "add-rack": "Add rack",
+      "adjust-oven": "Adjust Oven",
+      "all": "All",
+      "bake-text": "{minutes} min",
+      "batch": "Batch",
+      "best": "Best bake",
+      "change-from": "Starts from the bake on {date}. Change one thing and see what it does.",
+      "changed": "Unlike the best bake: {changes}",
+      "clear": "Clear",
+      "compare": "Compare",
+      "count": "No bakes | 1 bake | {n} bakes",
+      "crust-name": "Name of Your Crust",
+      "crust-saved": "Saved as a new crust:",
+      "delete-confirm": "Delete this bake and its photos?",
+      "description": "Every pizza you bake, what you changed, and how it came out.",
+      "empty": "No bakes yet",
+      "empty-description": "Log a bake after dinner to remember what worked.",
+      "experiment": "Experiment",
+      "experiment-placeholder": "Cured 48 hours instead of 24",
+      "filter": "Filter Bakes",
+      "formula": "Formula",
+      "from-batch": "From {name}",
+      "hide-compare": "Hide Comparison",
+      "how-it-came-out": "How It Came Out",
+      "last-used": "Filled in from your last bake on {date}.",
+      "log-a-bake": "Log a Bake",
+      "none-yet": "No bakes yet",
+      "photo-of": "Photo Of",
+      "photo-tag": {
+        "top": "Top",
+        "underside": "Underside",
+        "crumb": "Crumb",
+        "slice": "Slice",
+        "dough": "Dough",
+        "other": "Other"
+      },
+      "photos": "Photos",
+      "preheat-text": "preheat {minutes} min",
+      "process": "Process",
+      "rack-placeholder": "Bottom, middle…",
+      "rack-text": "{rack} rack",
+      "rated": "Rated {rating} of 5",
+      "remove-photo": "Remove Photo",
+      "same-settings": "Same settings in every bake.",
+      "save-as-crust": "Save as My Crust",
+      "save-bake": "Save Bake",
+      "save-failed": "The bake couldn't be saved.",
+      "select-to-compare": "Select to Compare",
+      "selected": "{count} selected, up to 3",
+      "setting": {
+        "bake": "Bake Time",
+        "oven": "Oven",
+        "preheat": "Preheat",
+        "rack": "Rack",
+        "surface": "Surface",
+        "cure_hours": "Cure",
+        "cold_ferment_days": "Cold Ferment",
+        "room_rest_hours": "Room Rest",
+        "pan_proof_minutes": "Pan Proof",
+        "bulk_hours": "Bulk",
+        "proof_hours": "Proof",
+        "dock": "Dock",
+        "water": "Water",
+        "oil": "Oil",
+        "fat": "Fat",
+        "salt": "Salt",
+        "sugar": "Sugar",
+        "yeast": "Yeast",
+        "ball_g": "Dough Ball"
+      },
+      "star": "Star as Best",
+      "start-from-best": "Start from ★ Best",
+      "started-from-best": "Filled in from your best bake.",
+      "surface": {
+        "steel": "Steel",
+        "stone": "Stone",
+        "sheet-pan": "Sheet Pan",
+        "cast-iron": "Cast Iron",
+        "detroit-pan": "Detroit Pan",
+        "deep-dish-pan": "Deep-Dish Pan"
+      },
+      "tag": {
+        "crisp": "Crisp",
+        "cracker-snap": "Cracker Snap",
+        "chewy": "Chewy",
+        "bready": "Bready",
+        "gummy-center": "Gummy Center",
+        "pale-bottom": "Pale Bottom",
+        "burnt-bottom": "Burnt Bottom",
+        "dark-edge": "Dark Edge",
+        "stuck-to-pan": "Stuck to Pan",
+        "tore-when-rolling": "Tore When Rolling",
+        "shrank-back": "Shrank Back",
+        "perfect": "Perfect"
+      },
+      "tags": "Tags",
+      "title": "Bakes",
+      "try-a-change": "Try a Change",
+      "unstar": "Unstar",
+      "what-are-you-changing": "What Are You Changing?",
+      "what-was-baked": "What Was Baked"
+    },
     "balance": "Balance",
     "balance-description": "Tastes of the locked parts, from 0 to 3 each, added up.",
     "balance-empty": "Lock two or more of the sauce, cheese, toppings and finish to see the balance.",
@@ -1161,7 +1267,7 @@
     "builder": "Pizza Builder",
     "builder-description": "Lock what you want and the rest re-ranks around it. Suggestions keep every locked part; wildcards try pairings nobody has recorded yet.",
     "builds": "Saved Builds",
-    "builds-description": "Pizzas you saved from the builder. Rate them after you bake.",
+    "builds-description": "Pizzas you saved from the builder. Log a bake each time you make one.",
     "candidates": "{count} pizzas checked",
     "close-to": "Close to {name}",
     "complete-description": "Five different pizzas that keep every locked part.",
@@ -1247,7 +1353,8 @@
         "bulk": "Bulk rise at room temperature",
         "cold": "Cold rise in the fridge",
         "mix": "Mix the dough",
-        "warm": "Take the balls out to warm up"
+        "warm": "Take the balls out to warm up",
+        "cure": "Cure the rolled crusts uncovered in the fridge"
       },
       "style": "Style",
       "style-defaults": "Style Defaults",
@@ -1411,6 +1518,240 @@
       "works-with-any": "A pairing that works."
     },
     "recipe-saved": "Recipe saved.",
+    "report": {
+      "axis": {
+        "water": "Water (%)",
+        "fat": "Fat (%)",
+        "tf": "Thickness (g/in²)",
+        "bakeF": "Oven (°F)",
+        "bakeMin": "Bake time (min)"
+      },
+      "byline": "Built from {sources} published formulas and {crusts} house crusts.",
+      "dek": "A tavern crust, a New York slice and a Detroit square start from the same four things: flour, water, salt and yeast. What separates them is how much water and fat go in, how thick the dough is spread, how hot the oven runs, and how long it all sits. Change those and you change the pizza.",
+      "family": {
+        "cracker_cured": {
+          "name": "Cured cracker (tavern)",
+          "short": "Cured cracker",
+          "eats": "Thin, flat and shattering. Snaps like a cracker, cut in squares.",
+          "profile": "The bar pie of Chicago's South and West Sides. The dough is stiff and oily, rolled through a sheeter or by pin until it's almost translucent, then left to dry. It's cut into squares so everyone gets a crisp corner or a saucy middle."
+        },
+        "cracker_chemical": {
+          "name": "St. Louis",
+          "short": "St. Louis",
+          "eats": "Thinner still, crisp and flaky, almost a biscuit cracker. No chew at all.",
+          "profile": "St. Louis skips yeast altogether. Baking powder and a dry, rich dough make it flaky rather than crisp-chewy, and it goes from bowl to oven in under an hour. Provel cheese and a sweet, oregano-heavy sauce are part of the style."
+        },
+        "cracker_same_day": {
+          "name": "Same-day thin & crisp",
+          "short": "Same-day thin",
+          "eats": "Thin and crisp with a little bend; the bar-pie edge fries in butter.",
+          "profile": "For when there's no time to cure. A little more water and yeast and a short air-dry get you most of the way to a cracker crust in a couple of hours. The South Shore bar pie belongs here too: buttery, pressed into a shallow pan, cheese run to the rim."
+        },
+        "ref_new_york": {
+          "name": "New York",
+          "short": "New York",
+          "eats": "Thin in the middle with a puffy, chewy rim. Folds without cracking.",
+          "profile": "The baseline most people picture. A moderate dough with a little oil and sugar so it browns in a deck oven or a hot home oven, stretched thin with a raised rim. A cold ferment makes the difference between good and great."
+        },
+        "ref_neapolitan": {
+          "name": "Neapolitan",
+          "short": "Neapolitan",
+          "eats": "Soft, wet center and a tall, blistered rim. Eaten with a knife and fork.",
+          "profile": "Flour, water, salt and a pinch of yeast, nothing else. It only works because the oven is two to three times hotter than a home oven, so the outside chars before the soft inside sets."
+        },
+        "pan_cast_iron": {
+          "name": "Cast-iron pan",
+          "short": "Cast-iron pan",
+          "eats": "Thick and airy with a fried, golden bottom and a cheese-crisped edge.",
+          "profile": "The easiest great pizza at home. A wet, no-knead dough rests in an oiled skillet, rises, and bakes into something thick and airy with a fried bottom."
+        },
+        "pan_detroit": {
+          "name": "Detroit",
+          "short": "Detroit",
+          "eats": "Light, open crumb, a fried bottom, and a lacy wall of burnt cheese.",
+          "profile": "Born in steel parts trays. A high-water dough, no oil in it, pressed into a dark, straight-sided pan. Brick cheese goes right to the walls and caramelizes into a crunchy frame."
+        },
+        "pan_sicilian_grandma": {
+          "name": "Sicilian & grandma",
+          "short": "Sicilian & grandma",
+          "eats": "Sicilian: thick, spongy and focaccia-like. Grandma: thinner, denser, crisp.",
+          "profile": "Two siblings. Sicilian is thick and proofed for hours, almost focaccia. Grandma is thinner, barely proofed, and crisp, with the sauce dotted on after the cheese. Old Forge sits between them."
+        },
+        "pan_roman": {
+          "name": "Roman teglia",
+          "short": "Roman teglia",
+          "eats": "Very open and light, with a thin, crackly crust top and bottom.",
+          "profile": "Pizza al taglio, sold by the slice. Very wet dough, very little yeast, days in the fridge. The result is light, full of big holes, and crackly on both sides."
+        },
+        "pan_deep_dish": {
+          "name": "Chicago deep dish",
+          "short": "Chicago deep dish",
+          "eats": "Short, buttery and crumbly, with a cornmeal crunch. A pie more than a flatbread.",
+          "profile": "Chicago's other pizza. The dough is rich with butter or corn oil and often cornmeal, pressed up the sides of a deep pan, and filled cheese-first with the sauce on top. Some versions laminate butter into the dough for flaky layers."
+        }
+      },
+      "fix": {
+        "raise": "Raise {lever} to {target}.",
+        "lower": "Lower {lever} to {target}.",
+        "in-range": "You're inside the range, just off the sweet spot.",
+        "use-pan": "Press it into an oiled pan.",
+        "roll-round": "Roll or stretch it round instead of panning it.",
+        "use-powder": "Use baking powder instead of yeast.",
+        "use-yeast": "Use yeast, not baking powder.",
+        "none": "Squarely in the sweet spot."
+      },
+      "glance": {
+        "title": "At a Glance",
+        "intro": "The sweet spot for each style: the middle of where the published formulas land. Reference styles (in italics) are already in Mealie and are here for comparison.",
+        "style": "Style",
+        "eats": "What It Eats Like"
+      },
+      "kicker": "The Dough Report",
+      "leavened-with": "Leavened With",
+      "less": "Less",
+      "lever": {
+        "water": {
+          "label": "Water",
+          "name": "water",
+          "column": "Water %",
+          "title": "Water",
+          "p1": "Water is what lets gluten stretch and what turns to steam in the oven. A wet dough traps that steam in big bubbles and bakes up open and soft; a dry one can be rolled paper-thin and bakes into something dense and brittle.",
+          "p2": "The styles split cleanly here. The cracker crusts live under 58%. New York and Neapolitan sit around 60–65%. Every pan style is above that, because a pan holds a slack dough that couldn't be stretched by hand, and the oil underneath keeps the wet bottom from steaming soft.",
+          "more": "More open, airier crumb; harder to shape; needs a pan above about 70%.",
+          "less": "Rolls thinner, bakes denser and snappier. Below about 50% it stops being bread and starts being cracker."
+        },
+        "fat": {
+          "label": "Fat",
+          "name": "fat",
+          "column": "Fat %",
+          "title": "Fat",
+          "p1": "Fat coats the flour and keeps the gluten strands short. That's the whole difference between chewy and tender. A few percent of oil just softens a crust and helps it brown in a home oven. Around 8–12% the bite turns short and crisp, which is how a cracker crust gets its snap. Past 20% it's closer to pastry: that's deep dish.",
+          "p2": "Fat in the pan is a separate lever. The pan styles use little fat in the dough but a lot underneath it, which fries the bottom rather than shortening the crumb.",
+          "more": "More tender and short; browns faster; less chew.",
+          "less": "Chewier and leaner. At 0% you need a very hot oven to get color (Neapolitan)."
+        },
+        "tf": {
+          "label": "Thickness",
+          "name": "thickness",
+          "column": "g/in²",
+          "title": "Thickness",
+          "p1": "Thickness is measured as grams of dough per square inch of pizza, and it does more to set the style than any single ingredient. It decides how much of the crust is crisp shell and how much is soft inside.",
+          "p2": "Under about 2.3 g/in² there's almost no inside, so the crust is all shell: cracker. New York and Neapolitan sit at 2.2–2.8, thin enough to fold but thick enough to have a rim. The pan styles start around 3.3 and deep dish goes past 6.",
+          "more": "More crumb, longer bake, needs a pan to support it.",
+          "less": "More crisp, less chew. Too thin with a wet dough and it tears."
+        },
+        "temp": {
+          "label": "Oven",
+          "name": "oven heat",
+          "column": "Oven",
+          "title": "Oven Heat",
+          "p1": "Heat decides the race between browning and drying. A Neapolitan oven at 800°F+ browns and blisters a wet, fat-free dough in 90 seconds, before the inside can dry out. A home oven at 500°F can't do that, so home styles add oil and sugar to brown faster and take 8–12 minutes.",
+          "p2": "Deep dish runs the other way: 425°F for half an hour, because a thick, buttery crust under a wet filling needs time to cook through without the edge burning.",
+          "more": "Faster bake, more char and blistering, softer inside.",
+          "less": "Longer bake, drier and crisper all the way through; needs fat or sugar to brown."
+        },
+        "time": {
+          "label": "Bake Time",
+          "name": "bake time",
+          "column": "Bake min",
+          "title": "Time",
+          "p1": "Bake time follows from heat and thickness. Thin crusts are done in 8–12 minutes at 500–550°F. Pan pizzas take 12–25 because the oil has to fry the bottom through a thick layer of dough, and some are par-baked before the toppings go on.",
+          "p2": "The other kind of time is the time before baking, and it's just as important. A cold ferment of one to three days builds flavor and lets gluten relax so a dough rolls thin without springing back. A cracker crust then gets a cure, hours uncovered in the fridge, which dries the surface so it bakes up hard and glassy instead of bready. That cure is the one step a tavern crust can't skip.",
+          "more": "Drier, crisper, darker.",
+          "less": "Paler and softer; with thick doughs, a raw center."
+        }
+      },
+      "levers": {
+        "title": "The Levers",
+        "intro": "Most styles are defined by two or three levers working together, which is why a single change rarely turns one into another. These four plots show the pairs that matter most. Each box is a style's sweet spot (dashed for New York and Neapolitan), and the dots are the published formulas. Select a box to focus on one style."
+      },
+      "match": "{percent}% match",
+      "more": "More",
+      "move": {
+        "ny-tavern": {
+          "from": "New York",
+          "to": "Tavern",
+          "text": "Drier and oilier, rolled half as thick, cured overnight in the fridge."
+        },
+        "tavern-st-louis": {
+          "from": "Tavern",
+          "to": "St. Louis",
+          "text": "Baking powder instead of yeast, a little drier, no ferment or cure."
+        },
+        "ny-sicilian": {
+          "from": "New York",
+          "to": "Sicilian or grandma",
+          "text": "Wetter, pressed into an oiled sheet pan, proofed there."
+        },
+        "sicilian-detroit": {
+          "from": "Sicilian",
+          "to": "Detroit",
+          "text": "Wetter still, no oil in the dough, cheese pushed to the pan walls."
+        },
+        "detroit-roman": {
+          "from": "Detroit",
+          "to": "Roman teglia",
+          "text": "Very wet, very little yeast, days in the fridge, spread thinner."
+        },
+        "pan-deep-dish": {
+          "from": "Any pan dough",
+          "to": "Chicago deep dish",
+          "text": "A quarter fat and some cornmeal, up the sides of a deep pan, baked low and long."
+        },
+        "neapolitan-ny": {
+          "from": "Neapolitan",
+          "to": "New York",
+          "text": "Add a little oil and sugar so it browns in a 500°F home oven."
+        }
+      },
+      "moves": {
+        "title": "How One Crust Becomes Another",
+        "intro": "The fewest changes that move a dough from one style into the next."
+      },
+      "or": "or",
+      "page-title": "Dough Report",
+      "pair": {
+        "water-tf": {
+          "title": "Water and Thickness",
+          "take": "Thin doughs are dry and thick doughs are wet. Cracker styles sit low and left, pan styles high and right, New York and Neapolitan in between."
+        },
+        "water-fat": {
+          "title": "Water and Fat",
+          "take": "Fat, not dryness, makes a crust short. Crackers and deep dish carry the fat; Neapolitan and Detroit use almost none."
+        },
+        "tf-time": {
+          "title": "Thickness and Bake Time",
+          "take": "Thicker dough bakes longer. Deep dish is the far corner: 6 g/in² for half an hour."
+        },
+        "temp-time": {
+          "title": "Oven Heat and Bake Time",
+          "take": "Hotter ovens bake faster. Neapolitan sits alone: 800°F for about 90 seconds."
+        }
+      },
+      "pan": "Pressed in an Oiled Pan",
+      "powder": "Baking Powder",
+      "preset": {
+        "tavern": "My Tavern",
+        "ny-slice": "NY Slice",
+        "detroit": "Detroit",
+        "deep-dish": "Deep Dish",
+        "st-louis": "St. Louis"
+      },
+      "profile-numbers": "{water}% water · {fat}% fat · {tf} g/in² · {temp}",
+      "round": "Rolled or Stretched Round",
+      "shaped": "Shaped",
+      "show-all": "Show All",
+      "showing": "Showing {name}.",
+      "styles": {
+        "title": "The Styles"
+      },
+      "title": "Why One Crust Isn't Another",
+      "tool": {
+        "title": "What Am I Making?",
+        "intro": "Set a dough the way you'd make it and see which style it's closest to, and what to change to land squarely in one. It uses the same ranges as the Dough Calculator."
+      },
+      "yeast": "Yeast"
+    },
     "reset-size": "Reset to Style",
     "save-as-recipe": "Save as Recipe",
     "save-build": "Save Build",
@@ -1477,7 +1818,107 @@
     "vegetarian": "Vegetarian",
     "width": "Width (in)",
     "wildcards": "Wildcards",
-    "wildcards-description": "Less familiar pizzas with new pairings, a cheese that melts and one familiar foothold."
+    "wildcards-description": "Less familiar pizzas with new pairings, a cheese that melts and one familiar foothold.",
+    "crust": {
+      "label": "Crust",
+      "group": "Pizza Crusts",
+      "other-recipes": "Other Recipes",
+      "for-style": "For {style}",
+      "other-crusts": "Other Crusts",
+      "style-dough": "Style Dough",
+      "mine": "My Crust",
+      "sweet-spot": "Sweet spot {range}",
+      "outside-range": "Outside what sources use ({range})",
+      "common-sizes": "Common Sizes",
+      "adjust": "Adjust {name}",
+      "make-batch": "Make a Batch",
+      "use-batch": "Use a batch:",
+      "ingredient": {
+        "bread_flour": "Bread Flour",
+        "all_purpose_flour": "All-Purpose Flour",
+        "tipo_00_flour": "Tipo 00 Flour",
+        "cornmeal": "Cornmeal",
+        "semolina": "Semolina",
+        "water": "Water",
+        "salt": "Salt",
+        "instant_yeast": "Instant Yeast",
+        "oil": "Oil",
+        "butter": "Butter",
+        "sugar": "Sugar",
+        "baking_powder": "Baking Powder",
+        "corn_syrup": "Corn Syrup"
+      },
+      "param": {
+        "hydration_pct": "Water",
+        "fat_pct": "Fat",
+        "dough_oil_pct": "Oil",
+        "salt_pct": "Salt",
+        "sugar_pct": "Sugar",
+        "corn_syrup_pct": "Corn Syrup",
+        "instant_yeast_pct": "Yeast",
+        "thickness_g_per_sqin": "Dough Load",
+        "cold_ferment_days": "Cold Ferment",
+        "cold_ferment_hours": "Cold Ferment",
+        "ferment_hours": "Ferment",
+        "cure_hours": "Cure",
+        "rise_minutes": "Rise",
+        "rest_minutes": "Rest",
+        "air_dry_minutes": "Air-Dry",
+        "pan_proof_minutes": "Pan Proof",
+        "pan_proof_hours": "Pan Proof",
+        "bake_temp_f": "Oven",
+        "bake_minutes": "Bake"
+      }
+    },
+    "nudge": {
+      "make-it": "Make it…",
+      "goal": {
+        "crispier": "Crispier",
+        "tender": "More Tender",
+        "thinner": "Thinner",
+        "airier": "Airier",
+        "darker": "Darker"
+      },
+      "title": "Make It {goal}",
+      "intro": "Pick what to change. Each moves one step and stays within what sources use.",
+      "none": "Nothing here moves this crust any further.",
+      "at-limit": "Already at the edge of what sources use",
+      "status": {
+        "sweet": "In the sweet spot",
+        "ok": "Within what sources use",
+        "out": "Outside what sources use"
+      },
+      "apply": "Apply",
+      "effect": {
+        "less-water": "A drier dough bakes up crisper and snappier.",
+        "longer-cure": "A longer cure dries the surface for a crackly bite.",
+        "longer-air-dry": "More time drying on the counter crisps the crust.",
+        "thinner-crisp": "Less dough per square inch bakes through crisper.",
+        "hotter": "A hotter oven sets and browns the crust faster.",
+        "more-fat": "More fat shortens the gluten for a tender, flaky bite.",
+        "more-water-tender": "A little more water gives a softer crumb.",
+        "shorter-bake": "A shorter bake keeps the crust softer.",
+        "thinner": "Less dough per square inch.",
+        "more-water-airy": "Wetter dough opens up into bigger bubbles.",
+        "longer-proof": "A longer proof in the pan gives a lighter, airier crumb.",
+        "longer-rise": "A longer rise builds more gas for an airier crust.",
+        "more-sugar": "More sugar browns the crust faster.",
+        "hotter-darker": "A hotter oven gives deeper color.",
+        "longer-bake": "A minute longer darkens the crust and the cheese."
+      }
+    },
+    "batch": {
+      "save": "Save Batch",
+      "saved": "Batch saved.",
+      "save-failed": "The batch could not be saved.",
+      "use-in-builder": "Use in Builder",
+      "recent": "Recent Batches",
+      "none": "No batches yet. Save one from the Ingredients panel.",
+      "ready-at": "Ready {time}",
+      "name": "{recipe} · {count} × {size}",
+      "open": "Open",
+      "delete": "Delete {name}"
+    }
   },
   "search": {
     "clear-selection": "Clear Selection",

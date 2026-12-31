@@ -163,15 +163,13 @@
                 hide-details
               />
             </template>
-            <BaseNumberInput
+            <PizzaDoughField
               v-if="s.sizeMode === 'size'"
               v-model="s.gPerSqIn"
+              :hint="dc.hint('thickness')"
               :min="0.5"
               hide-controls
               :label="$t('pizza.dough-load')"
-              density="compact"
-              variant="outlined"
-              hide-details
             />
             <BaseNumberInput
               v-else
@@ -184,6 +182,13 @@
               hide-details
             />
           </div>
+          <PizzaDoughSizeChips
+            v-if="s.sizeMode !== 'products'"
+            v-model:diameter="s.diameterIn"
+            v-model:length="s.lengthIn"
+            v-model:width="s.widthIn"
+            :shape="s.shape"
+          />
           <p v-if="s.sizeMode !== 'products'" class="dough__muted dough__note">
             {{ $t("pizza.dough-calc.ball-summary", { grams: fmt(c.ballG.value, 0) }) }}
             <template v-if="c.area.value > 0">
@@ -219,6 +224,7 @@
             <v-autocomplete
               :model-value="s.recipeSlug"
               :items="recipeItems"
+              item-props
               :label="$t('pizza.dough-calc.recipe')"
               :loading="c.loadingRecipe.value"
               :hint="recipeItems.length ? $t('pizza.dough-calc.recipe-hint') : $t('pizza.dough-calc.no-recipes')"
@@ -231,6 +237,13 @@
             <v-alert v-if="c.recipeError.value" type="warning" variant="tonal" density="compact" class="mb-2 text-body-2">
               {{ c.recipeError.value }}
             </v-alert>
+            <PizzaCrustSummary
+              v-if="dc.crust.value"
+              :family="dc.family.value"
+              :values="dc.values.value"
+              :keys="dc.summaryKeys.value"
+              @set="dc.setParam"
+            />
             <NuxtLink v-if="s.recipeSlug" :to="`/g/${groupSlug}/r/${s.recipeSlug}`" class="dough__link">
               {{ $t("pizza.open-recipe") }}
             </NuxtLink>
@@ -264,43 +277,36 @@
           </div>
 
           <div class="dough__grid">
-            <BaseNumberInput
+            <PizzaDoughField
               v-model="s.hydrationPct"
+              :hint="dc.hint('hydration')"
               :min="0"
               suffix="%"
               :label="$t('pizza.dough-calc.hydration')"
-              density="compact"
-              variant="outlined"
-              hide-details
             />
-            <BaseNumberInput
+            <PizzaDoughField
               v-model="s.saltPct"
+              :hint="dc.hint('salt')"
               :min="0"
               suffix="%"
               :label="$t('pizza.dough-calc.salt')"
-              density="compact"
-              variant="outlined"
-              hide-details
             />
-            <BaseNumberInput
+            <PizzaDoughField
               v-model="s.oilPct"
+              :hint="dc.hint('fat')"
               :min="0"
               suffix="%"
               :label="s.oilName || $t('pizza.dough-calc.oil')"
-              density="compact"
-              variant="outlined"
-              hide-details
             />
-            <BaseNumberInput
+            <PizzaDoughField
               v-model="s.sugarPct"
+              :hint="dc.hint('sugar')"
               :min="0"
               suffix="%"
               :label="s.sugarName || $t('pizza.dough-calc.sugar')"
-              density="compact"
-              variant="outlined"
-              hide-details
             />
           </div>
+          <PizzaCrustNudges v-if="dc.crust.value" :levers="dc.levers" @apply="dc.apply" />
         </InsightPanel>
 
         <InsightPanel :title="$t('pizza.dough-calc.yeast')" :icon="$globals.icons.breadSlice">
@@ -314,15 +320,13 @@
               hide-details
               @update:model-value="c.setYeastType"
             />
-            <BaseNumberInput
+            <PizzaDoughField
               :model-value="c.yeastPct.value"
+              :hint="dc.hint('yeast')"
               :min="0"
               hide-controls
               suffix="%"
               :label="s.yeastType === 'starter' ? $t('pizza.dough-calc.starter-pct') : $t('pizza.dough-calc.yeast-pct')"
-              density="compact"
-              variant="outlined"
-              hide-details
               @update:model-value="c.setYeastPct"
             />
           </div>
@@ -358,6 +362,8 @@
           />
         </InsightPanel>
 
+        <PizzaDoughBatches :recipe-id="recipeId" :group-slug="groupSlug" @open="c.restoreBatch" />
+
         <v-btn variant="text" rounded="lg" size="small" class="align-self-start" @click="c.reset()">
           {{ $t("pizza.dough-calc.reset") }}
         </v-btn>
@@ -378,6 +384,7 @@
               >
                 {{ $t("pizza.dough-calc.copy") }}
               </v-btn>
+              <PizzaDoughSaveBatch :draft="draft" :group-slug="groupSlug" />
               <v-btn
                 variant="text"
                 size="small"
@@ -535,6 +542,15 @@ import InsightPanel from "~/components/Domain/Recipe/RecipeBlend/InsightPanel.vu
 import BakePrefermentStep from "~/components/Domain/Baking/BakePrefermentStep.vue";
 import BakeTimeline, { type PrefermentState } from "~/components/Domain/Baking/BakeTimeline.vue";
 import BakingFormulaTable from "~/components/Domain/Baking/BakingFormulaTable.vue";
+import PizzaCrustNudges from "~/components/Domain/Pizza/PizzaCrustNudges.vue";
+import PizzaCrustSummary from "~/components/Domain/Pizza/PizzaCrustSummary.vue";
+import PizzaDoughBatches from "~/components/Domain/Pizza/PizzaDoughBatches.vue";
+import PizzaDoughField from "~/components/Domain/Pizza/PizzaDoughField.vue";
+import PizzaDoughSaveBatch from "~/components/Domain/Pizza/PizzaDoughSaveBatch.vue";
+import PizzaDoughSizeChips from "~/components/Domain/Pizza/PizzaDoughSizeChips.vue";
+import { useCrusts } from "~/composables/use-crusts";
+import { batchDraft } from "~/composables/use-dough-batches";
+import { useDoughCrust } from "~/composables/use-dough-crust";
 import { useCopy } from "~/composables/use-copy";
 import { useDoughCalculator } from "~/composables/use-dough-calculator";
 import { useNumberText } from "~/composables/use-number-text";
@@ -560,6 +576,8 @@ useSeoMeta({ title: i18n.t("pizza.dough-calc.title") });
 
 const c = useDoughCalculator();
 const s = c.state;
+const crusts = useCrusts();
+const dc = useDoughCrust(c);
 const result = computed(() => c.result.value);
 const wastePct = computed(() => Number(s.value.wastePct) || 0);
 const { copyText } = useCopy();
@@ -616,12 +634,51 @@ const yeastItems = computed(() => YEAST_TYPES.map(t => ({ title: i18n.t(`pizza.d
 const yeastName = computed(() => i18n.t(`pizza.dough-calc.yeast-type.${s.value.yeastType}`));
 const prefermentName = computed(() => i18n.t(`baking.preferment-${s.value.prefermentKind === "none" ? "preferment" : s.value.prefermentKind}`));
 
+/** Crust recipes first, with their family, then the other dough recipes. */
 const recipeItems = computed(() => {
-  const items = c.recipes.value.map(r => ({ title: r.recipe.name, value: r.recipe.slug }));
-  if (s.value.recipeSlug && !items.some(i => i.value === s.value.recipeSlug)) {
+  const crustItems = crusts.crusts.value.map(x => ({ title: x.name, value: x.slug, subtitle: crusts.familyOf(x)?.label }));
+  const slugs = new Set(crustItems.map(i => i.value));
+  const items: { title: string; value?: string; subtitle?: string; type?: string }[] = c.recipes.value
+    .filter(r => !slugs.has(r.recipe.slug ?? ""))
+    .map(r => ({ title: r.recipe.name ?? "", value: r.recipe.slug ?? "" }));
+  if (s.value.recipeSlug && !slugs.has(s.value.recipeSlug) && !items.some(i => i.value === s.value.recipeSlug)) {
     items.unshift({ title: s.value.recipeName ?? s.value.recipeSlug, value: s.value.recipeSlug });
   }
-  return items;
+  if (!crustItems.length) return items;
+  const others = items.length ? [{ type: "subheader", title: i18n.t("pizza.crust.other-recipes") }, ...items] : [];
+  return [{ type: "subheader", title: i18n.t("pizza.crust.group") }, ...crustItems, ...others];
+});
+
+const recipeId = computed(() =>
+  c.recipes.value.find(r => r.recipe.slug === s.value.recipeSlug)?.recipe.id ?? dc.crust.value?.recipeId ?? null,
+);
+
+function sizeText() {
+  return s.value.shape === "pan" ? `${s.value.widthIn} × ${s.value.lengthIn} in` : `${s.value.diameterIn} in`;
+}
+
+/** The batch to save: the calculator as it stands, with the timeline's start times. */
+const draft = computed(() => {
+  const r = result.value;
+  if (!r || s.value.sizeMode === "products") return null;
+  const steps = c.timeline.value
+    .map((step, i) => ({ step, start: starts.value[i] }))
+    .filter(x => !x.step.skipped)
+    .map(({ step, start }) => ({ title: step.title || i18n.t(step.titleKey ?? ""), minutes: Math.round(step.hours * 60), startAt: start?.toISOString() ?? null }));
+  const recipe = s.value.source === "recipe" && s.value.recipeName ? s.value.recipeName : formulaLabel.value;
+  return batchDraft({
+    name: i18n.t("pizza.batch.name", { recipe, count: r.ballCount, size: sizeText() }),
+    recipeId: s.value.source === "recipe" ? recipeId.value : null,
+    state: s.value,
+    ballCount: r.ballCount,
+    ballG: r.ballG,
+    yeastPct: Number(c.yeastPct.value) || 0,
+    grams: r.rows.map(row => ({ name: row.name, grams: roundRowGrams(row.kind, row.grams) })),
+    steps,
+    process: dc.batchProcess.value,
+    readyBy: steps.at(-1)?.startAt ?? null,
+    readyByMode: c.timing.mode.value === "ready-by",
+  });
 });
 
 const formulaLabel = computed(() => {
