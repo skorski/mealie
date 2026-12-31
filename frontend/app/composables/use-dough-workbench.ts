@@ -15,6 +15,7 @@ import {
 import { bakerScaleFactor, recipeItemSize } from "~/lib/baking/scale";
 import { PRODUCT_WEIGHTS_STORAGE_KEY, prefermentHydration } from "~/lib/baking/preferment";
 import { useBakerYeast } from "~/composables/use-baker-yeast";
+import type { RecipeStepLike } from "~/lib/baking/timeline";
 
 /** Preferment on hand per recipe slug. Kept in this browser only. */
 export const ON_HAND_STORAGE_KEY = "baker-preferment-on-hand";
@@ -40,6 +41,7 @@ export function useDoughWorkbench(
   detail: Ref<BakingRecipeDetailOut | null>,
   itemTypes: Ref<DoughItemTypeOut[]>,
   labels: WorkbenchLabels,
+  steps?: Ref<RecipeStepLike[]>,
 ) {
   const items = ref<WorkItem[]>([]);
   const mode = ref<ScaleMode>("items");
@@ -145,7 +147,7 @@ export function useDoughWorkbench(
 
   /** The formula without the yeast clock's edits. The yeast clock reads this one. */
   const baseResult = computed(() => workbench({}));
-  const yeast = useBakerYeast(detail, lines, baseResult);
+  const yeast = useBakerYeast(detail, lines, baseResult, steps);
   const result = computed(() => (yeast.active.value ? workbench(yeast.lineEdits.value) : baseResult.value));
 
   /** The recipe preferment's own hydration, rounded, or 100 without one. */

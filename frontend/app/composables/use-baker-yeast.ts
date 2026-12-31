@@ -3,6 +3,7 @@ import { useLocalStorage } from "@vueuse/core";
 import { useYeastSettings } from "~/composables/use-yeast-settings";
 import type { BakingRecipeDetailOut } from "~/lib/api/types/baking";
 import { bakerYeastLines, spreadPct } from "~/lib/baking/baker-yeast";
+import { breadTimeline, timingFromSteps, type PrefermentBuild, type RecipeStepLike } from "~/lib/baking/timeline";
 import type { WorkbenchResult, WorkLine } from "~/lib/baking/workbench";
 import {
   calculateYeast,
@@ -16,9 +17,12 @@ export type BakerYeastMode = "manual" | "calculate";
 
 export interface BakerYeastEntry {
   mode: BakerYeastMode;
-  plan: FermentationPlan;
+  /** Changes to the timing the recipe's steps give. */
+  plan: Partial<FermentationPlan>;
   prefermentHours: number | null;
   prefermentTempF: number | null;
+  prefermentColdHours?: number | null;
+  prefermentColdTempF?: number | null;
 }
 
 /** Yeast clock settings per recipe slug. Kept in this browser only. */
@@ -33,58 +37,91 @@ export const DEFAULT_BREAD_PLAN: FermentationPlan = {
 };
 
 /**
- * The yeast clock for the Baker panel. In Calculate mode it gives new percentages for the recipe's
- * yeast lines; the workbench applies them like any other edit, so Save Changes writes them.
- * It reads a workbench result without its own edits, so it never depends on its own answer.
+ * The yeast clock and bake timeline for the Baker panel. The recipe's own steps give the starting
+ * times and temperatures. In Calculate mode, the default for commercial yeast, it gives new
+ * percentages for the recipe's yeast lines; the workbench applies them like any other edit, so
+ * Save Changes writes them. It reads a workbench result without its own edits, so it never depends
+ * on its own answer.
  */
 export function useBakerYeast(
   detail: Ref<BakingRecipeDetailOut | null>,
   lines: ComputedRef<WorkLine[]>,
   base: ComputedRef<WorkbenchResult>,
+  steps: Ref<RecipeStepLike[]> = ref([]),
 ) {
   const store = useLocalStorage<Record<string, BakerYeastEntry>>(BAKER_YEAST_STORAGE_KEY, {});
   const { adjustmentPct } = useYeastSettings();
   const slug = computed(() => detail.value?.recipe.slug ?? "");
 
-  const entry = computed<BakerYeastEntry>(() => {
-    const saved = store.value[slug.value];
-    return {
-      mode: saved?.mode ?? "manual",
-      plan: { ...DEFAULT_BREAD_PLAN, ...saved?.plan },
-      prefermentHours: saved?.prefermentHours ?? null,
-      prefermentTempF: saved?.prefermentTempF ?? null,
-    };
-  });
-
-  function save(patch: Partial<BakerYeastEntry>) {
-    if (!slug.value) return;
-    store.value = { ...store.value, [slug.value]: { ...entry.value, ...patch } };
-  }
-
   const info = computed(() => bakerYeastLines(lines.value, detail.value?.profile.prefermentKind));
   const available = computed(() => info.value.block === null);
 
+  /** What the recipe's steps say, before any changes here. */
+  const fromSteps = computed(() => {
+    const kind = info.value.prefermentKind;
+    return timingFromSteps(steps.value, DEFAULT_BREAD_PLAN, kind ? PREFERMENT_DEFAULTS[kind] : null);
+  });
+
+  const saved = computed(() => store.value[slug.value]);
+  /** True after the baker changes the timing or the mode for this recipe. */
+  const touched = computed(() => !!saved.value);
+
+  function save(patch: Partial<BakerYeastEntry>) {
+    if (!slug.value) return;
+    const current: BakerYeastEntry = saved.value ?? { mode: "calculate", plan: {}, prefermentHours: null, prefermentTempF: null };
+    store.value = { ...store.value, [slug.value]: { ...current, ...patch } };
+  }
+
+  /** Back to the recipe's own times and the calculated yeast. */
+  function reset() {
+    if (!slug.value) return;
+    const { [slug.value]: _, ...rest } = store.value;
+    store.value = rest;
+  }
+
   const mode = computed({
-    get: () => (available.value ? entry.value.mode : "manual"),
+    get: () => (available.value ? saved.value?.mode ?? "calculate" : "manual"),
     set: (m: BakerYeastMode) => save({ mode: m }),
   });
   const active = computed(() => mode.value === "calculate");
 
-  const plan = computed(() => entry.value.plan);
+  const plan = computed<FermentationPlan>(() => ({ ...fromSteps.value.plan, ...saved.value?.plan }));
   function setPlan(next: FermentationPlan) {
     save({ plan: next });
   }
 
-  const prefermentBuild = computed(() => {
-    const kind = info.value.prefermentKind;
-    if (!kind) return null;
-    const d = PREFERMENT_DEFAULTS[kind];
-    return { hours: entry.value.prefermentHours ?? d.hours, tempF: entry.value.prefermentTempF ?? d.tempF };
+  const prefermentBuild = computed<PrefermentBuild | null>(() => {
+    const d = fromSteps.value.preferment;
+    if (!info.value.prefermentKind || !d) return null;
+    const e = saved.value;
+    return {
+      hours: e?.prefermentHours ?? d.hours,
+      tempF: e?.prefermentTempF ?? d.tempF,
+      coldHours: e?.prefermentColdHours ?? d.coldHours,
+      coldTempF: e?.prefermentColdTempF ?? d.coldTempF,
+    };
   });
 
-  function setPrefermentBuild(next: { hours: number; tempF: number }) {
-    save({ prefermentHours: next.hours, prefermentTempF: next.tempF });
+  function setPrefermentBuild(next: PrefermentBuild) {
+    save({
+      prefermentHours: next.hours,
+      prefermentTempF: next.tempF,
+      prefermentColdHours: next.coldHours,
+      prefermentColdTempF: next.coldTempF,
+    });
   }
+
+  /** The recipe's steps, with the fermentation timed by the plan in Calculate mode. */
+  const timeline = computed(() =>
+    breadTimeline({
+      steps: steps.value,
+      plan: plan.value,
+      preferment: prefermentBuild.value,
+      timed: active.value,
+      prefermentReady: !!base.value.onHand,
+      hasPreferment: !!detail.value?.profile.prefermentKind || base.value.prefermentTarget.grams > 0,
+    }),
+  );
 
   /** Preferment flour that goes in the bowl, as a share of the total flour: on hand, or the recipe's. */
   const prefermentSharePct = computed(() => {
@@ -103,7 +140,7 @@ export function useBakerYeast(
       plan: plan.value,
       yeastType: info.value.finalType,
       doughMassG: base.value.doughG,
-      preferment: build && kind ? { kind, flourPct: prefermentSharePct.value, hours: build.hours, tempF: build.tempF } : null,
+      preferment: build && kind ? { kind, flourPct: prefermentSharePct.value, ...build } : null,
       adjustmentPct: Number(adjustmentPct.value) || 0,
     });
   });
@@ -136,10 +173,13 @@ export function useBakerYeast(
     available,
     mode,
     active,
+    touched,
+    reset,
     plan,
     setPlan,
     prefermentBuild,
     setPrefermentBuild,
+    timeline,
     prefermentFlourG,
     result,
     lineEdits,

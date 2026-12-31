@@ -139,3 +139,17 @@ describe("forms, units and limits", () => {
     expect(at(plan()).status).toBe("ok");
   });
 });
+
+describe("preferment fridge time and proof length", () => {
+  test("fridge time after a warm build ripens the preferment further, so it needs less yeast", () => {
+    const warm = prefermentInstantPct("sponge", 3, 80);
+    const chilled = prefermentInstantPct("sponge", 3, 80, { hours: 21, tempF: 38 });
+    expect(chilled).toBeLessThan(warm);
+  });
+
+  test("an explicit proof length moves room time from before the fridge to after it", () => {
+    const base = { roomHours: 4, coldHours: 12, roomTempF: 75, coldTempF: 38, mixTempF: null };
+    expect(planStages(base).map(s => s.hours)).toEqual([2, 12, 2]);
+    expect(planStages({ ...base, proofHours: 1 }).map(s => s.hours)).toEqual([3, 12, 1]);
+  });
+});

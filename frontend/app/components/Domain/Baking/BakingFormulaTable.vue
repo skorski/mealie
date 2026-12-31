@@ -82,8 +82,8 @@
         </tfoot>
       </table>
     </div>
-    <p class="formula__note">
-      {{ showFinal ? $t("baking.on-hand-note") : $t("baking.flour-fixed") }}
+    <p v-if="note !== ''" class="formula__note">
+      {{ note ?? (showFinal ? $t("baking.on-hand-note") : $t("baking.flour-fixed")) }}
     </p>
     <p v-if="Math.abs(shownTotal - doughG) > 0.5" class="formula__note">
       {{ $t("baking.rounding-note", { shown: displayGrams(shownTotal), target: displayGrams(doughG) }) }}
@@ -105,6 +105,10 @@ const props = defineProps<{
   showFinal?: boolean;
   /** Rows the yeast clock sets. They show their amount but cannot be edited. */
   lockedKeys?: string[];
+  /** No percentage can be edited here, as in the Dough Calculator, which edits its formula elsewhere. */
+  readonly?: boolean;
+  /** A note under the table instead of the usual one. An empty string shows none. */
+  note?: string;
 }>();
 
 const emit = defineEmits<{
@@ -124,7 +128,7 @@ function isLocked(row: WorkRow) {
 
 // flour is the 100% that everything else hangs on; change it with the flour mix instead
 function editable(row: WorkRow) {
-  return !props.showFinal && !isLocked(row) && row.role !== "flour" && row.role !== "starter" && !row.lines.some(l => l.synthetic);
+  return !props.readonly && !props.showFinal && !isLocked(row) && row.role !== "flour" && row.role !== "starter" && !row.lines.some(l => l.synthetic);
 }
 
 /** Yeast shows down to 0.01 g; other rows hide crumbs under 0.05 g. */

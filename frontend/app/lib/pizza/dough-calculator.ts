@@ -1,7 +1,7 @@
 // Pure math for the pizza dough ball calculator. All percentages are baker's percentages
 // (a share of the total flour weight, where total flour is 100%).
 import { finalMix, prefermentFromFlourPct, splitPreferment, type PrefermentParts } from "~/lib/baking/preferment";
-import { convertYeast, roundYeastGrams, yeastTypeFromName, type FermentationPlan } from "~/lib/baking/yeast";
+import { convertYeast, proofHoursOf, roundYeastGrams, yeastTypeFromName, type FermentationPlan } from "~/lib/baking/yeast";
 
 export type PizzaShape = "round" | "pan";
 export type YeastType = "instant" | "active_dry" | "fresh" | "starter";
@@ -201,10 +201,10 @@ export interface ScheduleStep {
  * With cold hours, the balls go into the refrigerator after the bulk rise and the final proof becomes the warm-up.
  * The bake window is 1 h for a same-day dough and 2 h for a cold dough.
  */
-export function fermentationSchedule(plan: RoomAndFridge): ScheduleStep[] {
+export function fermentationSchedule(plan: RoomAndFridge & Pick<FermentationPlan, "proofHours">): ScheduleStep[] {
   const room = positive(plan.roomHours);
   const cold = positive(plan.coldHours);
-  const proof = Math.min(3, room / 2);
+  const proof = proofHoursOf(plan);
   const bulk = room - proof;
   const steps: ScheduleStep[] = [{ key: "mix", startH: 0, endH: 0 }];
   if (bulk > 0) {

@@ -145,6 +145,8 @@ export interface FermentationPlan {
   coldTempF: number;
   /** Dough temperature at the end of mixing. Null to use the chart's own baseline. */
   mixTempF: number | null;
+  /** Hours of the room time that are the final proof. Null or missing for half the room time, 3 hours at most. */
+  proofHours?: number | null;
 }
 
 export interface Stage {
@@ -152,10 +154,18 @@ export interface Stage {
   tempC: number;
 }
 
+/** Hours of the room time that are the final proof: the plan's own, or half the room time (3 hours at most). */
+export function proofHoursOf(plan: Pick<FermentationPlan, "roomHours" | "proofHours">): number {
+  const room = positive(plan.roomHours);
+  if (plan.proofHours !== null && plan.proofHours !== undefined && Number.isFinite(plan.proofHours)) {
+    return Math.min(room, positive(plan.proofHours));
+  }
+  return Math.min(3, room / 2);
+}
+
 /**
  * The stages a plan stands for. Without fridge time the whole rise is at room temperature. With
- * fridge time, the room hours split into a bulk rise before the fridge and a final proof after it
- * (half the room time, 3 hours at most), as in the Dough Calculator's schedule.
+ * fridge time, the room hours split into a bulk rise before the fridge and a final proof after it.
  */
 export function planStages(plan: FermentationPlan): Stage[] {
   const room = positive(plan.roomHours);
@@ -164,7 +174,7 @@ export function planStages(plan: FermentationPlan): Stage[] {
   if (cold <= 0) {
     return room > 0 ? [{ hours: room, tempC: roomC }] : [];
   }
-  const proof = Math.min(3, room / 2);
+  const proof = proofHoursOf(plan);
   return [
     { hours: room - proof, tempC: roomC },
     { hours: cold, tempC: fToC(finite(plan.coldTempF, 38)) },
@@ -228,9 +238,16 @@ export function shortScheduleFactor(totalHours: number): number {
   return 1 + SHORT_SCHEDULE.amplitude * Math.exp(-positive(totalHours) / SHORT_SCHEDULE.scaleHours);
 }
 
-/** Instant yeast, % of the preferment's flour, that ripens it in `hours` at `tempF`. */
-export function prefermentInstantPct(kind: CommercialPreferment, hours: number, tempF: number): number {
-  const equiv = positive(hours) * rateRatio(fToC(finite(tempF, 70)));
+/** Fridge time after the preferment's warm build. */
+export interface PrefermentCold {
+  hours: number;
+  tempF: number;
+}
+
+/** Instant yeast, % of the preferment's flour, that ripens it in `hours` at `tempF`, plus any fridge time after. */
+export function prefermentInstantPct(kind: CommercialPreferment, hours: number, tempF: number, cold?: PrefermentCold | null): number {
+  const coldEquiv = cold ? positive(cold.hours) * rateRatio(fToC(finite(cold.tempF, 38))) : 0;
+  const equiv = positive(hours) * rateRatio(fToC(finite(tempF, 70))) + coldEquiv;
   return PREFERMENT_LEVEL_PCT[kind] * (Math.max(0.05, equiv) / CRAIG.anchorHours) ** -CRAIG.exponent;
 }
 
@@ -242,6 +259,9 @@ export interface PrefermentClock {
   flourPct: number;
   hours: number;
   tempF: number;
+  /** Fridge hours after the warm build, at `coldTempF`. */
+  coldHours?: number;
+  coldTempF?: number;
 }
 
 export interface YeastInput {
@@ -306,7 +326,8 @@ export function calculateYeast(input: YeastInput): YeastResult {
   let prefermentInstant = 0;
   let carried = 0;
   if (pre && share > 0) {
-    prefermentInstant = prefermentInstantPct(pre.kind, pre.hours, pre.tempF) * factor;
+    const cold = positive(pre.coldHours) > 0 ? { hours: positive(pre.coldHours), tempF: finite(pre.coldTempF, 38) } : null;
+    prefermentInstant = prefermentInstantPct(pre.kind, pre.hours, pre.tempF, cold) * factor;
     carried = share * Math.max(RIPE_PREFERMENT_PCT, prefermentInstant);
   }
   const finalInstant = status === "no-time" ? 0 : Math.max(0, needed - carried);

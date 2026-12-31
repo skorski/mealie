@@ -5,7 +5,7 @@
       :recipe="recipe"
     />
     <RecipeScaleEditButton
-      v-if="!isEditMode"
+      v-if="!isEditMode && !hideScale"
       v-model.number="scale"
       :recipe-servings="recipeServings"
       :edit-scale="hasFoodOrUnit && !isEditMode"
@@ -20,7 +20,11 @@ import type { RecipeOut } from "~/lib/api/types/recipe";
 import { hasScalableAmount } from "~/lib/recipe/scale-text";
 import { usePageState } from "~/composables/recipe-page/shared-state";
 
-const props = defineProps<{ recipe: RecipeOut }>();
+const props = defineProps<{
+  recipe: RecipeOut;
+  /** Hidden while the Baker panel scales the recipe, so the page has one scale control. */
+  hideScale?: boolean;
+}>();
 
 const scale = defineModel<number>({ default: 1 });
 
