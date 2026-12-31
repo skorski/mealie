@@ -20,6 +20,7 @@ from mealie.db.models.recipe.tag import Tag
 from mealie.routes._base.base_controllers import BaseUserController
 from mealie.routes._base.controller import controller
 from mealie.routes._base.permissions import Perm, not_found, require
+from mealie.schema.pizza.crusts import CrustCatalogOut
 from mealie.schema.pizza.pizza import (
     PizzaBuildIn,
     PizzaBuildOut,
@@ -62,10 +63,12 @@ from mealie.schema.pizza.pizza import (
 )
 from mealie.schema.recipe.recipe import RecipeOut
 from mealie.schema.response.responses import ErrorResponse
+from mealie.services.baking.bakes import BakeLogService
 from mealie.services.baking.baking_service import BakingService
 from mealie.services.baking.seeder import BakingSeeder
 from mealie.services.pizza import engine as eng
 from mealie.services.pizza.builds import BuildError, BuildPartSpec, BuildRecipeComposer, BuildSpec
+from mealie.services.pizza.crusts import CrustCatalogService
 from mealie.services.pizza.pizza_service import PizzaService
 from mealie.services.recipe.recipe_service import RecipeService
 
@@ -209,6 +212,11 @@ class PizzaController(BaseUserController):
         self.service.sync()
 
     # -------------------------------------------------------------- styles
+
+    @router.get("/crusts", response_model=CrustCatalogOut)
+    def get_crusts(self):
+        """The crust families, the published formulas behind them, and the crust recipes the user can see."""
+        return CrustCatalogService(self.session, self.group_id, self.household_id, self.user.id).catalog()
 
     @router.get("/styles", response_model=list[PizzaStyleOut])
     def get_styles(self):
@@ -550,7 +558,12 @@ class PizzaController(BaseUserController):
             raise not_found("Pizza build not found")
         return build
 
-    def _build_out(self, build: PizzaBuildModel) -> PizzaBuildOut:
+    def _build_outs(self, builds: list[PizzaBuildModel]) -> list[PizzaBuildOut]:
+        bakes = BakeLogService(self.session, RecipeService(self.repos, self.user, self.household, self.translator))
+        stats = bakes.build_stats([b.id for b in builds])
+        return [self._build_out(b, *stats.get(b.id, (None, 0))) for b in builds]
+
+    def _build_out(self, build: PizzaBuildModel, best_rating: int | None = None, bake_count: int = 0) -> PizzaBuildOut:
         style = self.session.get(PizzaStyleModel, build.style_id) if build.style_id else None
         recipe_slug = None
         if build.recipe_id:
@@ -572,6 +585,8 @@ class PizzaController(BaseUserController):
             recipe_slug=recipe_slug,
             rating=build.rating,
             notes=build.notes,
+            best_rating=best_rating,
+            bake_count=bake_count,
             score=build.score,
             score_detail=build.score_detail or {},
             parts=[
@@ -655,11 +670,11 @@ class PizzaController(BaseUserController):
             .where(PizzaBuildModel.household_id == self.household_id)
             .order_by(PizzaBuildModel.created_at.desc())
         )
-        return [self._build_out(b) for b in builds]
+        return self._build_outs(list(builds))
 
     @router.get("/builds/{item_id}", response_model=PizzaBuildOut)
     def get_build(self, item_id: UUID4):
-        return self._build_out(self._build(item_id))
+        return self._build_outs([self._build(item_id)])[0]
 
     @router.post("/builds", response_model=PizzaBuildOut, status_code=201)
     def create_build(self, data: PizzaBuildIn):
@@ -680,7 +695,7 @@ class PizzaController(BaseUserController):
         build = self._build(item_id)
         self._apply_build(build, data)
         self.session.commit()
-        return self._build_out(build)
+        return self._build_outs([build])[0]
 
     @router.delete("/builds/{item_id}", response_model=PizzaBuildOut)
     def delete_build(self, item_id: UUID4):

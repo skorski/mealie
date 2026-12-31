@@ -154,6 +154,24 @@
       ]
     },
     {
+      "key": "cornmeal",
+      "names": [
+        "fine cornmeal",
+        "yellow cornmeal",
+        "cornmeal",
+        "corn meal"
+      ],
+      "role": "flour",
+      "flour_class": "other",
+      "is_whole_grain": true,
+      "water_pct": 0.0,
+      "fat_pct": 0.0,
+      "sugar_pct": 0.0,
+      "density_g_per_ml": 0.68,
+      "piece_g": null,
+      "diet_flags": []
+    },
+    {
       "key": "cake_flour",
       "names": [
         "cake flour",
@@ -464,6 +482,22 @@
       "fat_pct": 0.0,
       "sugar_pct": 70,
       "density_g_per_ml": 1.4,
+      "piece_g": null,
+      "diet_flags": []
+    },
+    {
+      "key": "corn_syrup",
+      "names": [
+        "light corn syrup",
+        "corn syrup"
+      ],
+      "role": "sugar",
+      "flour_class": null,
+      "is_whole_grain": false,
+      "water_pct": 23,
+      "fat_pct": 0.0,
+      "sugar_pct": 77,
+      "density_g_per_ml": 1.38,
       "piece_g": null,
       "diet_flags": []
     },

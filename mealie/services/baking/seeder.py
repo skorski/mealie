@@ -28,6 +28,7 @@ from mealie.schema.recipe.recipe_notes import RecipeNote
 from mealie.schema.recipe.recipe_organizers import TagOut, TagSave
 from mealie.schema.recipe.recipe_settings import RecipeSettings
 from mealie.schema.recipe.recipe_step import RecipeStep
+from mealie.services.pizza.crusts import CRUST_EXTRAS_KEY, crust_extras_from_seed
 
 from . import catalog
 
@@ -43,6 +44,7 @@ SEED_FOOD_KEYS = (
     "rye_flour",
     "spelt_flour",
     "semolina_flour",
+    "cornmeal",
     "water",
     "whole_milk",
     "buttermilk",
@@ -56,9 +58,11 @@ SEED_FOOD_KEYS = (
     "brown_sugar",
     "honey",
     "malt_syrup",
+    "corn_syrup",
     "milk_powder",
     "nonfat_dry_milk",
     "salt",
+    "baking_powder",
     "instant_yeast",
     "active_dry_yeast",
     "fresh_yeast",
@@ -309,11 +313,28 @@ class BakingSeeder:
             notes=notes,
             total_time_seconds=data.get("totalSeconds") or None,
             tags=[self._tag(t) for t in data.get("tags", [])],
-            extras={"seedKey": data["seedKey"]},
+            extras=self.seed_extras(data),
             settings=RecipeSettings(public=False),
         )
 
-    def seed_recipes(self, recipe_service) -> SeedReport:
+    @staticmethod
+    def seed_extras(data: dict) -> dict[str, str]:
+        extras = {"seedKey": data["seedKey"]}
+        if data.get("crust"):
+            extras[CRUST_EXTRAS_KEY] = crust_extras_from_seed(data).to_json()
+        return extras
+
+    def pending_recipe_keys(self) -> list[str]:
+        """Seed recipes added after a group was seeded (marked `since`) that this group has never received."""
+        data = json.loads(BAKER_RECIPES.read_text(encoding="utf-8"))
+        have = set(
+            self.session.scalars(
+                sa.select(BakingSeedRecordModel.seed_key).where(BakingSeedRecordModel.group_id == self.group_id)
+            )
+        )
+        return [r["seedKey"] for r in data["recipes"] if r.get("since") and r["seedKey"] not in have]
+
+    def seed_recipes(self, recipe_service, only: set[str] | None = None) -> SeedReport:
         """Create the Baker formulas through RecipeService.create_one, as ordinary recipes."""
         report = SeedReport()
         gram = self.ensure_gram_unit()
@@ -321,6 +342,8 @@ class BakingSeeder:
         data = json.loads(BAKER_RECIPES.read_text(encoding="utf-8"))
         for recipe in data["recipes"]:
             key = recipe["seedKey"]
+            if only is not None and key not in only:
+                continue
             if self._has_record(key):
                 report.skipped += 1
                 continue

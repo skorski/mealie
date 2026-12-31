@@ -3,7 +3,7 @@
 Each group gets the Baker formulas and the full pizza data one time: when it has no pizza styles and no
 pizza components. A group that has pizza data is never seeded again, so recipes that a user deletes stay
 deleted. The seeders add only what is missing. Components added to the seed later reach groups that have
-pizza data through a one-time top-up.
+pizza data through a one-time top-up, and so do Baker formulas and styles added later.
 """
 
 import threading
@@ -43,22 +43,30 @@ def _owner_id(session: Session, group_id: UUID) -> UUID | None:
     )
 
 
+def _recipe_service(session: Session, group_id: UUID) -> RecipeService | None:
+    """A recipe service that acts as the group owner. Seeded recipes belong to this user."""
+    owner_id = _owner_id(session, group_id)
+    if owner_id is None:
+        return None
+    group_repos = get_repositories(session, group_id=group_id, household_id=None)
+    user = group_repos.users.get_one(owner_id)
+    if user is None:
+        return None
+    household = group_repos.households.get_one(user.household_id)
+    if household is None:
+        return None
+    repos = get_repositories(session, group_id=group_id, household_id=household.id)
+    return RecipeService(repos, user, household, translator=get_locale_provider(None))
+
+
 def seed_group_defaults(session: Session, group_id: UUID) -> bool:
     """Add the Baker formulas and all pizza data to a group that has no pizza data. Return True if it ran."""
     if not needs_defaults(session, group_id):
         return False
-    owner_id = _owner_id(session, group_id)
-    if owner_id is None:
+    recipe_service = _recipe_service(session, group_id)
+    if recipe_service is None:
         return False
-    group_repos = get_repositories(session, group_id=group_id, household_id=None)
-    user = group_repos.users.get_one(owner_id)
-    if user is None:
-        return False
-    household = group_repos.households.get_one(user.household_id)
-    if household is None:
-        return False
-    repos = get_repositories(session, group_id=group_id, household_id=household.id)
-    recipe_service = RecipeService(repos, user, household, translator=get_locale_provider(None))
+    repos = recipe_service.repos
     logger = root_logger.get_logger()
     baking = BakingSeeder(session, repos, group_id).seed_all(recipe_service)
     pizza = PizzaSeeder(session, repos, group_id).seed_all(recipe_service, include_references=True)
@@ -69,11 +77,17 @@ def seed_group_defaults(session: Session, group_id: UUID) -> bool:
 
 
 def top_up_group(session: Session, group_id: UUID) -> int:
-    """Add the seed's later pizza components and pairs to a group that already has pizza data."""
+    """Add the seed's later recipes, styles, pizza components and pairs to a group that already has pizza
+    data. Each one is added one time, so a deleted item does not come back."""
     if needs_defaults(session, group_id):
         return 0
     repos = get_repositories(session, group_id=group_id, household_id=None)
-    return PizzaSeeder(session, repos, group_id).top_up()
+    created = 0
+    pending = BakingSeeder(session, repos, group_id).pending_recipe_keys()
+    if pending and (recipe_service := _recipe_service(session, group_id)):
+        seeder = BakingSeeder(session, recipe_service.repos, group_id)
+        created += seeder.seed_recipes(recipe_service, only=set(pending)).created
+    return created + PizzaSeeder(session, repos, group_id).top_up()
 
 
 def seed_missing_defaults() -> int:
