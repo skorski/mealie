@@ -11,21 +11,19 @@
     </div>
 
     <div class="clock__grid">
-      <v-text-field
+      <BaseNumberInput
         :model-value="plan.roomHours"
-        type="number"
-        min="0"
-        step="0.5"
+        :min="0"
+        hide-controls
         :label="$t('baking.yeast-clock.room-hours')"
         density="compact"
         variant="outlined"
         hide-details
         @update:model-value="setPlan('roomHours', $event)"
       />
-      <v-text-field
+      <BaseNumberInput
         :model-value="showTemp(plan.roomTempF)"
-        type="number"
-        step="1"
+        hide-controls
         :suffix="unitSuffix"
         :label="$t('baking.yeast-clock.room-temp')"
         density="compact"
@@ -33,21 +31,19 @@
         hide-details
         @update:model-value="setTemp('roomTempF', $event)"
       />
-      <v-text-field
+      <BaseNumberInput
         :model-value="plan.coldHours"
-        type="number"
-        min="0"
-        step="1"
+        :min="0"
+        hide-controls
         :label="$t('baking.yeast-clock.cold-hours')"
         density="compact"
         variant="outlined"
         hide-details
         @update:model-value="setPlan('coldHours', $event)"
       />
-      <v-text-field
+      <BaseNumberInput
         :model-value="showTemp(plan.coldTempF)"
-        type="number"
-        step="1"
+        hide-controls
         :suffix="unitSuffix"
         :label="$t('baking.yeast-clock.cold-temp')"
         :disabled="!(plan.coldHours > 0)"
@@ -56,10 +52,9 @@
         hide-details
         @update:model-value="setTemp('coldTempF', $event)"
       />
-      <v-text-field
-        :model-value="plan.mixTempF === null ? '' : showTemp(plan.mixTempF)"
-        type="number"
-        step="1"
+      <BaseNumberInput
+        :model-value="plan.mixTempF === null ? null : showTemp(plan.mixTempF)"
+        hide-controls
         :suffix="unitSuffix"
         :label="$t('baking.yeast-clock.mix-temp')"
         density="compact"
@@ -67,15 +62,15 @@
         hide-details
         @update:model-value="setTemp('mixTempF', $event)"
       />
-      <v-text-field
-        v-model.number="adjustmentPct"
-        type="number"
-        step="5"
+      <BaseNumberInput
+        :model-value="adjustmentPct"
+        hide-controls
         suffix="%"
         :label="$t('baking.yeast-clock.adjustment')"
         density="compact"
         variant="outlined"
         hide-details
+        @update:model-value="adjustmentPct = $event ?? 0"
       />
     </div>
 
@@ -84,21 +79,19 @@
         {{ $t("baking.yeast-clock.preferment-build", { name: prefermentName }) }}
       </p>
       <div class="clock__grid">
-        <v-text-field
+        <BaseNumberInput
           :model-value="preferment.hours"
-          type="number"
-          min="0"
-          step="1"
+          :min="0"
+          hide-controls
           :label="$t('baking.yeast-clock.preferment-hours')"
           density="compact"
           variant="outlined"
           hide-details
           @update:model-value="setPreferment('hours', $event)"
         />
-        <v-text-field
+        <BaseNumberInput
           :model-value="showTemp(preferment.tempF)"
-          type="number"
-          step="1"
+          hide-controls
           :suffix="unitSuffix"
           :label="$t('baking.yeast-clock.preferment-temp')"
           density="compact"

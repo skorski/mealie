@@ -163,13 +163,11 @@
             {{ choiceCount ? $t("recipe-insights.your-recipe-weighted", { count: includedCount }) : $t("recipe-insights.your-recipe-median", { count: includedCount }) }}
           </div>
           <template v-if="blend.baseIngredient && blend.standardBaseGrams">
-            <v-number-input
+            <BaseNumberInput
               :model-value="blend.standardBaseGrams"
               :label="$t('recipe-insights.base-weight-of', { base: baseLabel })"
               :min="10"
               :max="100000"
-              :step="50"
-              control-variant="split"
               density="compact"
               variant="outlined"
               rounded="lg"

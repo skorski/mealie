@@ -32,11 +32,9 @@
               <div class="formula__pct">
                 <input
                   v-if="editable(row)"
-                  type="number"
-                  min="0"
-                  step="0.1"
+                  type="text"
                   inputmode="decimal"
-                  :value="round(row.pct, row.role === 'yeast' ? 3 : 2)"
+                  :value="show(round(row.pct, row.role === 'yeast' ? 3 : 2))"
                   :aria-label="$t('baking.percent-of', { name: row.name })"
                   @change="onPct(row, ($event.target as HTMLInputElement).value)"
                 >
@@ -96,6 +94,7 @@
 <script setup lang="ts">
 import { displayGrams, displayRowGrams } from "~/lib/baking/math";
 import type { WorkRow } from "~/lib/baking/workbench";
+import { useNumberText } from "~/composables/use-number-text";
 
 const props = defineProps<{
   rows: WorkRow[];
@@ -112,6 +111,8 @@ const emit = defineEmits<{
   (e: "pct", key: string, pct: number): void;
   (e: "reset", key: string): void;
 }>();
+
+const { read, show } = useNumberText();
 
 function round(n: number, places: number) {
   return Number(n.toFixed(places));
@@ -132,8 +133,8 @@ function minShown(row: WorkRow) {
 }
 
 function onPct(row: WorkRow, raw: string) {
-  const value = Number(raw);
-  if (Number.isFinite(value) && value >= 0) {
+  const value = read(raw);
+  if (value !== null && value >= 0) {
     emit("pct", row.key, value);
   }
 }

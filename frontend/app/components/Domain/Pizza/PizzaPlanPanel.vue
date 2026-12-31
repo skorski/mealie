@@ -9,54 +9,51 @@
     </div>
     <template v-else>
       <div class="pz-plan__size" role="group" :aria-label="$t('pizza.size')">
-        <v-text-field
+        <BaseNumberInput
           v-if="pizzaStyle.form !== 'pan'"
-          v-model.number="size.diameterIn"
-          type="number"
-          min="1"
-          step="0.5"
+          v-model="size.diameterIn"
+          :min="1"
+          hide-controls
           :label="$t('pizza.diameter')"
           density="compact"
           variant="outlined"
           hide-details
         />
         <template v-else>
-          <v-text-field
-            v-model.number="size.widthIn"
-            type="number"
-            min="1"
-            step="0.5"
+          <BaseNumberInput
+            v-model="size.widthIn"
+            :min="1"
+            hide-controls
             :label="$t('pizza.width')"
             density="compact"
             variant="outlined"
             hide-details
           />
-          <v-text-field
-            v-model.number="size.lengthIn"
-            type="number"
-            min="1"
-            step="0.5"
+          <BaseNumberInput
+            v-model="size.lengthIn"
+            :min="1"
+            hide-controls
             :label="$t('pizza.length')"
             density="compact"
             variant="outlined"
             hide-details
           />
         </template>
-        <v-text-field
-          v-model.number="size.pizzaCount"
-          type="number"
-          min="1"
-          step="1"
+        <BaseNumberInput
+          :model-value="size.pizzaCount"
+          :min="1"
+          integer
+          hide-controls
           :label="$t('pizza.count')"
           density="compact"
           variant="outlined"
           hide-details
+          @update:model-value="size.pizzaCount = $event ?? 0"
         />
-        <v-text-field
-          v-model.number="size.doughGPerSqin"
-          type="number"
-          min="0.5"
-          step="0.1"
+        <BaseNumberInput
+          v-model="size.doughGPerSqin"
+          :min="0.5"
+          hide-controls
           :label="$t('pizza.dough-load')"
           density="compact"
           variant="outlined"
