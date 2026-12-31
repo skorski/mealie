@@ -124,9 +124,13 @@ run = [
   "semgrep scan --error --metrics off --config .semgrep mealie",
 ]
 
+[tasks."py:quality"]
+description = "Strict complexity and dead-code checks (ruff, xenon, vulture) on new feature code; see dev/scripts/quality.py"
+run = "uv run python dev/scripts/quality.py"
+
 [tasks."py:check"]
 description = "Run all Python formatters, linters, type checks, and tests"
-depends = ["py:format", "py:lint", "py:semgrep", "py:mypy", "py:test"]
+depends = ["py:format", "py:lint", "py:quality", "py:semgrep", "py:mypy", "py:test"]
 
 [tasks."py:coverage"]
 description = "Run Python tests with coverage and open the HTML report"
@@ -198,9 +202,14 @@ description = "Run the frontend tests"
 dir = "frontend"
 run = "pnpm test"
 
+[tasks."ui:quality"]
+description = "Strict complexity (eslint) and dead-code (knip) checks on new feature code; see frontend/quality/"
+dir = "frontend"
+run = "pnpm lint:quality"
+
 [tasks."ui:check"]
 description = "Run all frontend checks"
-depends = ["ui:lint", "ui:test"]
+depends = ["ui:lint", "ui:quality", "ui:test"]
 
 [tasks."docker:build-from-package"]
 description = "Build the Docker image from the Python package in dist/"

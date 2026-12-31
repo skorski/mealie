@@ -35,6 +35,10 @@ jobs:
         run: pnpm lint --max-warnings=0
         working-directory: "frontend"
 
+      - name: Check new code complexity and dead code 🧹
+        run: pnpm lint:quality
+        working-directory: "frontend"
+
       - name: Run tests 🧪
         run: pnpm test:ci
         working-directory: "frontend"

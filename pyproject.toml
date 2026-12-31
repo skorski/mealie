@@ -90,6 +90,8 @@ dev = [
     "httpx2==2.18.2",
     "zensical==0.1.8",
     "pytest-xdist==3.9.0",
+    "xenon==0.9.3",
+    "vulture==2.16",
 ]
 
 [build-system]
@@ -194,6 +196,8 @@ select = [
 "__init__.py" = ["E402", "E501"]
 "mealie/alembic/versions/*" = ["E501", "I001"]
 "dev/scripts/all_recipes_stress_test.py" = ["E501"]
+"dev/scripts/quality.py" = ["T201"]
+"dev/vulture_whitelist.py" = ["B018"]
 "ldap_provider.py" = ["UP032"]
 "tests/conftest.py" = ["E402"]
 "tests/utils/routes/__init__.py" = ["F401"]
