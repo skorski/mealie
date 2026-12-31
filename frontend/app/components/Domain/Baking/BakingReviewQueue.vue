@@ -34,12 +34,11 @@
             <span class="review__line-why">{{ $t("baking.reason-missing-grams") }}</span>
           </div>
           <div class="review__line-actions">
-            <v-text-field
+            <BaseNumberInput
               v-if="line.grams === null"
-              v-model.number="grams[key(entry, line)]"
-              type="number"
-              min="0"
-              step="0.1"
+              :model-value="grams[key(entry, line)] ?? null"
+              :min="0"
+              hide-controls
               density="compact"
               variant="outlined"
               hide-details
@@ -47,6 +46,7 @@
               :placeholder="$t('baking.grams')"
               class="review__grams"
               :aria-label="$t('baking.grams-for', { name: line.displayName })"
+              @update:model-value="grams[key(entry, line)] = $event ?? undefined"
             />
             <v-btn
               v-if="line.grams === null"

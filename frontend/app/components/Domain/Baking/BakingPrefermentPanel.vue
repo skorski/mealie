@@ -15,11 +15,9 @@
       <span>{{ $t("baking.preferment-on-hand") }}</span>
       <span class="pre__input">
         <input
-          type="number"
-          min="0"
-          step="1"
+          type="text"
           inputmode="decimal"
-          :value="onHandG ?? ''"
+          :value="show(onHandG)"
           :placeholder="targetG > 0 ? String(Math.round(targetG)) : ''"
           @input="onGrams(($event.target as HTMLInputElement).value)"
         >
@@ -36,12 +34,9 @@
       <span>{{ $t("baking.preferment-hydration") }}</span>
       <span class="pre__input">
         <input
-          type="number"
-          min="0"
-          max="300"
-          step="5"
+          type="text"
           inputmode="decimal"
-          :value="hydration"
+          :value="show(hydration)"
           @input="onHydration(($event.target as HTMLInputElement).value)"
         >
         %
@@ -68,6 +63,7 @@
 <script setup lang="ts">
 import { displayGrams } from "~/lib/baking/math";
 import type { FinalMix } from "~/lib/baking/preferment";
+import { useNumberText } from "~/composables/use-number-text";
 
 const props = defineProps<{
   kind: string | null;
@@ -86,15 +82,16 @@ const emit = defineEmits<{
 }>();
 
 const i18n = useI18n();
+const { read, show } = useNumberText();
 
 function onGrams(raw: string) {
-  const n = Number.parseFloat(raw);
-  emit("update:onHandG", raw.trim() === "" || !Number.isFinite(n) ? null : Math.max(0, n));
+  const n = read(raw);
+  emit("update:onHandG", n === null ? null : Math.max(0, n));
 }
 
 function onHydration(raw: string) {
-  const n = Number.parseFloat(raw);
-  if (Number.isFinite(n) && n >= 0) {
+  const n = read(raw);
+  if (n !== null && n >= 0) {
     emit("update:hydration", n);
   }
 }

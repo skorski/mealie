@@ -18,12 +18,11 @@
           </v-btn>
           <input
             class="picker__count"
-            type="number"
-            min="0"
+            type="text"
             inputmode="numeric"
-            :value="item.count"
+            :value="show(item.count)"
             :aria-label="$t('baking.count-of', { name: item.pluralName || item.name })"
-            @change="emit('count', item.key, Number(($event.target as HTMLInputElement).value) || 0)"
+            @change="emit('count', item.key, read(($event.target as HTMLInputElement).value) || 0)"
           >
           <v-btn
             icon
@@ -38,13 +37,11 @@
         <label class="picker__weight">
           <span class="picker__times">×</span>
           <input
-            type="number"
-            min="1"
-            step="1"
+            type="text"
             inputmode="decimal"
-            :value="item.weightG"
+            :value="show(item.weightG)"
             :aria-label="$t('baking.weight-of', { name: item.name })"
-            @change="emit('weight', item.key, Number(($event.target as HTMLInputElement).value) || 0)"
+            @change="emit('weight', item.key, read(($event.target as HTMLInputElement).value) || 0)"
           >
           <span>g</span>
         </label>
@@ -88,12 +85,10 @@
         <span>{{ $t("baking.total-dough") }}</span>
         <span class="picker__input">
           <input
-            type="number"
-            min="0"
-            step="1"
+            type="text"
             inputmode="decimal"
-            :value="Math.round(doughG)"
-            @change="emit('dough', Number(($event.target as HTMLInputElement).value) || 0)"
+            :value="show(Math.round(doughG))"
+            @change="emit('dough', read(($event.target as HTMLInputElement).value) || 0)"
           >
           g
         </span>
@@ -102,12 +97,10 @@
         <span>{{ $t("baking.have-flour") }}</span>
         <span class="picker__input">
           <input
-            type="number"
-            min="0"
-            step="1"
+            type="text"
             inputmode="decimal"
-            :value="Math.round(flourG)"
-            @change="emit('flour', Number(($event.target as HTMLInputElement).value) || 0)"
+            :value="show(Math.round(flourG))"
+            @change="emit('flour', read(($event.target as HTMLInputElement).value) || 0)"
           >
           g
         </span>
@@ -116,13 +109,10 @@
         <span>{{ $t("baking.waste") }}</span>
         <span class="picker__input">
           <input
-            type="number"
-            min="0"
-            max="50"
-            step="0.5"
+            type="text"
             inputmode="decimal"
-            :value="wastePct"
-            @change="emit('waste', Math.min(50, Math.max(0, Number(($event.target as HTMLInputElement).value) || 0)))"
+            :value="show(wastePct)"
+            @change="emit('waste', Math.min(50, Math.max(0, read(($event.target as HTMLInputElement).value) || 0)))"
           >
           %
         </span>
@@ -139,6 +129,7 @@
 
 <script setup lang="ts">
 import { RECIPE_ITEM_KEY } from "~/composables/use-dough-workbench";
+import { useNumberText } from "~/composables/use-number-text";
 import type { DoughItemTypeOut } from "~/lib/api/types/baking";
 import type { ScaleMode, WorkItem } from "~/lib/baking/workbench";
 
@@ -161,6 +152,8 @@ const emit = defineEmits<{
   waste: [pct: number];
   mode: [mode: ScaleMode];
 }>();
+
+const { read, show } = useNumberText();
 </script>
 
 <style scoped>

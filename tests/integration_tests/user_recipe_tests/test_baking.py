@@ -559,7 +559,7 @@ def test_backfill_derives_recipes_without_profiles(api_client: TestClient, uniqu
     session.query(BakingProfileModel).filter_by(recipe_id=recipe["id"]).delete()
     session.commit()
 
-    backfill_baking_profiles()
+    backfill_baking_profiles(limit=None)
 
     session.expire_all()
     profile = session.query(BakingProfileModel).filter_by(recipe_id=recipe["id"]).one()

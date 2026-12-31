@@ -29,16 +29,16 @@
       <div class="dough__inputs dough__no-print">
         <InsightPanel :title="$t('pizza.dough-calc.balls-and-size')" :icon="$globals.icons.pizza">
           <div class="dough__grid">
-            <v-text-field
+            <BaseNumberInput
               v-if="s.sizeMode !== 'products'"
-              v-model.number="s.ballCount"
-              type="number"
-              min="1"
-              step="1"
+              :model-value="s.ballCount"
+              :min="1"
+              integer
               :label="$t('pizza.dough-calc.ball-count')"
               density="compact"
               variant="outlined"
               hide-details="auto"
+              @update:model-value="s.ballCount = $event ?? 0"
             />
             <v-select
               :model-value="s.styleKey"
@@ -88,12 +88,11 @@
                 </v-btn>
                 <input
                   class="dough__count"
-                  type="number"
-                  min="0"
+                  type="text"
                   inputmode="numeric"
-                  :value="p.count"
+                  :value="show(p.count)"
                   :aria-label="$t('baking.count-of', { name: productName(p.key) })"
-                  @input="c.setProductCount(p.key, ($event.target as HTMLInputElement).value)"
+                  @input="c.setProductCount(p.key, read(($event.target as HTMLInputElement).value))"
                 >
                 <v-btn
                   icon
@@ -108,13 +107,11 @@
               <label class="dough__product-weight">
                 <span>×</span>
                 <input
-                  type="number"
-                  min="1"
-                  step="5"
+                  type="text"
                   inputmode="decimal"
-                  :value="p.weightG"
+                  :value="show(p.weightG)"
                   :aria-label="$t('baking.weight-of', { name: productName(p.key) })"
-                  @change="c.setProductWeight(p.key, ($event.target as HTMLInputElement).value)"
+                  @change="c.setProductWeight(p.key, read(($event.target as HTMLInputElement).value))"
                 >
                 <span>g</span>
               </label>
@@ -136,56 +133,51 @@
               variant="outlined"
               hide-details
             />
-            <v-text-field
+            <BaseNumberInput
               v-if="s.shape === 'round'"
-              v-model.number="s.diameterIn"
-              type="number"
-              min="1"
-              step="0.5"
+              v-model="s.diameterIn"
+              :min="1"
+              hide-controls
               :label="$t('pizza.diameter')"
               density="compact"
               variant="outlined"
               hide-details
             />
             <template v-else>
-              <v-text-field
-                v-model.number="s.lengthIn"
-                type="number"
-                min="1"
-                step="0.5"
+              <BaseNumberInput
+                v-model="s.lengthIn"
+                :min="1"
+                hide-controls
                 :label="$t('pizza.length')"
                 density="compact"
                 variant="outlined"
                 hide-details
               />
-              <v-text-field
-                v-model.number="s.widthIn"
-                type="number"
-                min="1"
-                step="0.5"
+              <BaseNumberInput
+                v-model="s.widthIn"
+                :min="1"
+                hide-controls
                 :label="$t('pizza.width')"
                 density="compact"
                 variant="outlined"
                 hide-details
               />
             </template>
-            <v-text-field
+            <BaseNumberInput
               v-if="s.sizeMode === 'size'"
-              v-model.number="s.gPerSqIn"
-              type="number"
-              min="0.5"
-              step="0.05"
+              v-model="s.gPerSqIn"
+              :min="0.5"
+              hide-controls
               :label="$t('pizza.dough-load')"
               density="compact"
               variant="outlined"
               hide-details
             />
-            <v-text-field
+            <BaseNumberInput
               v-else
-              v-model.number="s.ballG"
-              type="number"
-              min="1"
-              step="5"
+              v-model="s.ballG"
+              :min="1"
+              hide-controls
               :label="$t('pizza.dough-calc.ball-weight')"
               density="compact"
               variant="outlined"
@@ -245,73 +237,63 @@
           </template>
 
           <div v-if="s.flours.length > 1 || s.extras.length" class="dough__lines">
-            <v-text-field
+            <BaseNumberInput
               v-for="flour in s.flours"
               :key="flour.key"
-              v-model.number="flour.pct"
-              type="number"
-              min="0"
-              step="1"
+              :model-value="flour.pct"
+              :min="0"
               suffix="%"
               :label="flour.name"
               density="compact"
               variant="outlined"
               hide-details
+              @update:model-value="flour.pct = $event ?? 0"
             />
-            <v-text-field
+            <BaseNumberInput
               v-for="extra in s.extras"
               :key="extra.key"
-              v-model.number="extra.pct"
-              type="number"
-              min="0"
-              step="0.1"
+              :model-value="extra.pct"
+              :min="0"
               suffix="%"
               :label="extra.name"
               density="compact"
               variant="outlined"
               hide-details
+              @update:model-value="extra.pct = $event ?? 0"
             />
           </div>
 
           <div class="dough__grid">
-            <v-text-field
-              v-model.number="s.hydrationPct"
-              type="number"
-              min="0"
-              step="0.5"
+            <BaseNumberInput
+              v-model="s.hydrationPct"
+              :min="0"
               suffix="%"
               :label="$t('pizza.dough-calc.hydration')"
               density="compact"
               variant="outlined"
               hide-details
             />
-            <v-text-field
-              v-model.number="s.saltPct"
-              type="number"
-              min="0"
-              step="0.1"
+            <BaseNumberInput
+              v-model="s.saltPct"
+              :min="0"
               suffix="%"
               :label="$t('pizza.dough-calc.salt')"
               density="compact"
               variant="outlined"
               hide-details
             />
-            <v-text-field
-              v-model.number="s.oilPct"
-              type="number"
-              min="0"
-              step="0.5"
+            <BaseNumberInput
+              v-model="s.oilPct"
+              :min="0"
               suffix="%"
               :label="s.oilName || $t('pizza.dough-calc.oil')"
               density="compact"
               variant="outlined"
               hide-details
             />
-            <v-text-field
-              v-model.number="s.sugarPct"
-              type="number"
-              min="0"
-              step="0.5"
+            <BaseNumberInput
+              v-model="s.sugarPct"
+              :min="0"
               suffix="%"
               :label="s.sugarName || $t('pizza.dough-calc.sugar')"
               density="compact"
@@ -343,11 +325,10 @@
               hide-details
               @update:model-value="c.setYeastType"
             />
-            <v-text-field
+            <BaseNumberInput
               :model-value="c.yeastPct.value"
-              type="number"
-              min="0"
-              :step="s.yeastType === 'starter' ? 1 : 0.001"
+              :min="0"
+              hide-controls
               suffix="%"
               :label="s.yeastType === 'starter' ? $t('pizza.dough-calc.starter-pct') : $t('pizza.dough-calc.yeast-pct')"
               density="compact"
@@ -374,11 +355,9 @@
             {{ $t("pizza.dough-calc.starter-rule") }}
           </p>
 
-          <v-text-field
-            v-model.number="s.wastePct"
-            type="number"
-            min="0"
-            step="0.5"
+          <BaseNumberInput
+            v-model="s.wastePct"
+            :min="0"
             suffix="%"
             :label="$t('pizza.dough-calc.waste')"
             :hint="$t('pizza.dough-calc.waste-hint')"
@@ -404,36 +383,30 @@
               hide-details
               @update:model-value="c.setPrefermentKind"
             />
-            <v-text-field
+            <BaseNumberInput
               v-if="s.yeastType !== 'starter' && s.prefermentKind !== 'none'"
-              v-model.number="s.prefermentFlourPct"
-              type="number"
-              min="0"
-              max="100"
-              step="5"
+              v-model="s.prefermentFlourPct"
+              :min="0"
+              :max="100"
               suffix="%"
               :label="$t('pizza.dough-calc.preferment-flour-pct')"
               density="compact"
               variant="outlined"
               hide-details
             />
-            <v-text-field
-              v-model.number="s.prefermentHydrationPct"
-              type="number"
-              min="0"
-              max="300"
-              step="5"
+            <BaseNumberInput
+              v-model="s.prefermentHydrationPct"
+              :min="0"
+              :max="300"
               suffix="%"
               :label="$t('pizza.dough-calc.preferment-hydration')"
               density="compact"
               variant="outlined"
               hide-details
             />
-            <v-text-field
-              :model-value="s.onHandG ?? ''"
-              type="number"
-              min="0"
-              step="1"
+            <BaseNumberInput
+              :model-value="s.onHandG"
+              :min="0"
               suffix="g"
               :label="$t('pizza.dough-calc.on-hand')"
               :placeholder="targetG > 0 ? fmt(targetG, 0) : ''"
@@ -607,6 +580,7 @@ import InsightPanel from "~/components/Domain/Recipe/RecipeBlend/InsightPanel.vu
 import BakingYeastClock from "~/components/Domain/Baking/BakingYeastClock.vue";
 import { useCopy } from "~/composables/use-copy";
 import { useDoughCalculator } from "~/composables/use-dough-calculator";
+import { useNumberText } from "~/composables/use-number-text";
 import {
   ozPerSqIn,
   PREFERMENT_KINDS,
@@ -631,6 +605,7 @@ const s = c.state;
 const result = computed(() => c.result.value);
 const wastePct = computed(() => Number(s.value.wastePct) || 0);
 const { copyText } = useCopy();
+const { read, show } = useNumberText();
 
 onMounted(() => c.load());
 
