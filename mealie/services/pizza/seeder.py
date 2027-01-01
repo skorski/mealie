@@ -1,5 +1,6 @@
 """Seeds pizza styles, components, curated pairs and clashes, and the reference pizzas (PRD section 9)."""
 
+import math
 import re
 from dataclasses import dataclass
 
@@ -56,6 +57,26 @@ def component_seed_key(key: str) -> str:
 
 def style_seed_key(key: str) -> str:
     return f"pizza-style:{key}"
+
+
+def style_revision_seed_key(key: str, since: str) -> str:
+    return f"pizza-style-revision:{since}:{key}"
+
+
+def _same_value(current: object, old: object) -> bool:
+    if isinstance(current, int | float) and isinstance(old, int | float):
+        return math.isclose(current, old, abs_tol=1e-6)
+    return current == old
+
+
+def _revise_style(style: PizzaStyleModel, seeded: dict, old_values: dict) -> int:
+    """Set each field that still holds its old seed value to the seed's value now. Return the fields changed."""
+    changed = 0
+    for field, old in old_values.items():
+        if _same_value(getattr(style, field), old):
+            setattr(style, field, seeded[field])
+            changed += 1
+    return changed
 
 
 def reference_seed_key(name: str) -> str:
@@ -259,9 +280,34 @@ class PizzaSeeder:
             self.baking._record(style_seed_key(key))
         return created
 
+    def _revise_styles(self) -> int:
+        """Apply the seed's corrected style values to a group seeded before them, one time each. A value changes
+        only while it still holds the old seed value, so a value the user changed stays. Return the values changed."""
+        pending = [
+            r
+            for r in self.seed.style_revisions
+            if not self.baking._has_record(style_revision_seed_key(r["key"], r["since"]))
+        ]
+        if not pending:
+            return 0
+        seeded = {s["key"]: s for s in self.seed.styles}
+        styles = {
+            s.key: s
+            for s in self.session.scalars(sa.select(PizzaStyleModel).where(PizzaStyleModel.group_id == self.group_id))
+        }
+        changed = 0
+        for revision in pending:
+            if style := styles.get(revision["key"]):
+                changed += _revise_style(style, seeded[revision["key"]], revision["from"])
+            self.baking._record(style_revision_seed_key(revision["key"], revision["since"]))
+        self.session.commit()
+        return changed
+
     def top_up(self) -> int:
-        """Add the seed's later components, accent pairs and styles to a group seeded before them, one time each.
-        A component or style the user deletes afterwards is not added again. Return the number of rows created."""
+        """Add the seed's later components, accent pairs and styles to a group seeded before them, one time each,
+        and apply corrected style values. A component or style the user deletes afterwards is not added again.
+        Return the number of rows created."""
+        self._revise_styles()
         styles = self._top_up_styles()
         keys, pairs = self._pending_additions()
         if not keys and not pairs:

@@ -690,3 +690,43 @@ def test_top_up_adds_new_components_once(api_client: TestClient, unique_user_fn_
     api_client.delete(api_routes.pizza_components_item_id(comp["buffalo_sauce"]["id"]), headers=user.token)
     assert top_up_group(session, group_id) == 0
     assert "buffalo_sauce" not in keys()
+
+
+def test_top_up_corrects_old_style_values_once(api_client: TestClient, unique_user_fn_scoped: TestUser):
+    from mealie.db.models.baking import BakingSeedRecordModel
+    from mealie.services.baking.defaults import top_up_group
+
+    user = unique_user_fn_scoped
+    seed(api_client, user, include_references=False)
+    session = user.repos.session
+    group_id = user.group_id
+    top_up_group(session, group_id)
+
+    def style(key: str) -> PizzaStyleModel:
+        session.expire_all()
+        return session.query(PizzaStyleModel).filter_by(group_id=group_id, key=key).one()
+
+    # a group seeded with the old values, where the user has changed the deep dish oil
+    sicilian, deep_dish = style("sicilian"), style("deep_dish")
+    sicilian.hydration_pct, sicilian.dough_g_per_sqin = 58.5, 6.05
+    deep_dish.hydration_pct, deep_dish.oil_pct, deep_dish.dough_g_per_sqin = 47.5, 20, 5.15
+    session.query(BakingSeedRecordModel).filter(
+        BakingSeedRecordModel.group_id == group_id,
+        BakingSeedRecordModel.seed_key.like("pizza-style-revision:%"),
+    ).delete(synchronize_session=False)
+    session.commit()
+
+    top_up_group(session, group_id)
+    assert (style("sicilian").hydration_pct, style("sicilian").dough_g_per_sqin) == (67, 4.0)
+    assert (style("deep_dish").hydration_pct, style("deep_dish").oil_pct, style("deep_dish").dough_g_per_sqin) == (
+        64,
+        20,
+        6.0,
+    )
+
+    # the correction runs one time, so a value the user sets back afterwards stays
+    sicilian = style("sicilian")
+    sicilian.hydration_pct = 58.5
+    session.commit()
+    top_up_group(session, group_id)
+    assert style("sicilian").hydration_pct == 58.5

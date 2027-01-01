@@ -18,6 +18,8 @@ class PizzaSeed:
     clashes: list[tuple[str, str]]
     styles: list[dict[str, Any]]
     dough_recipe_styles: list[dict[str, Any]]
+    style_revisions: list[dict[str, Any]]
+    """Corrected style values: the style key, the `since` tag and the old values the correction replaces."""
     references: list[dict[str, Any]]
     added_pairs: list[tuple[str, str, int]]
     """The pairs and clashes in the "accent" section, which groups seeded before it get by a top-up."""
@@ -57,6 +59,7 @@ def load_seed(reviewed: bool = True) -> PizzaSeed:
         clashes=[(a, b) for section in sections for a, b in section.get("clashes", [])],
         styles=styles["styles"],
         dough_recipe_styles=styles.get("dough_recipe_styles", []),
+        style_revisions=styles.get("revisions", []),
         references=read("references.json")["references"],
         added_pairs=[(a, b, int(level)) for a, b, level in added.get("pairs", [])],
         added_clashes=[(a, b) for a, b in added.get("clashes", [])],

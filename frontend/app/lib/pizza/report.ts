@@ -1,6 +1,8 @@
 /** The Dough Report's families, levers and the "What am I making?" score, from the crust catalog. */
 import type { CrustFamilyOut, CrustParamRange, CrustSourceOut } from "~/lib/api/types/pizza";
 import type { ScatterDot, ScatterFamily } from "~/lib/pizza/scatter";
+import { ovenDegrees } from "~/lib/baking/yeast";
+import type { TempUnit } from "~/lib/pizza/crusts";
 
 /** Thin and crisp first, then the references, then the pans from lightest to richest. */
 const FAMILY_ORDER = [
@@ -39,7 +41,21 @@ const LEVER_PARAMS: Record<Lever, string[]> = {
   time: ["bake_minutes"],
 };
 
-export const LEVER_UNIT: Record<Lever, string> = { water: "%", fat: "%", tf: " g/in²", temp: "°F", time: " min" };
+const LEVER_UNIT: Record<Lever, string> = { water: "%", fat: "%", tf: " g/in²", temp: "°F", time: " min" };
+
+/** A lever's unit in the baker's temperature unit: "%", " g/in²", "°C". */
+export function leverUnit(lever: Lever, temp: TempUnit): string {
+  return lever === "temp" && temp === "C" ? "°C" : LEVER_UNIT[lever];
+}
+
+/** A lever value in the baker's temperature unit. Oven temperatures are stored in °F. */
+export function leverValue(lever: Lever, value: number, temp: TempUnit): number {
+  return lever === "temp" ? ovenDegrees(value, temp) : value;
+}
+
+function convertRange(range: CrustParamRange, convert: (v: number) => number): CrustParamRange {
+  return { ...range, min: convert(range.min), max: convert(range.max), sweet: [convert(range.sweet[0]), convert(range.sweet[1])] };
+}
 
 /** The family's range for a lever, from the first of the lever's parameters it has. */
 export function leverRange(family: CrustFamilyOut, lever: Lever): CrustParamRange | null {
@@ -51,10 +67,16 @@ export function leverRange(family: CrustFamilyOut, lever: Lever): CrustParamRang
 }
 
 /** A sweet spot as text: one number, or the two ends. */
-export function sweetText(range: CrustParamRange | null): string {
+export function sweetText(range: CrustParamRange | null, convert: (v: number) => number = v => v): string {
   if (!range) return "—";
-  const [lo, hi] = range.sweet;
+  const [lo, hi] = range.sweet.map(convert);
   return lo === hi ? `${lo}` : `${lo}–${hi}`;
+}
+
+/** A lever's sweet spot with its unit, in the baker's temperature unit: "48–52%", "260–288°C". */
+export function leverSweetText(lever: Lever, range: CrustParamRange | null, temp: TempUnit): string {
+  if (!range) return "—";
+  return `${sweetText(range, v => leverValue(lever, v, temp))}${leverUnit(lever, temp)}`;
 }
 
 export function orderedFamilies(families: CrustFamilyOut[]): CrustFamilyOut[] {
@@ -71,20 +93,25 @@ export function scatterData(
   families: CrustFamilyOut[],
   sources: CrustSourceOut[],
   axes: { x: SourceAxis; y: SourceAxis },
-  nameOf: (key: string) => string,
+  { nameOf, temp = "F" }: { nameOf: (key: string) => string; temp?: TempUnit },
 ): { families: ScatterFamily[]; dots: ScatterDot[] } {
+  const xLever = AXIS_LEVER[axes.x];
+  const yLever = AXIS_LEVER[axes.y];
+  const toX = (v: number) => leverValue(xLever, v, temp);
+  const toY = (v: number) => leverValue(yLever, v, temp);
   const boxes = families.flatMap((f) => {
-    const rx = leverRange(f, AXIS_LEVER[axes.x]);
-    const ry = leverRange(f, AXIS_LEVER[axes.y]);
+    const rx = leverRange(f, xLever);
+    const ry = leverRange(f, yLever);
     if (!rx || !ry) return [];
-    return [{ key: f.key, name: nameOf(f.key), color: FAMILY_COLOR[f.key] ?? "#888", reference: f.reference, rx, ry }];
+    const box = { key: f.key, name: nameOf(f.key), color: FAMILY_COLOR[f.key] ?? "#888", reference: f.reference };
+    return [{ ...box, rx: convertRange(rx, toX), ry: convertRange(ry, toY) }];
   });
   const dots = sources.flatMap((s) => {
     const x = s[axes.x];
     const y = s[axes.y];
     const color = FAMILY_COLOR[s.family];
     if (s.flag || x === null || y === null || !color) return [];
-    return [{ key: s.family, x, y, color }];
+    return [{ key: s.family, x: toX(x), y: toY(y), color }];
   });
   return { families: boxes, dots };
 }

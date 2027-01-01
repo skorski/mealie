@@ -70,7 +70,6 @@
 
 <script setup lang="ts">
 import { useParamText } from "~/composables/use-crusts";
-import { formatRange } from "~/lib/pizza/crusts";
 import { GOALS, type Goal, type Lever } from "~/lib/pizza/nudges";
 
 const props = defineProps<{
@@ -103,7 +102,7 @@ function statusText(lever: Lever) {
   if (lever.blocked) return i18n.t("pizza.nudge.at-limit");
   if (!lever.status || !lever.range) return "";
   const r = lever.range;
-  const range = lever.status === "sweet" ? formatRange(lever.param, r.sweet[0], r.sweet[1]) : formatRange(lever.param, r.min, r.max);
+  const range = lever.status === "sweet" ? text.range(lever.param, r.sweet[0], r.sweet[1]) : text.range(lever.param, r.min, r.max);
   return `${i18n.t(`pizza.nudge.status.${lever.status}`)} (${range})`;
 }
 

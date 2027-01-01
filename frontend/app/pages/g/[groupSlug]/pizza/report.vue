@@ -67,9 +67,9 @@
             v-for="pair in pairs"
             :key="pair.key"
             :title="$t(`pizza.report.pair.${pair.key}.title`)"
-            :take="$t(`pizza.report.pair.${pair.key}.take`)"
-            :x-label="$t(`pizza.report.axis.${pair.x}`)"
-            :y-label="$t(`pizza.report.axis.${pair.y}`)"
+            :take="$t(`pizza.report.pair.${pair.key}.take`, temps)"
+            :x-label="$t(`pizza.report.axis.${pair.x}`, temps)"
+            :y-label="$t(`pizza.report.axis.${pair.y}`, temps)"
             :families="pair.data.families"
             :dots="pair.data.dots"
             :focus="focus"
@@ -78,8 +78,8 @@
         </div>
         <template v-for="lever in LEVERS" :key="lever">
           <h3>{{ $t(`pizza.report.lever.${lever}.title`) }}</h3>
-          <p>{{ $t(`pizza.report.lever.${lever}.p1`) }}</p>
-          <p>{{ $t(`pizza.report.lever.${lever}.p2`) }}</p>
+          <p>{{ $t(`pizza.report.lever.${lever}.p1`, temps) }}</p>
+          <p>{{ $t(`pizza.report.lever.${lever}.p2`, temps) }}</p>
           <div class="report__updown">
             <div><b>{{ $t("pizza.report.more") }}</b>{{ $t(`pizza.report.lever.${lever}.more`) }}</div>
             <div><b>{{ $t("pizza.report.less") }}</b>{{ $t(`pizza.report.lever.${lever}.less`) }}</div>
@@ -93,7 +93,7 @@
         <ul class="report__moves">
           <li v-for="move in MOVES" :key="move">
             <span class="report__path">{{ $t(`pizza.report.move.${move}.from`) }}<span>→</span>{{ $t(`pizza.report.move.${move}.to`) }}</span>
-            <span>{{ $t(`pizza.report.move.${move}.text`) }}</span>
+            <span>{{ $t(`pizza.report.move.${move}.text`, temps) }}</span>
           </li>
         </ul>
       </section>
@@ -125,9 +125,11 @@
 <script setup lang="ts">
 import PizzaReportScatter from "~/components/Domain/Pizza/PizzaReportScatter.vue";
 import PizzaReportTool from "~/components/Domain/Pizza/PizzaReportTool.vue";
-import { useBakeFormat, useCrustCatalog } from "~/composables/use-bakes";
+import { useCrustCatalog } from "~/composables/use-bakes";
+import { useYeastSettings } from "~/composables/use-yeast-settings";
+import { formatParam, formatRange } from "~/lib/pizza/crusts";
 import type { CrustFamilyOut } from "~/lib/api/types/pizza";
-import { FAMILY_COLOR, leverRange, orderedFamilies, scatterData, sweetText, type Lever, type SourceAxis } from "~/lib/pizza/report";
+import { FAMILY_COLOR, leverRange, leverSweetText, orderedFamilies, scatterData, sweetText, type Lever, type SourceAxis } from "~/lib/pizza/report";
 
 definePageMeta({
   middleware: ["auth", "group-only"],
@@ -145,11 +147,23 @@ const PAIRS: { key: string; x: SourceAxis; y: SourceAxis }[] = [
 
 const i18n = useI18n();
 const { catalog, load } = useCrustCatalog();
-const { tempUnit, toUnit } = useBakeFormat();
+const { tempUnit } = useYeastSettings();
 
 useSeoMeta({ title: i18n.t("pizza.report.page-title") });
 
 const focus = ref<string | null>(null);
+
+/** The oven temperatures the report's text names, in the baker's unit. */
+const temps = computed(() => {
+  const t = (f: number) => formatParam("bake_temp_f", f, tempUnit.value);
+  return {
+    unit: `°${tempUnit.value}`,
+    t425: t(425),
+    t500: t(500),
+    t800: t(800),
+    t500to550: formatRange("bake_temp_f", 500, 550, tempUnit.value),
+  };
+});
 const families = computed(() => orderedFamilies(catalog.value?.families ?? []));
 
 const nameOf = (key: string) => i18n.t(`pizza.report.family.${key}.name`);
@@ -157,14 +171,12 @@ const shortName = (key: string) => i18n.t(`pizza.report.family.${key}.short`);
 
 const pairs = computed(() => PAIRS.map(pair => ({
   ...pair,
-  data: scatterData(families.value, catalog.value?.sources ?? [], pair, shortName),
+  data: scatterData(families.value, catalog.value?.sources ?? [], pair, { nameOf: shortName, temp: tempUnit.value }),
 })));
 
 function sweet(family: CrustFamilyOut, lever: Lever) {
   const range = leverRange(family, lever);
-  if (lever !== "temp" || !range) return sweetText(range);
-  const [lo, hi] = range.sweet.map(toUnit);
-  return `${lo === hi ? lo : `${lo}–${hi}`}°${tempUnit.value}`;
+  return lever === "temp" ? leverSweetText(lever, range, tempUnit.value) : sweetText(range);
 }
 
 function pick(key: string) {

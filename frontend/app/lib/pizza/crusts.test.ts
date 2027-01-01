@@ -81,6 +81,10 @@ describe("rangeStatus", () => {
     expect(rangeHint("hydration_pct", 50, r)).toEqual({ status: "sweet", messageKey: "pizza.crust.sweet-spot", range: "48–52%" });
     expect(rangeHint("hydration_pct", 46, r)).toMatchObject({ status: "ok", range: "48–52%" });
     expect(rangeHint("hydration_pct", 60, r)).toEqual({ status: "out", messageKey: "pizza.crust.outside-range", range: "45–56%" });
+    const oven = { min: 450, sweet: [500, 550] as [number, number], max: 600 };
+    expect(rangeHint("bake_temp_f", 525, oven, "C")).toMatchObject({ status: "sweet", range: "260–290°C" });
+    expect(rangeHint("bake_temp_f", 700, oven, "C")).toMatchObject({ status: "out", range: "230–315°C" });
+    expect(formatRange("bake_temp_f", 500, 550)).toBe("500–550°F");
   });
 });
 
@@ -91,6 +95,8 @@ describe("formatting", () => {
     expect(formatParam("cure_hours", 16)).toBe("16 h");
     expect(formatParam("air_dry_minutes", 25)).toBe("25 min");
     expect(formatParam("bake_temp_f", 550)).toBe("550°F");
+    expect(formatParam("bake_temp_f", 550, "C")).toBe("290°C");
+    expect(formatParam("hydration_pct", 48, "C")).toBe("48%");
     expect(formatParam("instant_yeast_pct", 0.4)).toBe("0.4%");
   });
 

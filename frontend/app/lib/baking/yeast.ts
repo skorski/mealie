@@ -97,6 +97,8 @@ export function isCommercialPreferment(kind: string | null | undefined): kind is
 
 export const fToC = (f: number) => ((f - 32) * 5) / 9;
 export const cToF = (c: number) => (c * 9) / 5 + 32;
+/** An oven temperature as an oven dial shows it: in the baker's unit, to the nearest 5 degrees. */
+export const ovenDegrees = (f: number, unit: "F" | "C") => Math.round((unit === "C" ? fToC(f) : f) / 5) * 5;
 
 function finite(value: number | null | undefined, fallback = 0): number {
   return typeof value === "number" && Number.isFinite(value) ? value : fallback;

@@ -1,8 +1,7 @@
 import { useUserApi } from "~/composables/api";
 import { useYeastSettings } from "~/composables/use-yeast-settings";
 import type { CrustCatalogOut, CrustFamilyOut, CrustOut } from "~/lib/api/types/pizza";
-import { formatParam } from "~/lib/pizza/crusts";
-import { fToC } from "~/lib/baking/yeast";
+import { formatParam, formatRange, rangeHint, type RangeLike } from "~/lib/pizza/crusts";
 
 const catalog = ref<CrustCatalogOut | null>(null);
 let request: Promise<void> | null = null;
@@ -57,10 +56,9 @@ export function useParamText() {
     return i18n.te(path) ? i18n.t(path) : key;
   }
 
-  function value(key: string, v: number): string {
-    if (key.endsWith("_f") && tempUnit.value === "C") return `${Math.round(fToC(v))}°C`;
-    return formatParam(key, v);
-  }
+  const value = (key: string, v: number) => formatParam(key, v, tempUnit.value);
+  const range = (key: string, low: number, high: number) => formatRange(key, low, high, tempUnit.value);
+  const hint = (key: string, v: number, r: RangeLike) => rangeHint(key, v, r, tempUnit.value);
 
-  return { label, value };
+  return { label, value, range, hint };
 }

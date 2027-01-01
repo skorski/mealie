@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import type { CrustFamilyOut, CrustSourceOut } from "~/lib/api/types/pizza";
-import { leverRange, orderedFamilies, scatterData, sweetText } from "./report";
+import { leverRange, leverSweetText, orderedFamilies, scatterData, sweetText } from "./report";
 import { closestFamilies, PRESETS, scoreFamily } from "./report-match";
 
 const range = (min: number, lo: number, hi: number, max: number) => ({ min, sweet: [lo, hi] as [number, number], max, effect: null });
@@ -54,10 +54,22 @@ describe("report ranges", () => {
       [tavern, newYork],
       [source("cracker_cured", 50), source("cracker_cured", 50, "outlier"), source("cracker_cured", null), source("nope", 50)],
       { x: "water", y: "fat" },
-      key => key.toUpperCase(),
+      { nameOf: key => key.toUpperCase() },
     );
     expect(data.families.map(f => f.name)).toEqual(["CRACKER_CURED"]);
     expect(data.dots).toEqual([{ key: "cracker_cured", x: 50, y: 9, color: expect.any(String) }]);
+  });
+
+  test("oven temperatures follow the baker's unit", () => {
+    expect(leverSweetText("temp", leverRange(tavern, "temp"), "F")).toBe("500–550°F");
+    expect(leverSweetText("temp", leverRange(tavern, "temp"), "C")).toBe("260–290°C");
+    expect(leverSweetText("water", leverRange(tavern, "water"), "C")).toBe("48–52%");
+
+    const source = { n: "x", src: "x", url: null, style: "x", family: "cracker_cured", water: null, salt: null, fat: null, yeast: null, tf: null, bakeF: 550, bakeMin: 10, flag: null, note: null } as CrustSourceOut;
+    const oven = family("cracker_cured", { bake_temp_f: range(450, 500, 550, 550), bake_minutes: range(6, 8, 12, 14) });
+    const data = scatterData([oven], [source], { x: "bakeF", y: "bakeMin" }, { nameOf: key => key, temp: "C" });
+    expect(data.dots[0]).toMatchObject({ x: 290, y: 10 });
+    expect(data.families[0]!.rx).toMatchObject({ min: 230, sweet: [260, 290], max: 290 });
   });
 });
 
@@ -78,7 +90,7 @@ describe("What am I making?", () => {
   test("lists what to change, and whether it's still in range", () => {
     const match = scoreFamily(tavern, { ...PRESETS.tavern!, water: 54, pan: "pan" });
     expect(match.fixes).toEqual([
-      { kind: "lower", lever: "water", target: "48–52", inRange: true },
+      { kind: "lower", lever: "water", target: expect.objectContaining({ sweet: [48, 52] }), inRange: true },
       { kind: "roll-round" },
     ]);
     expect(match.percent).toBeLessThan(100);

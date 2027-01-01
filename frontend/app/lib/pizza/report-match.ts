@@ -1,6 +1,6 @@
 /** "What am I making?": how close a dough is to each crust family, and what to change to land in one. */
-import type { CrustFamilyOut } from "~/lib/api/types/pizza";
-import { leverRange, sweetText, type Lever } from "~/lib/pizza/report";
+import type { CrustFamilyOut, CrustParamRange } from "~/lib/api/types/pizza";
+import { leverRange, type Lever } from "~/lib/pizza/report";
 
 export interface Dough {
   water: number;
@@ -29,7 +29,7 @@ export const PRESETS: Record<string, Dough> = {
 };
 
 export type Fix
-  = | { kind: "raise" | "lower"; lever: Lever; target: string; inRange: boolean }
+  = | { kind: "raise" | "lower"; lever: Lever; target: CrustParamRange; inRange: boolean }
     | { kind: "use-pan" | "roll-round" | "use-powder" | "use-yeast" };
 
 export interface Match {
@@ -52,7 +52,7 @@ function leverMiss(family: CrustFamilyOut, lever: MatchLever, value: number): { 
   const outside = value < range.min || value > range.max;
   return {
     d2: (gap / width) ** 2 * (outside ? 4 : 1),
-    fix: { kind: gap > 0 ? "raise" : "lower", lever, target: sweetText(range), inRange: !outside },
+    fix: { kind: gap > 0 ? "raise" : "lower", lever, target: range, inRange: !outside },
   };
 }
 

@@ -269,7 +269,7 @@ import {
   type PrefermentBuild,
   type TimelineStep,
 } from "~/lib/baking/timeline";
-import { cToF, fToC, roundYeastGrams, type FermentationPlan, type YeastResult } from "~/lib/baking/yeast";
+import { cToF, fToC, ovenDegrees, roundYeastGrams, type FermentationPlan, type YeastResult } from "~/lib/baking/yeast";
 
 /** Where the preferment stands: built with the recipe, on hand, on hand with no amount yet, none, or not offered. */
 export type PrefermentState = "built" | "on-hand" | "needs-amount" | "none" | "unavailable";
@@ -695,10 +695,8 @@ const statusLines = computed(() => {
 
 // ------------------------------------------------------------------ formatting
 
-const round5 = (n: number) => Math.round(n / 5) * 5;
-
 function ovenRange(oven: OvenTemp, unit: TempUnit) {
-  const v = (f: number) => round5(unit === "C" ? fToC(f) : f);
+  const v = (f: number) => ovenDegrees(f, unit);
   const low = v(oven.lowF);
   const high = v(oven.highF);
   return `${low === high ? low : `${low}–${high}`}°${unit}`;
