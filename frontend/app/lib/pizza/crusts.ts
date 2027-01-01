@@ -1,7 +1,7 @@
 // Crusts in the Dough Calculator and the Pizza Builder: the family ranges, a crust's formula in the
 // calculator's terms, and its process as fermentation hours. No Vue, no requests.
 import type { CrustFamilyOut, CrustOut } from "~/lib/api/types/pizza";
-import type { FermentationPlan } from "~/lib/baking/yeast";
+import { fToC, ovenDegrees, type FermentationPlan } from "~/lib/baking/yeast";
 import type { FormulaLine, PizzaSize, YeastType } from "./dough-calculator";
 
 export type RangeStatus = "sweet" | "ok" | "out";
@@ -23,7 +23,10 @@ export function rangeStatus(value: number, range: RangeLike): RangeStatus {
 
 // ------------------------------------------------------------------ units and text
 
-type Unit = "%" | "g/in²" | "h" | "min" | "d" | "°F";
+type Unit = "%" | "g/in²" | "h" | "min" | "d" | "°F" | "°C";
+
+/** The temperature unit the baker reads. Crust settings are stored in °F. */
+export type TempUnit = "F" | "C";
 
 const UNIT_BY_SUFFIX: [string, Unit][] = [
   ["_pct", "%"],
@@ -50,18 +53,29 @@ function number(key: string, value: number): string {
 
 function withUnit(text: string, unit: Unit | null): string {
   if (!unit) return text;
-  return unit === "%" || unit === "°F" ? `${text}${unit}` : `${text} ${unit}`;
+  return unit === "%" || unit.startsWith("°") ? `${text}${unit}` : `${text} ${unit}`;
 }
 
-/** A setting's value with its unit: "48%", "1.8 g/in²", "16 h", "550°F". */
-export function formatParam(key: string, value: number): string {
-  return withUnit(number(key, value), unitOf(key));
+/** The value and unit to show in the baker's unit. The oven reads like a dial, to the nearest 5 degrees, as on the timeline. */
+function inTempUnit(key: string, value: number, temp: TempUnit): [number, Unit | null] {
+  const unit = unitOf(key);
+  if (unit !== "°F") return [value, unit];
+  if (key === "bake_temp_f") return [ovenDegrees(value, temp), `°${temp}`];
+  return temp === "C" ? [Math.round(fToC(value)), "°C"] : [value, unit];
+}
+
+/** A setting's value with its unit: "48%", "1.8 g/in²", "16 h", "550°F" (or "288°C"). */
+export function formatParam(key: string, value: number, temp: TempUnit = "F"): string {
+  const [shown, unit] = inTempUnit(key, value, temp);
+  return withUnit(number(key, shown), unit);
 }
 
 /** A range with its unit: "48–52%". A single value when both ends are the same. */
-export function formatRange(key: string, low: number, high: number): string {
-  const text = Math.abs(low - high) < EPSILON ? number(key, low) : `${number(key, low)}–${number(key, high)}`;
-  return withUnit(text, unitOf(key));
+export function formatRange(key: string, low: number, high: number, temp: TempUnit = "F"): string {
+  const [lo, unit] = inTempUnit(key, low, temp);
+  const [hi] = inTempUnit(key, high, temp);
+  const text = Math.abs(lo - hi) < EPSILON ? number(key, lo) : `${number(key, lo)}–${number(key, hi)}`;
+  return withUnit(text, unit);
 }
 
 export interface RangeHint {
@@ -72,11 +86,11 @@ export interface RangeHint {
 }
 
 /** One quiet line under a field: the sweet spot, or the sources' range when the value is outside it. */
-export function rangeHint(key: string, value: number, range: RangeLike): RangeHint {
+export function rangeHint(key: string, value: number, range: RangeLike, temp: TempUnit = "F"): RangeHint {
   const status = rangeStatus(value, range);
   return status === "out"
-    ? { status, messageKey: "pizza.crust.outside-range", range: formatRange(key, range.min, range.max) }
-    : { status, messageKey: "pizza.crust.sweet-spot", range: formatRange(key, range.sweet[0], range.sweet[1]) };
+    ? { status, messageKey: "pizza.crust.outside-range", range: formatRange(key, range.min, range.max, temp) }
+    : { status, messageKey: "pizza.crust.sweet-spot", range: formatRange(key, range.sweet[0], range.sweet[1], temp) };
 }
 
 // ------------------------------------------------------------------ ranges

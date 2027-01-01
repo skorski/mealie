@@ -43,8 +43,8 @@ import PizzaDoughField from "~/components/Domain/Pizza/PizzaDoughField.vue";
 import { useParamText } from "~/composables/use-crusts";
 import { useYeastSettings } from "~/composables/use-yeast-settings";
 import type { CrustFamilyOut } from "~/lib/api/types/pizza";
-import { cToF, fToC } from "~/lib/baking/yeast";
-import { paramRange, rangeHint, type RangeHint } from "~/lib/pizza/crusts";
+import { cToF, fToC, ovenDegrees } from "~/lib/baking/yeast";
+import { paramRange, type RangeHint } from "~/lib/pizza/crusts";
 
 const props = defineProps<{
   family: CrustFamilyOut | null;
@@ -72,7 +72,7 @@ const items = computed<Item[]>(() =>
     .map((key) => {
       const value = props.values[key]!;
       const range = paramRange(props.family, null, key);
-      return { key, value, hint: range ? rangeHint(key, value, range) : null };
+      return { key, value, hint: range ? text.hint(key, value, range) : null };
     }),
 );
 
@@ -85,12 +85,13 @@ function unit(key: string) {
 }
 
 function shown(item: Item) {
+  if (item.key === "bake_temp_f") return ovenDegrees(item.value, tempUnit.value);
   return inCelsius(item.key) ? Math.round(fToC(item.value)) : item.value;
 }
 
 function set(key: string, value: number | null) {
   if (value === null || !(value >= 0)) return;
-  emit("set", key, inCelsius(key) ? cToF(value) : value);
+  emit("set", key, inCelsius(key) ? Math.round(cToF(value)) : value);
 }
 </script>
 

@@ -9,7 +9,7 @@
       <div v-for="ctl in MATCH_LEVERS" :key="ctl.lever" class="tool__ctl">
         <div class="tool__ctl-top">
           <span>{{ $t(`pizza.report.lever.${ctl.lever}.label`) }}</span>
-          <b>{{ round(dough[ctl.lever]) }}{{ LEVER_UNIT[ctl.lever] }}</b>
+          <b>{{ round(leverValue(ctl.lever, dough[ctl.lever], tempUnit)) }}{{ leverUnit(ctl.lever, tempUnit) }}</b>
         </div>
         <v-slider
           v-model="dough[ctl.lever]"
@@ -63,7 +63,8 @@
 <script setup lang="ts">
 import InsightSegmented from "~/components/Domain/Recipe/RecipeBlend/InsightSegmented.vue";
 import type { CrustFamilyOut } from "~/lib/api/types/pizza";
-import { FAMILY_COLOR, LEVER_UNIT } from "~/lib/pizza/report";
+import { useYeastSettings } from "~/composables/use-yeast-settings";
+import { FAMILY_COLOR, leverSweetText, leverUnit, leverValue } from "~/lib/pizza/report";
 import { closestFamilies, MATCH_LEVERS, PRESETS, type Dough, type Fix } from "~/lib/pizza/report-match";
 
 const props = defineProps<{
@@ -72,6 +73,7 @@ const props = defineProps<{
 }>();
 
 const i18n = useI18n();
+const { tempUnit } = useYeastSettings();
 const dough = ref<Dough>({ ...PRESETS["ny-slice"]! });
 const presetKeys = Object.keys(PRESETS);
 
@@ -94,7 +96,7 @@ function fixText(fix: Fix) {
   if (fix.kind !== "raise" && fix.kind !== "lower") return i18n.t(`pizza.report.fix.${fix.kind}`);
   const text = i18n.t(`pizza.report.fix.${fix.kind}`, {
     lever: i18n.t(`pizza.report.lever.${fix.lever}.name`),
-    target: `${fix.target}${LEVER_UNIT[fix.lever]}`,
+    target: leverSweetText(fix.lever, fix.target, tempUnit.value),
   });
   return fix.inRange ? `${text} ${i18n.t("pizza.report.fix.in-range")}` : text;
 }

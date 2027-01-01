@@ -1523,7 +1523,7 @@
         "water": "Water (%)",
         "fat": "Fat (%)",
         "tf": "Thickness (g/in²)",
-        "bakeF": "Oven (°F)",
+        "bakeF": "Oven ({unit})",
         "bakeMin": "Bake time (min)"
       },
       "byline": "Built from {sources} published formulas and {crusts} house crusts.",
@@ -1645,8 +1645,8 @@
           "name": "oven heat",
           "column": "Oven",
           "title": "Oven Heat",
-          "p1": "Heat decides the race between browning and drying. A Neapolitan oven at 800°F+ browns and blisters a wet, fat-free dough in 90 seconds, before the inside can dry out. A home oven at 500°F can't do that, so home styles add oil and sugar to brown faster and take 8–12 minutes.",
-          "p2": "Deep dish runs the other way: 425°F for half an hour, because a thick, buttery crust under a wet filling needs time to cook through without the edge burning.",
+          "p1": "Heat decides the race between browning and drying. A Neapolitan oven at {t800}+ browns and blisters a wet, fat-free dough in 90 seconds, before the inside can dry out. A home oven at {t500} can't do that, so home styles add oil and sugar to brown faster and take 8–12 minutes.",
+          "p2": "Deep dish runs the other way: {t425} for half an hour, because a thick, buttery crust under a wet filling needs time to cook through without the edge burning.",
           "more": "Faster bake, more char and blistering, softer inside.",
           "less": "Longer bake, drier and crisper all the way through; needs fat or sugar to brown."
         },
@@ -1655,7 +1655,7 @@
           "name": "bake time",
           "column": "Bake min",
           "title": "Time",
-          "p1": "Bake time follows from heat and thickness. Thin crusts are done in 8–12 minutes at 500–550°F. Pan pizzas take 12–25 because the oil has to fry the bottom through a thick layer of dough, and some are par-baked before the toppings go on.",
+          "p1": "Bake time follows from heat and thickness. Thin crusts are done in 8–12 minutes at {t500to550}. Pan pizzas take 12–25 because the oil has to fry the bottom through a thick layer of dough, and some are par-baked before the toppings go on.",
           "p2": "The other kind of time is the time before baking, and it's just as important. A cold ferment of one to three days builds flavor and lets gluten relax so a dough rolls thin without springing back. A cracker crust then gets a cure, hours uncovered in the fridge, which dries the surface so it bakes up hard and glassy instead of bready. That cure is the one step a tavern crust can't skip.",
           "more": "Drier, crisper, darker.",
           "less": "Paler and softer; with thick doughs, a raw center."
@@ -1701,7 +1701,7 @@
         "neapolitan-ny": {
           "from": "Neapolitan",
           "to": "New York",
-          "text": "Add a little oil and sugar so it browns in a 500°F home oven."
+          "text": "Add a little oil and sugar so it browns in a {t500} home oven."
         }
       },
       "moves": {
@@ -1725,7 +1725,7 @@
         },
         "temp-time": {
           "title": "Oven Heat and Bake Time",
-          "take": "Hotter ovens bake faster. Neapolitan sits alone: 800°F for about 90 seconds."
+          "take": "Hotter ovens bake faster. Neapolitan sits alone: {t800} for about 90 seconds."
         }
       },
       "pan": "Pressed in an Oiled Pan",

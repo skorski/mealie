@@ -3,7 +3,7 @@ import { useYeastSettings } from "~/composables/use-yeast-settings";
 import { route } from "~/lib/api/base/route";
 import type { BakeLogOut, DoughBatchOut } from "~/lib/api/types/baking";
 import type { CrustCatalogOut } from "~/lib/api/types/pizza";
-import { cToF, fToC } from "~/lib/baking/yeast";
+import { cToF, ovenDegrees } from "~/lib/baking/yeast";
 import { QUICK_TAGS, SURFACES, type BakeSetting, type SettingValue } from "~/lib/pizza/bake-compare";
 
 const catalog = ref<CrustCatalogOut | null>(null);
@@ -52,7 +52,8 @@ export function useBakeFormat() {
   const i18n = useI18n();
   const { tempUnit } = useYeastSettings();
 
-  const toUnit = (f: number) => Math.round(tempUnit.value === "C" ? fToC(f) : f);
+  // Bakes record only oven temperatures, so they read like the oven dial on the timeline.
+  const toUnit = (f: number) => ovenDegrees(f, tempUnit.value);
   const fromUnit = (v: number) => Math.round(tempUnit.value === "C" ? cToF(v) : v);
   const tempText = (f: number) => `${toUnit(f)}°${tempUnit.value}`;
 
