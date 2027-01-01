@@ -43,7 +43,7 @@ import PizzaDoughField from "~/components/Domain/Pizza/PizzaDoughField.vue";
 import { useParamText } from "~/composables/use-crusts";
 import { useYeastSettings } from "~/composables/use-yeast-settings";
 import type { CrustFamilyOut } from "~/lib/api/types/pizza";
-import { cToF, fToC, ovenDegrees } from "~/lib/baking/yeast";
+import { cToF, fToC } from "~/lib/baking/yeast";
 import { paramRange, type RangeHint } from "~/lib/pizza/crusts";
 
 const props = defineProps<{
@@ -84,8 +84,8 @@ function unit(key: string) {
   return text.value(key, 0).replace(/^[\d.,]+\s?/, "");
 }
 
+// The field shows the exact whole degree, so the value does not jump to the nearest 5 while the baker types.
 function shown(item: Item) {
-  if (item.key === "bake_temp_f") return ovenDegrees(item.value, tempUnit.value);
   return inCelsius(item.key) ? Math.round(fToC(item.value)) : item.value;
 }
 
