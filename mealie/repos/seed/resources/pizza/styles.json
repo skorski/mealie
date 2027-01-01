@@ -462,5 +462,24 @@
       "cut": "wedge",
       "bake_note": "245°C, 20 min"
     }
+  ],
+  "revisions": [
+    {
+      "key": "sicilian",
+      "since": "crusts",
+      "from": {
+        "hydration_pct": 58.5,
+        "dough_g_per_sqin": 6.05
+      }
+    },
+    {
+      "key": "deep_dish",
+      "since": "crusts",
+      "from": {
+        "hydration_pct": 47.5,
+        "oil_pct": 17.5,
+        "dough_g_per_sqin": 5.15
+      }
+    }
   ]
 }
