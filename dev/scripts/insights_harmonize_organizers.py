@@ -130,13 +130,13 @@ class Mealie:
         self.token = token
         self.client = build_opener(ProxyHandler({}))
 
-    def request(self, method: str, path: str, body: object | None = None) -> object:
+    def request(self, method: str, path: str, body: object | None = None, timeout: float = 300) -> object:
         data = json.dumps(body).encode() if body is not None else None
         headers = {"Authorization": f"Bearer {self.token}"}
         if data is not None:
             headers["Content-Type"] = "application/json"
         request = Request(f"{self.base}{path}", data=data, headers=headers, method=method)
-        with self.client.open(request, timeout=300) as response:
+        with self.client.open(request, timeout=timeout) as response:
             raw = response.read()
         return json.loads(raw) if raw else None
 
@@ -309,7 +309,8 @@ def write_report(plan: dict) -> None:
 
 def backup(mealie: Mealie) -> str:
     before = {b["name"] for b in (mealie.request("GET", "/api/admin/backups") or {}).get("imports", [])}
-    mealie.request("POST", "/api/admin/backups")
+    # A backup of about 20k recipes takes around 9 minutes.
+    mealie.request("POST", "/api/admin/backups", timeout=1800)
     after = (mealie.request("GET", "/api/admin/backups") or {}).get("imports", [])
     new = [b["name"] for b in after if b["name"] not in before]
     if not new:
