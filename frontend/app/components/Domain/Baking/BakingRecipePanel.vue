@@ -118,10 +118,30 @@
       <div class="baker__col">
         <InsightPanel :title="$t('baking.timeline.ingredients')" :subtitle="$t('baking.timeline.ingredients-description')" :icon="$globals.icons.scaleBalance">
           <template #actions>
+            <v-btn
+              v-if="canBalance"
+              variant="text"
+              size="small"
+              rounded="lg"
+              :prepend-icon="$globals.icons.tune"
+              @click="balanceOpen = true"
+            >
+              {{ $t("baking.balance.open") }}
+            </v-btn>
             <v-btn v-if="Object.keys(bench.rowEdits.value).length" variant="text" size="small" rounded="lg" @click="bench.rowEdits.value = {}">
               {{ $t("baking.reset-edits") }}
             </v-btn>
           </template>
+          <BakingBalanceDialog
+            v-if="canBalance"
+            v-model="balanceOpen"
+            :rows="bench.result.value.rows"
+            :locked-keys="yeastRowKeys"
+            :flour-g="bench.result.value.flourG"
+            :slug="recipe.slug ?? ''"
+            :recipe-name="recipe.name ?? ''"
+            @apply="bench.rowEdits.value = { ...bench.rowEdits.value, ...$event }"
+          />
           <div class="baker__stats">
             <div v-for="stat in shownStats" :key="stat.key" class="baker__stat">
               <span class="baker__stat-label">{{ stat.label }}</span>
@@ -286,6 +306,7 @@ import InsightPanel from "~/components/Domain/Recipe/RecipeBlend/InsightPanel.vu
 import InsightSegmented, { type SegmentedOption } from "~/components/Domain/Recipe/RecipeBlend/InsightSegmented.vue";
 import BakePrefermentStep from "~/components/Domain/Baking/BakePrefermentStep.vue";
 import BakeTimeline, { type PrefermentState } from "~/components/Domain/Baking/BakeTimeline.vue";
+import BakingBalanceDialog from "~/components/Domain/Baking/BakingBalanceDialog.vue";
 import BakingFlourMix from "~/components/Domain/Baking/BakingFlourMix.vue";
 import BakingFormulaTable from "~/components/Domain/Baking/BakingFormulaTable.vue";
 import BakingItemPicker from "~/components/Domain/Baking/BakingItemPicker.vue";
@@ -396,6 +417,10 @@ const yeastRowKeys = computed(() => {
   const edits = yeast.lineEdits.value;
   return bench.result.value.rows.filter(r => r.lines.some(l => l.ref in edits)).map(r => r.key);
 });
+
+const balanceOpen = ref(false);
+/** The water and fat dialog edits percentages, which a preferment on hand locks. */
+const canBalance = computed(() => !bench.result.value.error && !bench.result.value.onHand && bench.result.value.flourG > 0);
 
 const canSave = computed(() => !bench.result.value.error && bench.result.value.doughG > 0);
 /** Yeast from the timeline counts as a change only after the baker changes the timeline. */
